@@ -1,0 +1,33 @@
+# Consignes : `java/`
+
+## Commandes (une fois le `pom.xml` parent créé)
+
+- Tout compiler et tester : `mvn -B verify` (depuis `java/`)
+- Un seul module et ses dépendances : `mvn -B -pl backend -am verify`
+- Les tests d'intégration utilisent **Testcontainers** : Docker doit tourner.
+
+## Stack
+
+Java 25, Spring Boot, Maven. JPA/Hibernate avec Hibernate Spatial, PostgreSQL + PostGIS. Tests : JUnit 5, Mockito, AssertJ ; couverture JaCoCo, seuil 70 % sur les services métier.
+
+## Règles par module
+
+**`backend`**
+- Seul propriétaire du schéma. Toute modification de table = **nouvelle** migration Flyway dans `backend/src/main/resources/db/migration`. Ne modifie jamais une migration déjà fusionnée.
+- Erreurs au format RFC 9457 ; champ `version` (`@Version`) et `409 Conflict` sur les ressources modifiables ; `Idempotency-Key` sur les `POST` de l'App Pompier.
+- Temps réel vers l'App QG par WebSocket + STOMP, jeton Keycloak dans la trame `CONNECT`.
+- Trames radio : reçues en base64 sur `POST /passerelle/trames`, décodées avec `commun`. Le backend émet les ACK. Doublons écartés sur (véhicule, sens, séquence).
+
+**`decision`**
+- **Aucun appel HTTP, aucun port exposé.** Écoute `incident_a_traiter` et publie `proposition_prete` par `LISTEN/NOTIFY`, avec un rattrapage périodique des incidents manqués.
+- Se connecte avec un rôle SQL aux droits restreints (`sdmis_decision`) : ne lit que ce dont il a besoin, n'écrit que les propositions.
+- Distances : OSRM, avec repli sur `ST_Distance` (PostGIS) si OSRM ne répond pas.
+
+**`simulation`**
+- **N'accède jamais à la base.** Passe par les mêmes interfaces que le monde réel : trames radio via un micro:bit émetteur, API de l'App Pompier avec des comptes de test, API de déclaration d'incident.
+
+**`commun`**
+- Pas de dépendance à Spring. Code pur, testé avec les vecteurs de `contrat/trames.json`.
+
+**`passerelle`**
+- Ne détient aucune clé radio et ne déchiffre rien : elle transmet les trames telles quelles. Tamponne les trames si le backend est injoignable.
