@@ -7,6 +7,9 @@
 | `jalon-validation.md` | Retours du jury au jalon de validation (11/12/2026) et points à reprendre |
 | `STG.md` | Spécification technique : architecture, interfaces, données, sécurité, infrastructure |
 | `choix-techniques.md` | Choix techniques et leur justification |
+| `STG-points-a-definir.md` | Annexe des choix techniques : le détail de chaque point (numéros C, W, M) |
+| `schema-base-de-donnees.md` | Schéma de la base : vocabulaire, modèle conceptuel, tables, contraintes, correspondance avec les cas d'usage |
+| `modele-conceptuel-donnees.png` | Image du modèle conceptuel de données |
 | `installation.md` | Installer le système sur un ou plusieurs serveurs (guide pour le client) |
 | `tunnel-passerelle.md` | Idée (non définie) : tunnel IPsec entre le PC passerelle et le serveur |
 | `presentation/` | Support de la soutenance de validation d'architecture (HTML et PowerPoint), avec les notes de l'oral |

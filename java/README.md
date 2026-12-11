@@ -7,7 +7,8 @@ Un projet Maven parent (`pom.xml`) avec un module par service. Le parent fixe un
 | `commun/` | Codec des trames, codes statut, DTO | Bibliothèque |
 | `backend/` | API REST `/api/v1`, WebSocket STOMP vers l'App QG, réception des trames, migrations Flyway | Image Docker |
 | `decision/` | Propose les véhicules pour chaque incident (Spring Boot sans couche web) | Image Docker |
-| `simulation/` | Génère des incidents (déclarés par des opérateurs simulés ou affichés à l'opérateur), fait rouler des véhicules simulés (trames radio) et fait agir des pompiers simulés (API de l'App Pompier) | Application Java sur un PC relié au micro:bit émetteur |
-| `passerelle/` | Relaie les trames entre le micro:bit et le backend, avec un tampon | Application Java |
+| `simulation/` | Génère des incidents (déclarés par des opérateurs simulés ou affichés à l'opérateur) et fait agir des pompiers simulés (API de l'App Pompier). Les camions simulés ne sont plus ici : voir `iot/` | Application Java |
+
+La passerelle radio ↔ API est en Python, dans [`passerelle/`](../passerelle/) : elle ne fait pas partie du projet Maven.
 
 Chaque module exécutable a sa propre image : la séparation des services exigée par le CDC §4.4 est respectée même dans un seul dépôt.
