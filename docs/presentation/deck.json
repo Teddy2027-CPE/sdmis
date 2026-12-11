@@ -1,0 +1,71 @@
+{
+  "v": 5,
+  "attachments": {},
+  "cover": "couverture",
+  "createdOnFiles": {
+    "at": "2026-12-10T20:25:49Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "faces": {
+    "archivo": {
+      "family": "Archivo",
+      "href": "https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap"
+    },
+    "plex-mono": {
+      "family": "IBM Plex Mono",
+      "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap"
+    },
+    "righteous": {
+      "family": "Righteous",
+      "href": "https://fonts.googleapis.com/css2?family=Righteous&display=swap"
+    }
+  },
+  "format": {
+    "shared": [
+      "project/deck.css"
+    ],
+    "v": 1
+  },
+  "lists": "css",
+  "order": [
+    "couverture",
+    "exigences-cdc",
+    "equipe",
+    "vue-composants",
+    "partie-qg",
+    "partie-serveur",
+    "partie-base",
+    "pourquoi-decision",
+    "partie-missions",
+    "partie-pompier",
+    "radio",
+    "partie-vehicule",
+    "partie-passerelle",
+    "radio-securite",
+    "radio-acquittement",
+    "technologies",
+    "parcours-incident",
+    "cycles-vie",
+    "cloture"
+  ],
+  "sections": {
+    "s0": {
+      "description": "Ouverture.",
+      "start": "couverture"
+    },
+    "s1": {
+      "description": "01 · Le contexte et l’équipe.",
+      "start": "exigences-cdc"
+    },
+    "s2": {
+      "description": "02 · L’architecture : la vue d’ensemble, puis le schéma partie par partie.",
+      "start": "vue-composants"
+    },
+    "s3": {
+      "description": "03 · Les schémas qui la justifient : séquence et cycles de vie.",
+      "start": "parcours-incident"
+    }
+  },
+  "title": "SDMIS Lyon — Validation d’architecture"
+}

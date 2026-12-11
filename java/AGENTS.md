@@ -19,12 +19,16 @@ Java 25, Spring Boot, Maven. JPA/Hibernate avec Hibernate Spatial, PostgreSQL + 
 - Trames radio : reçues en base64 sur `POST /passerelle/trames`, décodées avec `commun`. Le backend émet les ACK. Doublons écartés sur (véhicule, sens, séquence).
 
 **`decision`**
-- **Aucun appel HTTP, aucun port exposé.** Écoute `incident_a_traiter` et publie `proposition_prete` par `LISTEN/NOTIFY`, avec un rattrapage périodique des incidents manqués.
+- **Aucun port exposé, et aucun appel HTTP indispensable** (CDC §4.4). Écoute `incident_a_traiter` et publie `proposition_prete` par `LISTEN/NOTIFY`, avec un rattrapage périodique des incidents manqués.
 - Se connecte avec un rôle SQL aux droits restreints (`sdmis_decision`) : ne lit que ce dont il a besoin, n'écrit que les propositions.
-- Distances : OSRM, avec repli sur `ST_Distance` (PostGIS) si OSRM ne répond pas.
+- Distances : OSRM (seul appel HTTP du service), avec repli obligatoire sur `ST_Distance` (PostGIS) : le service doit fonctionner sans OSRM.
 
 **`simulation`**
-- **N'accède jamais à la base.** Passe par les mêmes interfaces que le monde réel : trames radio via un micro:bit émetteur, API de l'App Pompier avec des comptes de test, API de déclaration d'incident.
+- **N'accède jamais à la base.** Passe uniquement par les interfaces du monde réel (CDC §3.1, SFD §11) :
+  - véhicules simulés : trames envoyées en série au micro:bit émetteur (UC16) ;
+  - opérateurs simulés : `POST /incidents` et mise à jour de la gravité, avec un compte qui ne peut que déclarer des incidents (UC15) ;
+  - pompiers simulés : API de l'App Pompier, avec des comptes de pompier ordinaires (UC21).
+- Le reste des incidents simulés est **affiché** sur l'interface de la simulation ; l'opérateur humain les saisit dans l'App QG (UC15). La proportion est réglable par le testeur.
 
 **`commun`**
 - Pas de dépendance à Spring. Code pur, testé avec les vecteurs de `contrat/trames.json`.
