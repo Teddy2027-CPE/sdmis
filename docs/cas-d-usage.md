@@ -51,7 +51,7 @@ La simulation n'a pas de cas d'usage propre dans le système : elle joue les aut
 | UC | Cas d'utilisation | Ce que fait la simulation | Priorité |
 | --- | --- | --- | --- |
 | UC15 | Générer et faire évoluer des incidents | Incidents à intervalles aléatoires dans Lyon / Villeurbanne ; aggravation, propagation, extinction. | Must |
-| UC16 | Simuler les véhicules | Trames POSITION toutes les 10 s, acquittement des ordres de mission, statuts en route / sur place / fin / disponible. Pilotage manuel, perte de trames ou panne au choix du testeur. | Must |
+| UC16 | Simuler les véhicules | **Simulateur de camions** (programme sur PC relié en série à un micro:bit dédié, équipe IoT), qui simule plusieurs camions à la fois. Trames POSITION toutes les 10 s, acquittement des ordres de mission, statuts en route / sur place / fin / disponible. Pilotage manuel, perte de trames ou panne au choix du testeur. | Must |
 | UC21 | Simuler les pompiers | Disponibilité, réponse aux alertes (parfois aucune), renforts, comptes rendus, inscriptions aux missions. | Must |
 
 ## Le parcours principal
@@ -77,11 +77,11 @@ Ajouts de l'équipe par rapport au cahier des charges : l'App Pompier (UC07, UC0
 
 Décisions 19 et 20 du SFD (10/12/2026), reprises dans la règle 3 de `AGENTS.md` :
 
-- les véhicules simulés passent par la radio (micro:bit émetteur) ;
+- les camions simulés passent par la radio, depuis le simulateur de camions relié en série à un micro:bit dédié (décision du 11/12) ;
 - des opérateurs simulés déclarent une partie des incidents par l'API de l'App QG, avec un compte qui ne peut que déclarer des incidents ; le reste est affiché à l'opérateur humain, qui le saisit ;
 - les pompiers simulés passent par l'API de l'App Pompier, avec des comptes de pompier ordinaires ;
 - la simulation n'écrit jamais en base.
 
 Le CDC §3.1 autorise cet accès si les droits sont « clairement délimités ».
 
-Encore à aligner : la STG (brouillon hors dépôt) et le support de présentation, qui décrivent encore une simulation sans accès à l'API.
+Encore à aligner : le support de présentation, qui décrit encore une simulation sans accès à l'API.

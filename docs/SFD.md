@@ -1,7 +1,8 @@
 # Spécifications Fonctionnelles Détaillées (SFD) — premier jet
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.7 – 10/12/2026 (un diagramme de cas d'usage par acteur, simulation des pompiers, opérateurs simulés, chiffrement radio sur les micro:bit)
+**Version :** 0.8 – 11/12/2026 (simulation des camions sortie du module de simulation : simulateur de camions relié en série à un micro:bit dédié, décision du 11/12 avec les enseignants)
+**Version 0.7 :** 10/12/2026 (un diagramme de cas d'usage par acteur, simulation des pompiers, opérateurs simulés, chiffrement radio sur les micro:bit)
 **Version précédente :** 0.3 – 10/11/2026 (décisions d'équipe + CDC mis à jour le 10/11 à 11:45), conservée dans `SFD-premier-jet-v0.3.md`
 **Statut :** premier jet (séance 2-3), à compléter pour la version finale (séance 4-5)
 
@@ -47,7 +48,8 @@ Le système se compose de quatre applications :
 | **App QG** (web) | Opérateurs, administrateur | Supervision sur carte, déclaration d'incidents, validation des interventions |
 | **App Pompier** (téléphone personnel, anciennement App Astreinte) | Pompiers (d'astreinte ou non) | 100 % 4G / HTTPS : alertes et acceptation, disponibilité, demande de renfort, compte rendu, bouton « Y aller » (Maps / Waze), consultation des missions planifiées et inscription volontaire |
 | **App Terrain** (terminal embarqué) | Équipe du véhicule | 100 % radio, sans 4G : réception de l'ordre de mission, statuts du véhicule (en route, sur place, fin, disponible), envoi du suivi GPS et capteurs |
-| **Simulation** | Testeurs | Génère et fait évoluer les incidents, joue des opérateurs supplémentaires, simule les véhicules (radio) et les pompiers (App Pompier) |
+| **Simulation** | Testeurs | Génère et fait évoluer les incidents, joue des opérateurs supplémentaires et simule les pompiers (App Pompier) |
+| **Simulateur de camions** | Testeurs | Programme sur PC relié en série à un micro:bit dédié : simule plusieurs camions à la fois, qui émettent par la radio comme de vrais camions |
 
 **Hors périmètre :** le fonctionnement de l'**App Pompier sans couverture 4G**. Sans réseau mobile, ses interactions ne passent pas et aucun mode dégradé n'est prévu. L'App Terrain, elle, ne dépend pas de la 4G : le suivi et les statuts du véhicule continuent de passer par radio.
 
@@ -82,7 +84,8 @@ Le système se compose de quatre applications :
 | **Pompier volontaire** | Humain, principal | Pompier (d'astreinte ou non) qui consulte les missions planifiées et s'y inscrit. | App Pompier |
 | **Équipe véhicule** | Humain, principal | Signale le départ, l'arrivée et la fin d'intervention sur le terminal du camion (radio). Demande des renforts et envoie le compte rendu depuis l'App Pompier (HTTPS). | App Terrain, App Pompier |
 | **Administrateur** | Humain, secondaire | Gère les référentiels (casernes, véhicules, types d'incidents) et les comptes. | App QG |
-| **Simulation** | Système, externe | Joue le monde extérieur : crée et fait évoluer les incidents, en déclare une partie comme des **opérateurs simulés** et transmet les autres à l'opérateur humain, déplace les véhicules simulés, fait agir les **pompiers simulés**. | — |
+| **Simulation** | Système, externe | Joue le monde extérieur : crée et fait évoluer les incidents, en déclare une partie comme des **opérateurs simulés** et transmet les autres à l'opérateur humain, fait agir les **pompiers simulés**. | — |
+| **Simulateur de camions** | Système, externe | Programme sur PC relié en **série** à un micro:bit dédié (le troisième, en plus du micro:bit embarqué et du micro:bit serveur). Il simule **plusieurs camions** à la fois : positions, trajets, ordres de mission reçus et acquittés, statuts. Ses trames suivent la même chaîne que celles d'un vrai camion (chiffrement, micro:bit serveur, passerelle, backend). | — |
 | **Boîtier GPS** | Système, externe | Relié à l'App Terrain, il lui fournit la position du véhicule. L'App Terrain la transmet périodiquement par radio via le microbit embarqué, avec les données des capteurs. | App Terrain |
 
 ---
@@ -210,9 +213,11 @@ flowchart LR
         UC19(["UC19 S'inscrire à une mission"])
     end
     OP(["👤 Opérateur QG humain"])
-    SIM --- UC15 & UC16 & UC21
+    SIM --- UC15 & UC21
     UC15 -- "une partie déclarée en direct" --> UC01
     UC15 -- "le reste transmis à saisir" --> OP
+    SIMC[["⚙️ Simulateur de camions<br/>(série → micro:bit dédié)"]]
+    SIMC --- UC16
     UC16 -- "radio" --> UC09 & UC10
     UC21 -- "API App Pompier" --> UC07 & UC08 & UC19
 ```
@@ -236,7 +241,7 @@ flowchart LR
 | UC13 | Gérer les comptes | Administrateur | Should | §5.2 |
 | UC14 | Consulter l'historique des incidents | Opérateur / Administrateur | Could | §2.4 |
 | UC15 | Générer et faire évoluer des incidents, les déclarer (opérateurs simulés) ou les transmettre à l'opérateur | Simulation | Must | §2.3, §3.1 |
-| UC16 | Simuler les véhicules (positions, déplacements, saisies terminal) | Simulation | Must | §2.3 |
+| UC16 | Simuler les véhicules (positions, déplacements, saisies terminal) | Simulateur de camions | Must | §2.3 |
 | UC17 | Créer une mission planifiée (événement futur) | Opérateur QG | Should | ajout équipe |
 | UC18 | Notifier les pompiers volontaires d'une mission planifiée | Opérateur QG | Should | ajout équipe |
 | UC19 | S'inscrire (ou se désinscrire) à une mission planifiée | Pompier volontaire | Should | ajout équipe |
@@ -412,10 +417,10 @@ flowchart LR
 
 | Rubrique | Contenu |
 |---|---|
-| **Acteur** | Simulation |
-| **Préconditions** | La simulation est démarrée. Les véhicules simulés existent dans le référentiel (UC12), marqués « simulés ». |
-| **Scénario nominal** | 1. Pour chaque véhicule simulé, la simulation envoie une trame POSITION toutes les 10 s par son unique émetteur radio (§10.2).<br/>2. Elle reçoit un ORDRE DE MISSION et l'acquitte.<br/>3. Après un délai de départ, elle envoie le STATUT « en route », calcule le trajet jusqu'à l'incident et fait avancer le véhicule.<br/>4. À l'arrivée, elle envoie le STATUT « sur place ».<br/>5. Après une durée qui dépend du type, de la gravité et de l'évolution de l'incident (UC15), elle envoie le STATUT « fin », ramène le véhicule à sa caserne, puis envoie le STATUT « disponible ». |
-| **Scénarios alternatifs** | 2a. Le testeur pilote un véhicule à la main depuis l'interface de simulation (boutons Départ, Sur place, Fin).<br/>3a. Le testeur simule une perte de trames ou une panne (véhicule indisponible) pour tester RG11 et la réaction du QG.<br/>2b. Une ANNULATION est reçue : le véhicule rentre en caserne. |
+| **Acteur** | Simulateur de camions (programme sur PC relié en série à un micro:bit dédié) |
+| **Préconditions** | Le simulateur de camions est démarré. Les véhicules simulés existent dans le référentiel (UC12), marqués « simulés », chacun avec son identifiant radio et sa clé dérivée de la clé maître, comme un vrai camion. |
+| **Scénario nominal** | 1. Pour chaque véhicule simulé, le simulateur envoie par la liaison série une trame POSITION toutes les 10 s au micro:bit dédié, qui la chiffre avec la clé de ce véhicule et l'émet par radio (§10.2).<br/>2. Elle reçoit un ORDRE DE MISSION et l'acquitte.<br/>3. Après un délai de départ, elle envoie le STATUT « en route », calcule le trajet jusqu'à l'incident et fait avancer le véhicule.<br/>4. À l'arrivée, elle envoie le STATUT « sur place ».<br/>5. Après une durée qui dépend du type, de la gravité et de l'évolution de l'incident (UC15), elle envoie le STATUT « fin », ramène le véhicule à sa caserne, puis envoie le STATUT « disponible ». |
+| **Scénarios alternatifs** | 2a. Le testeur pilote un véhicule à la main depuis l'interface du simulateur de camions (boutons Départ, Sur place, Fin).<br/>3a. Le testeur simule une perte de trames ou une panne (véhicule indisponible) pour tester RG11 et la réaction du QG.<br/>2b. Une ANNULATION est reçue : le véhicule rentre en caserne. |
 | **Postconditions** | Le système traite les véhicules simulés exactement comme des véhicules réels (§4.1). |
 | **Règles** | RG10, RG11 |
 
@@ -712,12 +717,12 @@ Soit **15 octets** au total. Le système répond par une trame ACK (`7F` · `00 
 | Générer des incidents | Type, localisation (Lyon/Villeurbanne), gravité, heure, à intervalles aléatoires et paramétrables | §2.3 |
 | Faire évoluer les incidents | Aggravation, propagation, extinction au fil du temps | §2.3 |
 | Transmettre les incidents | Deux modes, en proportion réglable : **déclaration directe par des opérateurs simulés** (UC01 via l'API, compte aux droits limités), ou **transmission à l'opérateur humain** sur l'interface de simulation, comme un appel, pour saisie dans l'App QG | §3.1 |
-| Simuler les véhicules | Positions, déplacements vers l'incident puis retour en caserne ; un seul émetteur radio pour tous les véhicules simulés | §2.3, §4.2.1 |
-| Simuler le terminal | Envoi des trames STATUT (en route, sur place, fin) **par radio**, comme une vraie App Terrain, automatiquement ou via une interface testeur | §2.3 |
+| Simuler les véhicules | **Simulateur de camions**, hors du module de simulation : programme sur PC relié en série à un micro:bit dédié, qui simule plusieurs camions. Positions, déplacements vers l'incident puis retour en caserne ; un seul micro:bit émetteur pour tous les camions simulés | §2.3, §4.2.1 |
+| Simuler le terminal | Le simulateur de camions envoie aussi les trames STATUT (en route, sur place, fin) **par radio**, comme une vraie App Terrain, automatiquement ou via son interface testeur | §2.3 |
 | Simuler les pompiers | Disponibilité, acceptation ou refus des alertes (avec délais et absences de réponse), demandes de renfort, comptes rendus et inscriptions aux missions planifiées, en passant par l'API de l'App Pompier comme un vrai pompier (UC21) | §2.3 |
 | Interface de pilotage | Démarrer / arrêter, régler la fréquence des incidents, le nombre d'opérateurs simulés et leur proportion, le taux de présence et de réponse des pompiers, injecter un incident ou forcer une réponse à la main | ajout équipe |
 
-**Principe (§3.1, version du 10/11 11:45) :** la simulation ne passe **que par les cas d'utilisation déjà prévus pour un usage normal** et n'écrit jamais directement en base. Les opérateurs simulés déclarent les incidents par l'API de l'App QG avec des comptes aux droits limités (le CDC autorise cet accès si les droits sont « clairement délimités ») ; le reste des incidents est transmis à l'opérateur humain, comme un appel. Les véhicules simulés (positions et statuts) passent par la radio ; les pompiers simulés passent par l'API de l'App Pompier en HTTPS. Le passage de la simulation à la réalité ne doit rien changer côté App QG (§4.1).
+**Principe (§3.1, version du 10/11 11:45) :** la simulation ne passe **que par les cas d'utilisation déjà prévus pour un usage normal** et n'écrit jamais directement en base. Les opérateurs simulés déclarent les incidents par l'API de l'App QG avec des comptes aux droits limités (le CDC autorise cet accès si les droits sont « clairement délimités ») ; le reste des incidents est transmis à l'opérateur humain, comme un appel. Les véhicules simulés (positions et statuts) passent par la radio, depuis le simulateur de camions et son micro:bit dédié ; les pompiers simulés passent par l'API de l'App Pompier en HTTPS. Le passage de la simulation à la réalité ne doit rien changer côté App QG (§4.1).
 
 ---
 
@@ -824,3 +829,7 @@ sequenceDiagram
 | 19 | Comment la simulation transmet-elle les incidents ? | Comme s'il y avait plusieurs opérateurs : des opérateurs simulés en déclarent une partie via l'API, le reste est transmis à l'opérateur humain pour saisie (UC15) |
 | 20 | La simulation simule-t-elle les pompiers ? | Oui, c'est obligatoire (UC21, Must) : disponibilité, alertes, renforts, comptes rendus, inscriptions, via l'API de l'App Pompier |
 | 21 | Où se fait le chiffrement radio ? | Sur les micro:bit (embarqué et serveur) ; l'App Terrain, la passerelle et le backend manipulent des trames en clair (STG, choix C23) |
+
+| # | Question | Décision (11/12/2026, avec les enseignants) |
+|---|---|---|
+| 22 | Qui simule les camions ? | Un **simulateur de camions** distinct du module de simulation : un programme sur PC relié en série à un micro:bit dédié, qui simule plusieurs camions. Ses trames suivent la même chaîne que celles d'un vrai camion ; le backend ne fait pas la différence (UC16, §11). Réalisé par l'équipe IoT. Le module de simulation garde les incidents, les opérateurs et les pompiers simulés |

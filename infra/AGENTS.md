@@ -5,7 +5,7 @@
 Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, avec **Docker en mode rootless**. Conséquences :
 
 - **Ports publiés : uniquement `127.0.0.1:20000` à `20999`.** Tout autre port est bloqué par le pare-feu. L'ouverture publique de 80 et 443 est prévue par une redirection vers `20080` et `20443` (pas encore en place).
-- **Mémoire totale : 6 Go** pour tous les conteneurs. Fixe une limite à chaque service (budget dans `docs/STG.md` §9.3).
+- **Mémoire totale : 6 Go** pour tous les conteneurs, sur le VPS de l'équipe (choix W32). Fixe une limite à chaque service (budget dans `docs/STG.md` §9.3). Les 8 Go de `docs/installation.md` sont la configuration conseillée pour un serveur du client, pas celle du VPS.
 - **Volumes nommés uniquement.** Un montage d'un dossier de l'hôte (`./data:/var/lib/...`) hérite de droits qui le rendent illisible dans le conteneur.
 - Pas d'accès au socket Docker de l'hôte : Traefik utilise le socket rootless du compte.
 

@@ -12,13 +12,13 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 | [`java/commun/`](java/) | Codec des trames, codes statut, DTO | Web |
 | [`java/backend/`](java/) | API REST et WebSocket, migrations Flyway | Web |
 | [`java/decision/`](java/) | Service de décision | Web |
-| [`java/simulation/`](java/) | Simulation des incidents et des véhicules | Web |
-| [`java/passerelle/`](java/) | Passerelle radio ↔ API | Mobile |
+| [`java/simulation/`](java/) | Simulation des incidents, des opérateurs et des pompiers | Web |
+| [`passerelle/`](passerelle/) | Passerelle radio ↔ API (Python) | Mobile |
 | [`frontend/`](frontend/) | App QG (Angular + Leaflet) | Web |
 | [`mobile/`](mobile/) | App Pompier et App Terrain (Kotlin Multiplatform) | Mobile |
-| [`iot/`](iot/) | Firmware des micro:bit | Mobile |
+| [`iot/`](iot/) | Firmware des micro:bit et simulateur de camions | Mobile |
 | [`infra/`](infra/) | Docker Compose, Traefik, Keycloak, OSRM, sauvegardes | Web |
-| [`docs/`](docs/) | SFD, STG, choix techniques | Les deux |
+| [`docs/`](docs/) | SFD, STG, choix techniques, schéma de la base | Les deux |
 
 ## Règles d'équipe
 

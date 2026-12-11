@@ -64,7 +64,12 @@ Pour un bug bloquant sur la version déployée, juste avant une démo par exempl
 | `v0.2.1` | Correctif d'une version déjà sortie |
 | `v1.0.0` | Rendu final |
 
-Sur un dépôt privé avec l'offre gratuite de GitHub, les branches protégées ne sont pas disponibles : l'interdiction de pousser sur `main` et `develop` est un accord d'équipe, pas un blocage technique.
+Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est à activer sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
+
+- pull request obligatoire, avec au moins une relecture approuvée ;
+- CI verte obligatoire avant la fusion ;
+- pas de push direct ni de push forcé, pas de suppression de la branche ;
+- fusion par commit de fusion seulement (« Squash » et « Rebase » désactivés dans les réglages du dépôt).
 
 ## Intégration et déploiement continus (CI/CD)
 
@@ -72,7 +77,7 @@ GitHub Actions, workflows dans `.github/workflows/`. Chaque workflow arrive avec
 
 | Déclencheur | Ce qui tourne |
 | --- | --- |
-| Pull request vers `develop` ou `main` | Compilation et tests des **seuls dossiers modifiés** : Maven (`java/`), npm (`frontend/`), Gradle (`mobile/`), validation de `contrat/openapi.yaml` |
+| Pull request vers `develop` ou `main` | Compilation et tests des **seuls dossiers modifiés** : Maven (`java/`), npm (`frontend/`), Gradle (`mobile/`), Python (`passerelle/`), validation de `contrat/openapi.yaml` |
 | Fusion dans `develop` | La même chose, plus la construction des images Docker, sans publication |
 | Tag `v*` sur `main` | Construction des images, publication sur ghcr.io avec le numéro de version, déploiement sur le VPS par SSH |
 

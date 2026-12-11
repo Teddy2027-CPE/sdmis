@@ -28,12 +28,12 @@ Bonne appropriation du sujet. Les ajouts non demandés (missions planifiées, Ap
 ## Décision prise avec les enseignants après le jalon
 
 - **Simulation des camions sortie du module de simulation** : la partie qui fait vivre les camions simulés quitte le module `simulation` existant et passe côté micro:bit, où elle simule plusieurs camions en même temps. Le module `simulation` garde le reste : incidents, opérateurs et pompiers simulés.
-- **Un troisième micro:bit** lui est dédié. Il gère la liaison radio avec le micro:bit serveur pour tous les camions simulés, en plus du micro:bit embarqué (camion réel) et du micro:bit serveur.
+- **Un programme sur PC, relié en série à un troisième micro:bit**, simule plusieurs camions. Ce micro:bit gère la liaison radio avec le micro:bit serveur pour tous les camions simulés, en plus du micro:bit embarqué (camion réel) et du micro:bit serveur.
 - **Même chemin que les camions réels** : les trames des camions simulés suivent la même chaîne (micro:bit, chiffrement, micro:bit serveur, passerelle, backend). Le backend ne fait pas la différence entre un camion simulé et un camion réel.
 - **Ce qu'elle simule** (UC16) : l'envoi des positions toutes les 10 s, la réception et l'acquittement des ordres de mission, les statuts (en route, sur place, fin) et le trajet de chaque camion.
 - **Réalisée par Théo Bazin**, côté IoT.
 
-À reporter dans la documentation, qui attribue encore toute la simulation à l'équipe Web (README, STG) : simulation des camions par Théo (IoT), reste de la simulation par l'équipe Web. UC16 et le §11 du SFD sont à revoir en conséquence.
+Reporté le 11/12 dans le README, les `AGENTS.md`, le SFD v0.8 (UC16, §3, §11, décision 22) et la STG : simulation des camions par Théo (IoT, `iot/`), reste de la simulation par l'équipe Web (`java/simulation`).
 
 ## Constats après relecture du SFD
 
@@ -48,7 +48,7 @@ Deux trous restent :
 
 **Point 10 :** le SFD a un diagramme de cas d'utilisation par acteur (§5.1), mais aucun qui les réunit tous.
 
-**Point 11 :** la STG (brouillon) contient déjà un schéma de la base en Mermaid (§5.2), mais il n'a pas été montré au jury. Reste à le finaliser, et à l'ajouter à la présentation.
+**Point 11 :** le schéma de la base est dans `docs/schema-base-de-donnees.md` (modèle conceptuel présentable en §2.1 et `docs/modele-conceptuel-donnees.png`, modèle physique ensuite). C'est la seule référence ; la STG §5.2 y renvoie. Reste à l'ajouter à la présentation.
 
 **Point 8 :** `LISTEN/NOTIFY` est une fonction native de PostgreSQL (depuis la version 9.0). PostGIS, l'extension géographique, n'y est pour rien.
 
