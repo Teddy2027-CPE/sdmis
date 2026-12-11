@@ -16,4 +16,12 @@ Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, ave
 - La simulation n'est pas sur le même réseau que PostgreSQL.
 - Le service de décision démarre après le backend (`depends_on` avec healthcheck), car les migrations Flyway s'appliquent au démarrage du backend.
 - OSRM : préparer le graphe (`osrm-extract`, `osrm-partition`, `osrm-customize`) hors du VPS ; seul `osrm-routed` y tourne.
+- **Garde `docs/installation.md` à jour** : tout changement de `infra/` qui modifie une étape d'installation (variable, port, script, ordre de démarrage) le met à jour dans la même pull request.
+- Prévois des profils Compose `frontal`, `donnees` et `calcul`, pour pouvoir répartir les services sur plusieurs serveurs (`docs/installation.md` §6). Aucune adresse de service en dur : hôte de PostgreSQL et URL d'OSRM viennent du `.env`.
+- **Workflows GitHub Actions** (`.github/workflows/`, modèle dans `CONTRIBUTING.md`) :
+  - un workflow par dossier (`java`, `frontend`, `mobile`, `contrat`), déclenché par des filtres `paths` ; un workflow `release` sur les tags `v*` ;
+  - cache des dépendances (`actions/setup-java`, `setup-node` et `gradle/actions/setup-gradle` avec cache), runners `ubuntu-latest` uniquement ;
+  - images publiées sur ghcr.io avec le tag de version (`v0.2.0`) et `latest` ; jamais d'image publiée depuis une pull request ;
+  - déploiement uniquement depuis le workflow `release`, par SSH avec la clé dédiée au compte `cpe-projet` (secret GitHub Actions), puis `docker compose pull && docker compose up -d` ;
+  - actions tierces épinglées sur une version précise, permissions du `GITHUB_TOKEN` réduites au strict nécessaire (`packages: write` seulement pour la publication).
 - Ne modifie rien sur un serveur sans demande explicite : ce dossier décrit l'infra, il ne l'applique pas tout seul.

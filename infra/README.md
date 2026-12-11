@@ -9,3 +9,5 @@ Ce qui assemble et déploie tous les services :
 - Scripts de sauvegarde de la base.
 
 Les images sont publiées sur GitHub Container Registry (ghcr.io).
+
+Pour installer le système sur d'autres serveurs : [`docs/installation.md`](../docs/installation.md). Idée de tunnel IPsec pour la passerelle (non définie) : [`docs/tunnel-passerelle.md`](../docs/tunnel-passerelle.md).

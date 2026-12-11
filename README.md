@@ -12,7 +12,7 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 | [`java/commun/`](java/) | Codec des trames, codes statut, DTO | Web |
 | [`java/backend/`](java/) | API REST et WebSocket, migrations Flyway | Web |
 | [`java/decision/`](java/) | Service de décision | Web |
-| [`java/simulation/`](java/) | Simulation des incidents et des véhicules | À attribuer |
+| [`java/simulation/`](java/) | Simulation des incidents et des véhicules | Web |
 | [`java/passerelle/`](java/) | Passerelle radio ↔ API | Mobile |
 | [`frontend/`](frontend/) | App QG (Angular + Leaflet) | Web |
 | [`mobile/`](mobile/) | App Pompier et App Terrain (Kotlin Multiplatform) | Mobile |
@@ -22,11 +22,7 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 
 ## Règles d'équipe
 
-- **Pas de push direct sur `main`** : tout passe par une pull request relue par au moins une autre personne.
-- **Un changement transverse tient dans une seule pull request** (schéma de base, contrat d'API, format de trame).
-- **On modifie `contrat/` avant le code** qui l'implémente.
-- **Aucun secret dans le dépôt** : fichier `.env` hors dépôt, `.env.example` versionné.
-- Messages de commit et documentation en français.
+Règles de travail, nommage des branches et convention des messages de commit : [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Agents IA
 
