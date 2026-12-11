@@ -11,6 +11,24 @@ Règles communes à toute l'équipe, humains comme agents IA.
 - **Aucun secret dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service vont dans `.env` (hors dépôt). On tient `.env.example` à jour.
 - **Documentation en français.** En cas de doute, le SFD (`docs/SFD.md`) et la STG font foi ; une contradiction se signale, elle ne se tranche pas seul.
 
+## Suivi des tâches
+
+Le travail se suit sur le [Kanban du projet](https://github.com/orgs/Teddy2027-CPE/projects/1), relié à ce dépôt.
+
+- **Une issue par tâche**, faisable en quelques jours, assignée à une personne. On ne commence pas une tâche sans issue : le tableau doit refléter le travail réel.
+- **Étiquette** : `web`, `mobile`, `iot` ou `documentation`, selon l'équipe concernée.
+- **Milestone** : le jalon visé, `POC` (04/01), `Démonstration mi-parcours` (07/01) ou `Démonstration finale` (15/01). Calendrier complet dans [`docs/jalons.md`](docs/jalons.md).
+
+| Colonne | Quand |
+| --- | --- |
+| Backlog | Tâche identifiée, pas encore prête |
+| Ready | Tâche claire, peut démarrer |
+| In progress | On s'assigne l'issue et on crée sa branche |
+| In review | Pull request ouverte |
+| Done | Pull request fusionnée, issue fermée |
+
+Une pull request qui termine une issue contient `Closes #12` dans sa description : à la fusion, l'issue se ferme et sa carte passe en Done.
+
 ## Branches, fusion et versions
 
 ### Les branches
