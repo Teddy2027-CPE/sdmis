@@ -24,6 +24,8 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 
 Règles de travail, nommage des branches et convention des messages de commit : [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+Suivi des tâches : [Kanban du projet](https://github.com/orgs/Teddy2027-CPE/projects/1), une issue par tâche (règles dans `CONTRIBUTING.md`).
+
 ## Agents IA
 
 Les consignes pour les agents de code (Claude Code, Codex, Cursor, Copilot…) sont dans [`AGENTS.md`](AGENTS.md), et dans le `AGENTS.md` de chaque dossier.
