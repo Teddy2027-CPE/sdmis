@@ -7,7 +7,7 @@ Un projet Maven parent (`pom.xml`) avec un module par service. Le parent fixe un
 | `commun/` | Codec des trames, codes statut, DTO | Bibliothèque |
 | `backend/` | API REST `/api/v1`, WebSocket STOMP vers l'App QG, réception des trames, migrations Flyway | Image Docker |
 | `decision/` | Propose les véhicules pour chaque incident (Spring Boot sans couche web) | Image Docker |
-| `simulation/` | Génère des incidents (déclarés par des opérateurs simulés ou affichés à l'opérateur) et fait agir des pompiers simulés (API de l'App Pompier). Les camions simulés ne sont plus ici : voir `iot/` | Application Java |
+| `simulation/` | Génère des incidents (déclarés par des opérateurs simulés ou affichés à l'opérateur) et fait agir des pompiers simulés (API de l'App Pompier). Les véhicules simulés ne sont plus ici : voir `iot/` | Application Java |
 
 La passerelle radio ↔ API est en Python, dans [`passerelle/`](../passerelle/) : elle ne fait pas partie du projet Maven.
 

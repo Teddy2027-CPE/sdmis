@@ -45,7 +45,7 @@
 | Bonnes pratiques **OWASP Top 10**, échanges chiffrés (API, réseau, éventuellement radio), résistance aux pannes et reprise sur incident | CDC §5.2 |
 | Radio **micro:bit** : un émetteur alimenté par la simulation, un récepteur relié en série à une machine connectée à Internet | CDC §4.2.1 |
 | Protocole radio : messages variés, envois périodiques et à la demande, robustesse aux pertes, intégrité, authenticité, confidentialité | CDC §4.2.2 |
-| La simulation ne passe que par les cas d'utilisation normaux (pas d'écriture directe en base QG) | CDC §3.1 |
+| La simulation ne passe que par les cas d'usage normaux (pas d'écriture directe en base QG) | CDC §3.1 |
 | Livrables : documentation d'installation, d'architecture, d'utilisation, tests unitaires API/backend, tableau des charges | CDC §5.1 |
 | App Terrain 100 % radio, App Pompier 100 % 4G en HTTPS, passerelle PC entre micro:bit serveur et API | Équipe (SFD v0.5, schéma v5) |
 | Trames binaires de 32 octets maximum (en-tête 6 o, données ≤ 24 o, CRC-16), positions toutes les 10 s, ACK + 3 renvois | Équipe (SFD §10.2, RG10, RG11) |
@@ -184,7 +184,7 @@ Périmètre : backend et API, App QG (web et carte), base de données, service d
 | # | Point à définir | Options courantes | Imposé ? |
 |---|---|---|---|
 | W25 | Framework du service de décision | Java pur ; Spring Boot sans couche web ; Quarkus | Java oui (CDC §4.4) |
-| W26 | Algorithme de pré-affectation | Règles successives (filtre puis tri) ; score pondéré ; optimisation (affectation globale) | Oui sur les critères (CDC §2.1.2) |
+| W26 | Algorithme de proposition | Règles successives (filtre puis tri) ; score pondéré ; optimisation (affectation globale) | Oui sur les critères (CDC §2.1.2) |
 | W27 | Calcul de la distance | À vol d'oiseau (PostGIS `ST_Distance`) ; temps de trajet routier (OSRM, GraphHopper) ; trafic Grand Lyon | Non |
 | W28 | Prise en compte des missions planifiées | Exclusion stricte sur le créneau ; exclusion + marge avant le début | Équipe (RG18) |
 | W29 | Choix et ordre des pompiers à alerter | Caserne du véhicule d'abord ; plus proche d'abord ; tous en même temps | Équipe (RG08, RG09) |
@@ -216,7 +216,7 @@ Périmètre : backend et API, App QG (web et carte), base de données, service d
 
 # Partie C — Équipe Mobile (applications, micro:bit, passerelle)
 
-Périmètre : App Pompier (téléphone, 4G, HTTPS), App Terrain (terminal du camion, radio), firmware des micro:bit, PC passerelle, simulation.
+Périmètre : App Pompier (téléphone, 4G, HTTPS), App Terrain (terminal du véhicule, radio), firmware des micro:bit, PC passerelle, simulation.
 
 
 ## C.1 Stack mobile et embarqué
@@ -284,7 +284,7 @@ Périmètre : App Pompier (téléphone, 4G, HTTPS), App Terrain (terminal du cam
 
 **Équipe Web, ensuite :**
 1. Framework du backend et du front (W1, W2).
-2. SGBD et communication avec le service de décision (W6, W17), algorithme de pré-affectation (W26).
+2. SGBD et communication avec le service de décision (W6, W17), algorithme de proposition (W26).
 3. Conteneurisation et déploiement (W31, W32).
 
 **Équipe Mobile, ensuite :**

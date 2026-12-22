@@ -4,7 +4,7 @@ Règles communes à toute l'équipe, humains comme agents IA.
 
 ## Règles d'équipe
 
-- **Pas de push direct sur `main` ni sur `develop`** : tout passe par une pull request relue par au moins une autre personne.
+- **Pas de push direct sur `main` ni sur `develop`** : tout passe par une pull request. Elle demande une approbation, mais **son auteur peut la fusionner lui-même** s'il n'a pas de relecteur disponible. Une relecture reste conseillée quand le changement touche une autre équipe (`contrat/`, migrations de la base).
 - **Un changement transverse tient dans une seule pull request** (par exemple migration + backend + service de décision, ou contrat + code).
 - **Contrat d'abord** : un changement qui touche une route utilisée par l'équipe Mobile ou le format des trames modifie `contrat/` dans la même pull request, avant le code.
 - **Tests avec chaque changement de code** : on ajoute ou adapte les tests, et on lance ceux du dossier modifié avant d'ouvrir la pull request.
@@ -17,7 +17,7 @@ Le travail se suit sur le [Kanban du projet](https://github.com/orgs/Teddy2027-C
 
 - **Une issue par tâche**, faisable en quelques jours, assignée à une personne. On ne commence pas une tâche sans issue : le tableau doit refléter le travail réel.
 - **Étiquette** : `web`, `mobile`, `iot` ou `documentation`, selon l'équipe concernée.
-- **Milestone** : le jalon visé, `POC` (04/01), `Démonstration mi-parcours` (07/01) ou `Démonstration finale` (15/01). Calendrier complet dans [`docs/jalons.md`](docs/jalons.md).
+- **Milestone** : le jalon visé, `Contrats figés` (30/12), `POC` (04/01), `Démonstration mi-parcours` (07/01), `Fonctions complètes` (12/01) ou `Démonstration finale` (15/01). Calendrier complet dans [`docs/jalons.md`](docs/jalons.md).
 
 | Colonne | Quand |
 | --- | --- |
@@ -46,14 +46,14 @@ Une branche de tâche vit quelques jours au plus ; on la supprime une fois fusio
 
 1. `git switch develop && git pull`, puis `git switch -c feat/mon-sujet`.
 2. Commits sur la branche. Si `develop` a avancé et que la pull request a des conflits, on fusionne `develop` dans la branche (`git merge develop`) ; pas de `rebase` sur une branche déjà poussée.
-3. Pull request vers **`develop`**, relue par une autre personne, CI au vert.
+3. Pull request vers **`develop`**, CI au vert. L'auteur relit son propre diff, puis fusionne.
 4. Fusion par **commit de fusion** (bouton « Create a merge commit », jamais « Squash » ni « Rebase ») : tous les commits de la branche arrivent dans `develop` et l'historique montre d'où vient chaque changement. Chaque commit de la branche doit donc suivre la convention ci-dessous.
 
 En local, une fusion se fait toujours avec `git merge --no-ff`, pour garder le commit de fusion même quand Git pourrait avancer la branche directement.
 
 ### Sortir une version
 
-1. Pull request de `develop` vers `main`, intitulée `chore: version 0.2.0`, relue par l'équipe.
+1. Pull request de `develop` vers `main`, intitulée `chore: version 0.2.0`. L'équipe est prévenue avant la fusion.
 2. Fusion par commit de fusion, comme pour les tâches : `main` et `develop` gardent le même historique.
 3. Tag annoté sur `main`, puis *release* GitHub qui résume les changements :
    ```bash
@@ -82,10 +82,10 @@ Pour un bug bloquant sur la version déployée, juste avant une démo par exempl
 | `v0.2.1` | Correctif d'une version déjà sortie |
 | `v1.0.0` | Rendu final |
 
-Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est à activer sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
+Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est active sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
 
-- pull request obligatoire, avec au moins une relecture approuvée ;
-- CI verte obligatoire avant la fusion ;
+- pull request obligatoire, avec une approbation ; GitHub interdit d'approuver sa propre pull request, les administrateurs du dépôt (toute l'équipe) sont donc dans la liste de contournement, limitée aux pull requests ;
+- CI verte obligatoire avant la fusion (à activer avec le premier workflow, dans une règle séparée et sans contournement) ;
 - pas de push direct ni de push forcé, pas de suppression de la branche ;
 - fusion par commit de fusion seulement (« Squash » et « Rebase » désactivés dans les réglages du dépôt).
 
