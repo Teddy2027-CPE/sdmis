@@ -4,9 +4,9 @@
 
 Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, avec **Docker en mode rootless**. Conséquences :
 
-- **Ports publiés : uniquement `127.0.0.1:20000` à `20999`.** Tout autre port est bloqué par le pare-feu. L'ouverture publique de 80 et 443 est prévue par une redirection vers `20080` et `20443` (pas encore en place).
-- **Mémoire totale : 6 Go** pour tous les conteneurs, sur le VPS de l'équipe (choix W32). Fixe une limite à chaque service (budget dans `docs/STG.md` §9.3). Les 8 Go de `docs/installation.md` sont la configuration conseillée pour un serveur du client, pas celle du VPS.
-- **Volumes nommés uniquement.** Un montage d'un dossier de l'hôte (`./data:/var/lib/...`) hérite de droits qui le rendent illisible dans le conteneur.
+- **Ports publiés : uniquement `127.0.0.1:20000` à `20999`**, sauf `20080` et `20443` (Traefik), qui reçoivent le trafic public de 80 et 443. Tout autre port est bloqué par le pare-feu.
+- **Mémoire totale : 6 Go** pour tous les conteneurs, sur le VPS de l'équipe (choix W32). Fixe une limite à chaque service (budget dans `docs/STG.md` §9.3), et aussi dans l'application (tas de la JVM) : Docker rootless ignore ici `mem_limit`. Les 8 Go de `docs/installation.md` sont la configuration conseillée pour un serveur du client, pas celle du VPS.
+- **Volumes nommés uniquement.** Un montage d'un dossier de l'hôte (`./data:/var/lib/...`) hérite de droits qui le rendent illisible dans le conteneur. Même piège avec `COPY` dans un Dockerfile, même avec `--chmod` : passer par `RUN --mount=type=bind` et `install`, comme dans `keycloak/Dockerfile`.
 - Pas d'accès au socket Docker de l'hôte : Traefik utilise le socket rootless du compte.
 
 ## Règles
@@ -14,6 +14,7 @@ Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, ave
 - **Aucun secret dans les fichiers versionnés** : tout passe par `.env` (hors dépôt). Tiens `.env.example` à jour.
 - PostgreSQL n'est **pas** exposé hors du réseau Docker. Rôles SQL distincts : `sdmis_app` (backend), `sdmis_decision` (service de décision), `keycloak` (base dédiée de Keycloak).
 - La simulation n'est pas sur le même réseau que PostgreSQL.
+- Keycloak : seuls `/realms/sdmis/` et `/resources/` sont publics. Ni `/admin`, ni le realm `master`. Un client qui appelle l'API d'administration a besoin de la portée `kc-admin-api`.
 - Le service de décision démarre après le backend (`depends_on` avec healthcheck), car les migrations Flyway s'appliquent au démarrage du backend.
 - OSRM : préparer le graphe (`osrm-extract`, `osrm-partition`, `osrm-customize`) hors du VPS ; seul `osrm-routed` y tourne.
 - **Garde `docs/installation.md` à jour** : tout changement de `infra/` qui modifie une étape d'installation (variable, port, script, ordre de démarrage) le met à jour dans la même pull request.
