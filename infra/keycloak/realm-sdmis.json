@@ -1,0 +1,140 @@
+{
+  "realm": "sdmis",
+  "displayName": "SDMIS, projet CPE Lyon",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and notUsername",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "operateur",
+        "description": "Opérateur du QG"
+      },
+      {
+        "name": "administrateur",
+        "description": "Référentiels et comptes"
+      },
+      {
+        "name": "pompier",
+        "description": "App Pompier"
+      },
+      {
+        "name": "operateur_simule",
+        "description": "Déclare un incident et modifie la gravité des siens"
+      },
+      {
+        "name": "passerelle",
+        "description": "Compte technique de la passerelle radio"
+      },
+      {
+        "name": "simulation",
+        "description": "Compte technique de la simulation"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "app-qg",
+      "name": "App QG",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${URL_APP_QG}/*"
+      ],
+      "webOrigins": [
+        "${URL_APP_QG}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "passerelle",
+      "name": "Passerelle radio",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_SECRET_PASSERELLE}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "backend-admin",
+      "name": "Création des comptes par le backend",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_SECRET_BACKEND_ADMIN}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-passerelle",
+      "enabled": true,
+      "serviceAccountClientId": "passerelle",
+      "realmRoles": [
+        "passerelle"
+      ]
+    },
+    {
+      "username": "service-account-backend-admin",
+      "enabled": true,
+      "serviceAccountClientId": "backend-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "app-qg",
+      "roles": [
+        "operateur",
+        "administrateur"
+      ]
+    },
+    {
+      "client": "passerelle",
+      "roles": [
+        "passerelle"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "backend-admin",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    ]
+  }
+}
