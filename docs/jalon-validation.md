@@ -39,7 +39,7 @@ Reporté le 11/12 dans le README, les `AGENTS.md`, le SFD v0.8 (UC16, §3, §11,
 
 **Point 1 :** l'ordre n'est écrit que dans le diagramme de séquence (§12.1) : validation, alerte des pompiers, acceptation, équipage constitué, ordre de mission au camion, puis statuts. Pour une mission planifiée (§12.2), les pompiers sont inscrits à l'avance et le camion réservé : pas d'alerte ni d'acceptation.
 
-Deux trous restent :
+Deux trous restaient (traités le 22/12 dans le SFD v0.9 : UC07 2c, RG09, §12.1) :
 
 - UC03 et le cycle de vie du véhicule (§7.3) passent le camion en « Engagé » dès la validation, avant que l'équipage soit constitué, alors que RG09 interdit le départ sans équipage minimum.
 - Rien n'est prévu si l'équipage n'est jamais complet (tous les pompiers refusent ou ne répondent pas) : RG08 alerte seulement le pompier suivant.

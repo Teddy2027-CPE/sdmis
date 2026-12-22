@@ -25,7 +25,7 @@ Références : spécification fonctionnelle `docs/SFD.md`, spécification techni
 
 1. **Le backend est seul propriétaire du schéma de la base.** Toute modification passe par une migration Flyway dans `java/backend`. Aucun autre service ne crée ni ne modifie de table.
 2. **Le service de décision ne fait aucun appel HTTP** et n'expose aucun port. Il dialogue avec le backend uniquement par la base (`LISTEN/NOTIFY` sur `incident_a_traiter` et `proposition_prete`), avec un rattrapage périodique.
-3. **La simulation n'écrit jamais en base** et n'a pas d'identifiants PostgreSQL. Elle passe uniquement par les interfaces du monde réel (CDC §3.1, SFD §11) : les camions simulés par la radio (simulateur de camions dans `iot/`, relié en série à un micro:bit dédié), les opérateurs simulés par l'API de l'App QG (déclaration d'incidents), les pompiers simulés par l'API de l'App Pompier, chacun avec un compte Keycloak aux droits limités. Une partie des incidents simulés est affichée sur son interface et saisie par l'opérateur humain.
+3. **La simulation n'écrit jamais en base** et n'a pas d'identifiants PostgreSQL. Elle passe uniquement par les interfaces du monde réel (CDC §3.1, SFD §11) : les véhicules simulés par la radio (simulateur de camions dans `iot/`, relié en série à un micro:bit dédié), les opérateurs simulés par l'API de l'App QG (déclaration d'incidents), les pompiers simulés par l'API de l'App Pompier, chacun avec un compte Keycloak aux droits limités. Une partie des incidents simulés est affichée sur son interface et saisie par l'opérateur humain.
 4. **Le backend ne sait pas si un véhicule est simulé** : aucun traitement ne doit dépendre du drapeau `simule`, sauf l'affichage.
 5. **Aucun secret dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service vont dans `.env` (hors dépôt). Mets à jour `.env.example` quand tu ajoutes une variable.
 
@@ -37,6 +37,7 @@ Références : spécification fonctionnelle `docs/SFD.md`, spécification techni
 - Erreurs : RFC 9457 (`application/problem+json`).
 - Concurrence : champ `version` sur les ressources modifiables, `409 Conflict` si la version est périmée.
 - `POST` de l'App Pompier : en-tête `Idempotency-Key` obligatoire.
+- **Vocabulaire** : un seul nom par élément, celui du glossaire du SFD (`docs/SFD.md` §2), dans le code comme dans les documents. Un nouveau terme s'ajoute d'abord au glossaire.
 - Code, noms métier et documentation en français quand c'est le vocabulaire du domaine (`incident`, `caserne`, `affectation`).
 
 ## Façon de travailler

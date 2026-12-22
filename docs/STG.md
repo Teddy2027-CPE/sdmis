@@ -1,8 +1,9 @@
 # Spécifications Techniques Générales (STG)
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.1 – 11/12/2026 (première version dans le dépôt : structure et décisions déjà prises)
-**Sources :** SFD v0.8 (`SFD.md`), choix techniques v1.15 (`choix-techniques.md`), schéma de la base v0.4 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
+**Version :** 0.2, 22/12/2026 (alignement sur le SFD v0.9 et le schéma v0.5)
+**Version 0.1 :** 11/12/2026 (première version dans le dépôt : structure et décisions déjà prises)
+**Sources :** SFD v0.9 (`SFD.md`), choix techniques v1.16 (`choix-techniques.md`), schéma de la base v0.5 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
 
 > Cette version rassemble ce qui est **décidé** dans `choix-techniques.md`, avec les numéros de section auxquels les autres documents renvoient. Ce qui n'est pas encore décidé est signalé « à définir » ou « proposition, à valider ». Le détail de chaque choix reste dans `choix-techniques.md`, qui fait foi en cas d'écart.
 
@@ -58,7 +59,7 @@ HTTPS sur la 4G, en-tête `Idempotency-Key` sur chaque `POST`, clé gardée 24 h
 
 ### 3.4 Simulation
 
-La simulation n'écrit jamais en base (CDC §3.1). Le module `java/simulation` passe par l'API de l'App QG (opérateurs simulés) et par l'API de l'App Pompier (pompiers simulés), avec des comptes Keycloak aux droits limités (C32). Les camions simulés passent par la radio, depuis le simulateur de camions et son micro:bit dédié (SFD décision 22).
+La simulation n'écrit jamais en base (CDC §3.1). Le module `java/simulation` passe par l'API de l'App QG (opérateurs simulés) et par l'API de l'App Pompier (pompiers simulés), avec des comptes Keycloak aux droits limités (C32). Les véhicules simulés passent par la radio, depuis le simulateur de camions et son micro:bit dédié (SFD décision 22).
 
 ### 3.5 Backend ↔ service de décision (`LISTEN/NOTIFY`)
 
@@ -67,7 +68,7 @@ Pas d'appel HTTP entre les deux (CDC §4.4) : ils partagent la base (W17). `LIST
 1. le service de décision s'abonne au canal `incident_a_traiter` (`LISTEN`), sur une connexion dédiée, hors du pool ;
 2. le backend, dans la transaction qui écrit l'incident, envoie `pg_notify('incident_a_traiter', '{"v":1,"incidentId":123}')` ;
 3. PostgreSQL remet le message aux abonnés **au commit** seulement ;
-4. le message n'est pas stocké : un abonné déconnecté le perd. Le service relit donc la base toutes les 30 s.
+4. le message n'est pas stocké : un abonné déconnecté le perd. Les **deux** côtés relisent donc la base toutes les 30 s : le service pour les calculs manqués, le backend pour les propositions pas encore poussées au QG.
 
 Le service écrit la proposition puis notifie `proposition_prete` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
 
@@ -77,7 +78,7 @@ En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (cli
 
 | Sens | Moyen | Contenu |
 | --- | --- | --- |
-| Montée | `POST /api/v1/passerelle/trames` | `{ "frame": "<base64>", "receivedAt": "…" }`, trame en clair (C18) |
+| Montée | `POST /api/v1/passerelle/trames` | `{ "trame": "<base64>", "recueLe": "…" }`, trame en clair (C18). `recueLe` : heure de réception radio, sur une horloge synchronisée (NTP) |
 | Descente | WebSocket ouvert par la passerelle (`/ws/passerelle`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19) |
 
 Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
@@ -86,7 +87,7 @@ Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle
 
 ### 4.1 Chaîne
 
-App Terrain → (série, en clair) → micro:bit embarqué → (radio, chiffré) → micro:bit serveur → (série, en clair) → passerelle → (HTTPS) → backend. Les camions simulés partent du simulateur de camions, par la série, vers un micro:bit dédié, puis suivent la même chaîne.
+App Terrain → (série, en clair) → micro:bit embarqué → (radio, chiffré) → micro:bit serveur → (série, en clair) → passerelle → (HTTPS) → backend. Les véhicules simulés partent du simulateur de camions, par la série, vers un micro:bit dédié, puis suivent la même chaîne.
 
 ### 4.2 Trames
 
@@ -98,10 +99,10 @@ Format fonctionnel : SFD §10.2. Paquet radio de **40 octets** configuré sur to
 | --- | --- |
 | Où | Sur les micro:bit seulement ; App Terrain, passerelle et backend ne voient que des trames en clair (C23) |
 | Algorithme | AES-128-CCM, par l'accélération matérielle du micro:bit via un module C appelé depuis MicroPython (C24, M4) |
-| Nonce | ID véhicule, sens (montée / descente), n° de séquence et horodatage ; ne se répète jamais avec la même clé (C26) |
-| Clés | Une clé par camion, **dérivée d'une clé maître** (C27). L'ID véhicule est **en clair** dans l'en-tête radio : le micro:bit serveur s'en sert pour dériver la clé du camion. Aucune clé dans le dépôt, ni dans le backend, ni dans la passerelle |
+| Nonce | ID radio, sens (montée / descente), n° de séquence et horodatage ; ne se répète jamais avec la même clé (C26) |
+| Clés | Une clé par véhicule, **dérivée d'une clé maître** (C27). L'ID radio est **en clair** dans l'en-tête radio : le micro:bit serveur s'en sert pour dériver la clé du véhicule. Aucune clé dans le dépôt, ni dans le backend, ni dans la passerelle |
 
-La fonction de dérivation précise (par exemple AES de l'ID véhicule avec la clé maître) est à définir par l'équipe IoT (Théo Bazin).
+La fonction de dérivation précise (par exemple AES de l'ID radio avec la clé maître) est à définir par l'équipe IoT (Théo Bazin).
 
 ### 4.4 Acquittement, renvoi et rejeu
 
@@ -113,7 +114,7 @@ STATUT, ORDRE DE MISSION et ANNULATION sont acquittés ; sans ACK au bout de 2 s
 
 ### 5.1 Base
 
-PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations Flyway dans `java/backend`, seul propriétaire du schéma (W11). Rôles SQL `sdmis_app` (backend), `sdmis_decision` (service de décision, droits limités), `keycloak` (base dédiée, W24). Positions dans une table classique indexée (W9). Sauvegarde `pg_dump` quotidienne (W15).
+PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations Flyway dans `java/backend`, seul propriétaire du schéma (W11). Rôles SQL `sdmis_app` (backend), `sdmis_decision` (service de décision, droits limités par colonne : il ne peut pas valider une intervention), `keycloak` (base dédiée, W24). Positions dans une table classique indexée (W9). Sauvegarde `pg_dump` quotidienne (W15).
 
 ### 5.2 Modèle de données
 
@@ -121,7 +122,7 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 
 ## 6. Sécurité
 
-Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle, mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operateur`, `administrateur`, `pompier`, et comptes techniques `passerelle`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
+Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operateur`, `administrateur`, `pompier`, `operateur_simule`, et comptes techniques `passerelle`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
 
 ## 7. Qualité
 

@@ -2,8 +2,8 @@
 
 | Document | Contenu |
 | --- | --- |
-| `SFD.md` | Spécification fonctionnelle : cas d'utilisation, règles de gestion, format des trames |
-| `cas-d-usage.md` | Vue d'ensemble des 21 cas d'utilisation par acteur, et points à trancher |
+| `SFD.md` | Spécification fonctionnelle : cas d'usage, règles de gestion, format des trames |
+| `cas-d-usage.md` | Vue d'ensemble des 21 cas d'usage par acteur, et points à trancher |
 | `jalons.md` | Calendrier des jalons et livrables attendus, avec la version Git de chaque démonstration |
 | `jalon-validation.md` | Retours du jury au jalon de validation (11/12/2026) et points à reprendre |
 | `STG.md` | Spécification technique : architecture, interfaces, données, sécurité, infrastructure |
