@@ -1,16 +1,16 @@
 # Poste de développement : la base et Keycloak seulement, sans HTTPS ni nom de domaine.
-# docker compose -f docker-compose.local.yml up -d --build
-# Les mots de passe ci-dessous ne servent qu'en local : les ports n'écoutent que sur 127.0.0.1.
+# ./compose.sh dev up -d --build
+# Les variables viennent de .env.development. Les ports n'écoutent que sur 127.0.0.1.
 name: sdmis-local
 
 services:
   postgres:
     build: ./postgres
     environment:
-      POSTGRES_PASSWORD: local
-      SDMIS_APP_MOT_DE_PASSE: local
-      SDMIS_DECISION_MOT_DE_PASSE: local
-      KEYCLOAK_DB_MOT_DE_PASSE: local
+      POSTGRES_PASSWORD: ${POSTGRES_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      SDMIS_APP_MOT_DE_PASSE: ${SDMIS_APP_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      SDMIS_DECISION_MOT_DE_PASSE: ${SDMIS_DECISION_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      KEYCLOAK_DB_MOT_DE_PASSE: ${KEYCLOAK_DB_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
     ports:
       - "127.0.0.1:${PORT_LOCAL_POSTGRES:-5432}:5432"
     volumes:
@@ -28,16 +28,16 @@ services:
     environment:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: local
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
       KC_HOSTNAME: http://localhost:${PORT_LOCAL_KEYCLOAK:-8081}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: local
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
       # Serveur de développement d'Angular
       URL_APP_QG: ${URL_LOCALE_APP_QG:-http://localhost:4200}
-      KEYCLOAK_SECRET_PASSERELLE: local
-      KEYCLOAK_SECRET_BACKEND_ADMIN: local
+      KEYCLOAK_SECRET_PASSERELLE: ${KEYCLOAK_SECRET_PASSERELLE:?lancer avec ./compose.sh dev}
+      KEYCLOAK_SECRET_BACKEND_ADMIN: ${KEYCLOAK_SECRET_BACKEND_ADMIN:?lancer avec ./compose.sh dev}
     ports:
       - "127.0.0.1:${PORT_LOCAL_KEYCLOAK:-8081}:8080"
     depends_on:

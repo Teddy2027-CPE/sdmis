@@ -8,8 +8,37 @@ Règles communes à toute l'équipe, humains comme agents IA.
 - **Un changement transverse tient dans une seule pull request** (par exemple migration + backend + service de décision, ou contrat + code).
 - **Contrat d'abord** : un changement qui touche une route utilisée par l'équipe Mobile ou le format des trames modifie `contrat/` dans la même pull request, avant le code.
 - **Tests avec chaque changement de code** : on ajoute ou adapte les tests, et on lance ceux du dossier modifié avant d'ouvrir la pull request.
-- **Aucun secret dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service vont dans `.env` (hors dépôt). On tient `.env.example` à jour.
+- **Aucun secret en clair dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service sont chiffrés avec dotenvx (voir « Secrets »). On tient `.env.example` à jour.
 - **Documentation en français.** En cas de doute, le SFD (`docs/SFD.md`) et la STG font foi ; une contradiction se signale, elle ne se tranche pas seul.
+
+## Secrets
+
+Les secrets du projet sont chiffrés dans deux fichiers suivis par Git (choix C9) :
+
+| Fichier | Usage |
+| --- | --- |
+| `infra/.env.development` | Poste de développement |
+| `infra/.env.production` | VPS du projet |
+
+Les clés de lecture sont dans `infra/.env.keys`, **jamais dans le dépôt**. Les cinq membres de l'équipe ont les deux clés, pour que chacun puisse tout tester.
+
+**Une fois par poste :**
+
+1. Installer dotenvx : `npm install -g @dotenvx/dotenvx@2.38.2`.
+2. Récupérer `.env.keys` dans le coffre KeePassXC de l'équipe et le poser dans `infra/`. Il ne passe ni par Discord ni par mail.
+3. Activer le contrôle avant chaque commit : `git config core.hooksPath .githooks`.
+
+**Ajouter ou changer un secret :** ajouter son nom, vide, dans `.env.example`, puis ouvrir le fichier voulu, écrire la valeur et chiffrer aussitôt, un fichier à la fois :
+
+```bash
+cd infra
+dotenvx encrypt --no-armor --no-native -f .env.production -k 'NOM_DU_SECRET'
+./verifier-secrets.sh
+```
+
+Le contrôle refuse toute variable en clair qui n'est pas dans sa liste. Il tourne avant chaque commit et dans la CI, mais **la CI arrive trop tard** : le dépôt est public, un secret poussé en clair est déjà perdu.
+
+**En cas de fuite** d'un secret : le changer là où il sert, puis dans le fichier chiffré. En cas de fuite d'une **clé** : changer tous les secrets du fichier, car l'historique du dépôt devient lisible. Supprimer le message ou le commit ne suffit pas.
 
 ## Suivi des tâches
 

@@ -1,0 +1,4 @@
+# Fins de ligne Unix, même sur Windows : ces fichiers tournent dans des conteneurs Linux.
+*.sh text eol=lf
+.githooks/* text eol=lf
+.env.* text eol=lf

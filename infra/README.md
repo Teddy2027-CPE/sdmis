@@ -19,7 +19,7 @@ Les images seront publiées sur GitHub Container Registry (ghcr.io).
 
 ```bash
 cd infra
-docker compose -f docker-compose.local.yml up -d --build
+./compose.sh dev up -d --build
 ```
 
 | Service | Adresse | Comptes |
@@ -27,8 +27,14 @@ docker compose -f docker-compose.local.yml up -d --build
 | PostgreSQL | `localhost:5432`, base `sdmis` | `sdmis_app` ou `sdmis_decision`, mot de passe `local` |
 | Keycloak | `http://localhost:8081`, realm `sdmis` | console `/admin/` : `admin`, mot de passe `local` |
 
-L'App QG lancée sur `http://localhost:4200` peut s'y connecter. Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `docker compose -f docker-compose.local.yml down -v`.
+L'App QG lancée sur `http://localhost:4200` peut s'y connecter. Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
 
-## Sur un serveur
+Il faut dotenvx et la clé de lecture : [`CONTRIBUTING.md`](../CONTRIBUTING.md), « Secrets ». Sous Windows, lancer la commande dans Git Bash ou WSL.
+
+## Sur le VPS du projet
+
+Mêmes commandes que dans `docs/installation.md`, avec `./compose.sh prod` à la place de `docker compose` : `./compose.sh prod up -d`, `./compose.sh prod ps`.
+
+## Sur un autre serveur
 
 Pour installer le système sur d'autres serveurs : [`docs/installation.md`](../docs/installation.md). Idée de tunnel IPsec pour la passerelle (non définie) : [`docs/tunnel-passerelle.md`](../docs/tunnel-passerelle.md).

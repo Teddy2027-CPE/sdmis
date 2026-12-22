@@ -11,7 +11,8 @@ Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, ave
 
 ## Règles
 
-- **Aucun secret dans les fichiers versionnés** : tout passe par `.env` (hors dépôt). Tiens `.env.example` à jour.
+- **Aucun secret en clair dans les fichiers versionnés** : `.env.development` et `.env.production` sont chiffrés avec dotenvx, `.env.keys` reste hors dépôt. Tiens `.env.example` à jour : il sert aux installations chez un client, avec un `.env` classique.
+- Lance Compose par `./compose.sh dev` ou `./compose.sh prod`, pas par `dotenvx run` seul : sans `--strict`, dotenvx démarre même sans la clé, avec le texte chiffré comme mot de passe.
 - PostgreSQL n'est **pas** exposé hors du réseau Docker. Rôles SQL distincts : `sdmis_app` (backend), `sdmis_decision` (service de décision), `keycloak` (base dédiée de Keycloak).
 - La simulation n'est pas sur le même réseau que PostgreSQL.
 - Keycloak : seuls `/realms/sdmis/` et `/resources/` sont publics. Ni `/admin`, ni le realm `master`. Un client qui appelle l'API d'administration a besoin de la portée `kc-admin-api`.
@@ -23,6 +24,6 @@ Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, ave
   - un workflow par dossier (`java`, `frontend`, `mobile`, `contrat`), déclenché par des filtres `paths` ; un workflow `release` sur les tags `v*` ;
   - cache des dépendances (`actions/setup-java`, `setup-node` et `gradle/actions/setup-gradle` avec cache), runners `ubuntu-latest` uniquement ;
   - images publiées sur ghcr.io avec le tag de version (`v0.2.0`) et `latest` ; jamais d'image publiée depuis une pull request ;
-  - déploiement uniquement depuis le workflow `release`, par SSH avec la clé dédiée au compte `cpe-projet` (secret GitHub Actions), puis `docker compose pull && docker compose up -d` ;
+  - déploiement uniquement depuis le workflow `release`, par SSH avec la clé dédiée au compte `cpe-projet` (secret GitHub Actions), puis `./compose.sh prod pull && ./compose.sh prod up -d` (la clé de lecture est déjà sur le serveur) ;
   - actions tierces épinglées sur une version précise, permissions du `GITHUB_TOKEN` réduites au strict nécessaire (`packages: write` seulement pour la publication).
 - Ne modifie rien sur un serveur sans demande explicite : ce dossier décrit l'infra, il ne l'applique pas tout seul.

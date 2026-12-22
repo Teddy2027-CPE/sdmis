@@ -1,6 +1,10 @@
-# Secrets
+# Secrets. Seuls .env.development et .env.production sont suivis, chiffrés par dotenvx.
 .env
+.env.*
 !.env.example
+!.env.development
+!.env.production
+*.kdbx
 
 # Java / Maven / Gradle
 target/
