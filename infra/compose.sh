@@ -2,7 +2,7 @@
 # Lance Docker Compose avec les secrets déchiffrés par dotenvx.
 #   ./compose.sh dev up -d --build     poste de développement
 #   ./compose.sh prod up -d            serveur du projet
-# Clés de lecture : infra/.env.keys, hors dépôt (CONTRIBUTING.md, « Secrets »).
+# Clés de lecture : infra/.env.keys, hors dépôt (docs/secrets.md).
 set -euo pipefail
 cd "$(dirname "$0")"
 

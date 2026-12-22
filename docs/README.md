@@ -11,6 +11,7 @@
 | `STG-points-a-definir.md` | Annexe des choix techniques : le détail de chaque point (numéros C, W, M) |
 | `schema-base-de-donnees.md` | Schéma de la base : vocabulaire, modèle conceptuel, tables, contraintes, correspondance avec les cas d'usage |
 | `modele-conceptuel-donnees.png` | Image du modèle conceptuel de données |
+| `secrets.md` | Lire, ajouter et changer les secrets chiffrés du projet (dotenvx) |
 | `installation.md` | Installer le système sur un ou plusieurs serveurs (guide pour le client) |
 | `tunnel-passerelle.md` | Idée (non définie) : tunnel IPsec entre le PC passerelle et le serveur |
 | `presentation/` | Support de la soutenance de validation d'architecture (HTML et PowerPoint), avec les notes de l'oral |

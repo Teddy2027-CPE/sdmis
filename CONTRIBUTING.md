@@ -13,32 +13,11 @@ Règles communes à toute l'équipe, humains comme agents IA.
 
 ## Secrets
 
-Les secrets du projet sont chiffrés dans deux fichiers suivis par Git (choix C9) :
+Les secrets du projet sont chiffrés avec dotenvx dans `infra/.env.development` et `infra/.env.production` (choix C9). **Guide complet, à suivre une fois par poste : [`docs/secrets.md`](docs/secrets.md).**
 
-| Fichier | Usage |
-| --- | --- |
-| `infra/.env.development` | Poste de développement |
-| `infra/.env.production` | VPS du projet |
-
-Les clés de lecture sont dans `infra/.env.keys`, **jamais dans le dépôt**. Les cinq membres de l'équipe ont les deux clés, pour que chacun puisse tout tester.
-
-**Une fois par poste :**
-
-1. Installer dotenvx : `npm install -g @dotenvx/dotenvx@2.38.2`.
-2. Récupérer `.env.keys` dans le coffre KeePassXC de l'équipe et le poser dans `infra/`. Il ne passe ni par Discord ni par mail.
-3. Activer le contrôle avant chaque commit : `git config core.hooksPath .githooks`.
-
-**Ajouter ou changer un secret :** ajouter son nom, vide, dans `.env.example`, puis ouvrir le fichier voulu, écrire la valeur et chiffrer aussitôt, un fichier à la fois :
-
-```bash
-cd infra
-dotenvx encrypt --no-armor --no-native -f .env.production -k 'NOM_DU_SECRET'
-./verifier-secrets.sh
-```
-
-Le contrôle refuse toute variable en clair qui n'est pas dans sa liste. Il tourne avant chaque commit et dans la CI, mais **la CI arrive trop tard** : le dépôt est public, un secret poussé en clair est déjà perdu.
-
-**En cas de fuite** d'un secret : le changer là où il sert, puis dans le fichier chiffré. En cas de fuite d'une **clé** : changer tous les secrets du fichier, car l'historique du dépôt devient lisible. Supprimer le message ou le commit ne suffit pas.
+- Les clés de lecture sont dans `infra/.env.keys`, **jamais dans le dépôt**. Les cinq membres de l'équipe les ont, par le dossier Proton Drive partagé : ni par Discord, ni par mail.
+- On active le contrôle avant chaque commit : `git config core.hooksPath .githooks`. La CI fait le même, mais elle arrive **trop tard** : le dépôt est public, un secret poussé en clair est déjà perdu.
+- Un secret qui a fuité se change. Supprimer le message ou le commit ne suffit pas.
 
 ## Suivi des tâches
 

@@ -29,7 +29,7 @@ cd infra
 
 L'App QG lancée sur `http://localhost:4200` peut s'y connecter. Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
 
-Il faut dotenvx et la clé de lecture : [`CONTRIBUTING.md`](../CONTRIBUTING.md), « Secrets ». Sous Windows, lancer la commande dans Git Bash ou WSL.
+Il faut dotenvx et la clé de lecture : [`docs/secrets.md`](../docs/secrets.md). Sous Windows, lancer la commande dans Git Bash ou WSL.
 
 ## Sur le VPS du projet
 
