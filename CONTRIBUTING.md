@@ -8,8 +8,16 @@ Règles communes à toute l'équipe, humains comme agents IA.
 - **Un changement transverse tient dans une seule pull request** (par exemple migration + backend + service de décision, ou contrat + code).
 - **Contrat d'abord** : un changement qui touche une route utilisée par l'équipe Mobile ou le format des trames modifie `contrat/` dans la même pull request, avant le code.
 - **Tests avec chaque changement de code** : on ajoute ou adapte les tests, et on lance ceux du dossier modifié avant d'ouvrir la pull request.
-- **Aucun secret dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service vont dans `.env` (hors dépôt). On tient `.env.example` à jour.
+- **Aucun secret en clair dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service sont chiffrés avec dotenvx (voir « Secrets »). On tient `.env.example` à jour.
 - **Documentation en français.** En cas de doute, le SFD (`docs/SFD.md`) et la STG font foi ; une contradiction se signale, elle ne se tranche pas seul.
+
+## Secrets
+
+Les secrets du projet sont chiffrés avec dotenvx dans `infra/.env.development` et `infra/.env.production` (choix C9). **Guide complet, à suivre une fois par poste : [`docs/secrets.md`](docs/secrets.md).**
+
+- Les clés de lecture sont dans `infra/.env.keys`, **jamais dans le dépôt**. Les cinq membres de l'équipe les ont, par le dossier Proton Drive partagé : ni par Discord, ni par mail.
+- On active le contrôle avant chaque commit : `git config core.hooksPath .githooks`. La CI fait le même, mais elle arrive **trop tard** : le dépôt est public, un secret poussé en clair est déjà perdu.
+- Un secret qui a fuité se change. Supprimer le message ou le commit ne suffit pas.
 
 ## Suivi des tâches
 

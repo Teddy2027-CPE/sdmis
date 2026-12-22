@@ -1,5 +1,7 @@
 # Serveur (VPS du projet ou serveur du client). Pour un poste de développement : docker-compose.local.yml.
-# Les variables viennent de infra/.env, à créer depuis .env.example. Guide : docs/installation.md.
+# VPS du projet : ./compose.sh prod up -d, variables dans .env.production (chiffré).
+# Serveur du client : docker compose up -d, variables dans infra/.env, à créer depuis .env.example.
+# Guide : docs/installation.md.
 # Aucun dossier de l'hôte n'est monté : la configuration est dans les images, les données dans des volumes nommés.
 name: sdmis
 
