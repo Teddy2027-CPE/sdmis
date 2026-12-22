@@ -27,7 +27,7 @@
 | Séparation des services | Simulation et service de décision dans des projets distincts de l'app web, pas de monolithe | 🔒 Services séparés | Imposé (CDC §4.4) |
 | CI/CD [C7] | GitHub Actions ; Jenkins ; GitLab CI en miroir du dépôt GitHub ; CircleCI | **GitHub Actions** | Décidé |
 | Exécution de la CI [C8] | Runners hébergés par GitHub ; runners auto-hébergés (sur un PC ou le VPS) | **Runners GitHub** | Décidé |
-| Branches et revues [C6] | Branches de fonctionnalité + pull requests ; trunk-based ; Git Flow | **Branches de fonctionnalité + pull request**, 1 relecture, CI verte obligatoire (protection de `main`) | ✅ Décidé (Web), à appliquer aussi côté Mobile |
+| Branches et revues [C6] | Branches de fonctionnalité + pull requests ; trunk-based ; Git Flow | **Branches de fonctionnalité + pull request**, 1 approbation, que l'auteur peut contourner pour fusionner sa propre pull request (22/12), CI verte obligatoire (protection de `main` et `develop`) | ✅ Décidé (Web), à appliquer aussi côté Mobile |
 | Gestion des secrets [C9] | GitHub Actions Secrets ; fichier `.env` hors dépôt ; coffre (Vault) | **Fichier `.env`** hors dépôt (+ `.env.example` versionné ; GitHub Actions Secrets pour la CI) | Décidé |
 | Code partagé entre services [C3] | Module partagé (ex. codec radio, codes de statut) ; copie du code ; aucun partage | **Module Maven `java/commun`** (codec radio **sans chiffrement**, codes statut, DTO), utilisé directement par les autres modules du projet Maven parent, **sans publication**. Les codecs des autres langages (Kotlin, firmware) ne partagent pas de code : ils se testent avec les vecteurs de `contrat/trames.json`. Le chiffrement est dans le firmware des micro:bit (C23) | ✅ Décidé (11/12, remplace la publication sur GitHub Packages) |
 

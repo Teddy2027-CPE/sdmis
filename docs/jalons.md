@@ -17,6 +17,17 @@ Source : [page du module](https://cpe.yosko.net/4irc-projet/presentation.html) (
 
 Les versions suivent [`CONTRIBUTING.md`](../CONTRIBUTING.md) : un tag sur `main` à chaque démonstration.
 
+### Jalons internes
+
+Fixés par l'équipe le 22/12, en plus du calendrier du module, pour que personne n'attende une autre équipe :
+
+| Date | Jalon | Objectif |
+| --- | --- | --- |
+| 30/12/2026 | Contrats figés | Format des trames et routes de l'API décidés ; sans réponse, la proposition s'applique |
+| 06/01/2027 au soir | Livraison de la mi-parcours | Une nuit pour assembler avant la démonstration |
+| 12/01/2027 | Fonctions complètes | Toutes les fonctions du SFD intégrées |
+| 13/01/2027 au soir | Fin des nouveautés | Corrections et répétitions seulement jusqu'au 15/01 |
+
 ## Livrables
 
 | Livrable | Quand | Contenu | Dans le dépôt |
