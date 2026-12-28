@@ -4,9 +4,20 @@ Ce dossier contient ce que les deux équipes partagent. Il n'appartient à aucun
 
 | Fichier | Contenu |
 | --- | --- |
-| `openapi.yaml` | Routes utilisées par l'équipe Mobile (App Pompier, passerelle), écrites **avant** le code. Les routes internes à l'App QG sont générées par springdoc et ne sont pas ici. |
-| `statuts.md` | Codes statut des véhicules et des incidents, partagés entre l'API et les trames radio. |
-| `trames.json` | Vecteurs de test des trames radio (SFD §10.2). |
+| [`openapi.yaml`](openapi.yaml) | Routes utilisées par l'équipe Mobile (App Pompier, passerelle), écrites **avant** le code. Les routes internes à l'App QG sont générées par springdoc et ne sont pas ici. |
+| [`messages.md`](messages.md) | Messages hors API REST : WebSocket de la passerelle, notifications des téléphones. |
+| [`statuses.md`](statuses.md) | Statuts et codes partagés entre l'API et les trames radio. |
+| [`radio.md`](radio.md) | Encodage des trames, CRC, liaison série, paramètres radio, acquittement. |
+| [`frames.json`](frames.json) | Vecteurs de test des trames radio (SFD §10.2). |
+
+## Lire et valider `openapi.yaml`
+
+```bash
+npx @redocly/cli lint contrat/openapi.yaml              # validation
+npx @redocly/cli build-docs contrat/openapi.yaml -o /tmp/api-sdmis.html   # page lisible
+```
+
+Deux avertissements sont normaux : pas de licence, et une adresse `localhost`.
 
 ## Vecteurs de test des trames
 
@@ -16,13 +27,25 @@ Forme d'une entrée :
 
 ```json
 {
-  "nom": "position_simple",
+  "name": "simple_position",
   "hex": "01…",
-  "attendu": {
+  "expected": {
     "type": "POSITION",
-    "idRadio": 12,
+    "radioId": 12,
     "sequence": 1,
-    "donnees": { "lat": 45.7640, "lon": 4.8357 }
+    "data": { "lat": 45.7640, "lon": 4.8357 }
   }
 }
 ```
+
+Un codec doit aussi **refuser** les trames abîmées. Ces entrées ont un champ `error` à la place de `expected` :
+
+```json
+{
+  "name": "error_crc",
+  "hex": "03…",
+  "error": "INVALID_CRC"
+}
+```
+
+L'ordre des contrôles et la liste des erreurs sont dans [`radio.md`](radio.md) §2. Le champ `description` dit ce que l'entrée vérifie.

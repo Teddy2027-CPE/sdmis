@@ -4,7 +4,7 @@
 
 ## Le principe
 
-Aujourd'hui, la passerelle joint le backend par Internet, en HTTPS avec un jeton Keycloak (STG §3.6). Les routes de la passerelle (`/api/v1/passerelle/…`, `/ws/passerelle`) sont donc exposées publiquement, protégées seulement par le jeton.
+Aujourd'hui, la passerelle joint le backend par Internet, en HTTPS avec un jeton Keycloak (STG §3.6). Les routes de la passerelle (`/api/v1/gateway/…`, `/ws/gateway`) sont donc exposées publiquement, protégées seulement par le jeton.
 
 L'idée : relier le PC passerelle au serveur par un tunnel IPsec, et ne servir les routes de la passerelle qu'à travers ce tunnel.
 

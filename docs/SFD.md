@@ -66,33 +66,33 @@ Le système se compose de quatre applications :
 |---|---|---|
 | **Incident** | Événement nécessitant une intervention des secours (incendie, secours à personne, accident…). Il a un type, une position, une gravité et une date de survenance. | `incident` |
 | **Intervention** | Réponse organisée à un incident : ensemble des véhicules et des pompiers envoyés. Un incident peut donner lieu à plusieurs interventions (renforts). | `intervention` |
-| **Proposition** | Intervention calculée par le service de décision, pas encore validée par l'opérateur. | `intervention.statut = 'PROPOSEE'` |
-| **Validation** | Décision de l'opérateur qui transforme une proposition en intervention **Engagée** (RG06). Elle déclenche, en parallèle, l'engagement des véhicules et la mobilisation des pompiers. | `intervention.valide_le`, `valide_par` |
-| **Moyens requis** | Nombre de véhicules de chaque type demandés par un type d'incident, selon la gravité (§9.2). | `moyen_requis` |
+| **Proposition** | Intervention calculée par le service de décision, pas encore validée par l'opérateur. | `intervention.status = 'PROPOSED'` |
+| **Validation** | Décision de l'opérateur qui transforme une proposition en intervention **Engagée** (RG06). Elle déclenche, en parallèle, l'engagement des véhicules et la mobilisation des pompiers. | `intervention.validated_at`, `validated_by` |
+| **Moyens requis** | Nombre de véhicules de chaque type demandés par un type d'incident, selon la gravité (§9.2). | `required_resource` |
 | **Ressource** | Véhicule ou pompier pouvant intervenir. | |
-| **Véhicule** | Tout engin suivi par le système, réel ou simulé. On n'écrit pas « camion », sauf dans le nom propre « simulateur de camions ». | `vehicule` |
-| **Affectation** | Lien entre **un véhicule** et **une intervention**, de la proposition jusqu'au retour en caserne. Jamais employé pour un pompier. | `affectation_vehicule` |
-| **Engagement** | Le véhicule est retenu par une intervention validée, et n'est plus proposable ailleurs jusqu'à son retour en caserne. | `affectation_vehicule.statut`, `vehicule.statut` |
-| **Ordre de mission** | Message radio envoyé au terminal du véhicule engagé (trame ORDRE DE MISSION, `0x10`). Il ne dit rien des pompiers. | `affectation_vehicule.ordre_mission_le` |
-| **Départ, arrivée, fin, retour** | Étapes du véhicule, signalées par l'App Terrain (trame STATUT, codes 1 à 4). | `depart_le`, `arrivee_le`, `fin_le`, `retour_caserne_le` |
-| **Mobilisation** | Recherche de l'équipage d'un véhicule engagé : alertes, réponses, jusqu'à l'équipage constitué. Ce n'est pas un statut de l'intervention. | `alerte`, `equipier` |
-| **Alerte** | Notification envoyée à **un** pompier disponible pour **un** véhicule engagé. Il accepte, refuse, ou ne répond pas en 2 minutes (RG08). | `alerte` |
-| **Équipier** | Pompier mobilisé : il a accepté une alerte, ou il était inscrit à la mission planifiée lancée. | `equipier`, `pompier.statut = 'MOBILISE'` |
-| **Équipage** | Ensemble des équipiers d'un véhicule. Il est **constitué** quand il atteint l'équipage minimum du type de véhicule (RG09). L'acteur « équipe véhicule » est cet équipage, à bord. | `affectation_vehicule.equipage_constitue_le` |
-| **Renfort** | Intervention supplémentaire sur un incident qui en a déjà une, demandée par le terrain ou décidée par l'opérateur. | `demande_renfort`, `motif = 'RENFORT'` |
-| **ID radio** | Numéro du véhicule dans les trames (2 octets). À ne pas confondre avec sa clé en base. | `vehicule.id_radio` |
-| **Numéro radio d'intervention** | Numéro de l'intervention dans les trames (2 octets), attribué à la validation et **réutilisé en boucle**. À ne pas confondre avec `intervention.id`. | `intervention.numero_radio` |
-| **Astreinte** | État d'un pompier qui s'est déclaré disponible et peut recevoir des alertes (pas de gestion de planning). | `pompier.statut = 'DISPONIBLE'` |
-| **Caserne** | Lieu de rattachement des véhicules et des pompiers. | `caserne` |
+| **Véhicule** | Tout engin suivi par le système, réel ou simulé. On n'écrit pas « camion », sauf dans le nom propre « simulateur de camions ». | `vehicle` |
+| **Affectation** | Lien entre **un véhicule** et **une intervention**, de la proposition jusqu'au retour en caserne. Jamais employé pour un pompier. | `vehicle_assignment` |
+| **Engagement** | Le véhicule est retenu par une intervention validée, et n'est plus proposable ailleurs jusqu'à son retour en caserne. | `vehicle_assignment.status`, `vehicle.status` |
+| **Ordre de mission** | Message radio envoyé au terminal du véhicule engagé (trame ORDRE DE MISSION, `0x10`). Il ne dit rien des pompiers. | `vehicle_assignment.mission_order_acknowledged_at` |
+| **Départ, arrivée, fin, retour** | Étapes du véhicule, signalées par l'App Terrain (trame STATUT, codes 1 à 4). | `departed_at`, `arrived_at`, `work_completed_at`, `returned_at` |
+| **Mobilisation** | Recherche de l'équipage d'un véhicule engagé : alertes, réponses, jusqu'à l'équipage constitué. Ce n'est pas un statut de l'intervention. | `alert`, `crew_member` |
+| **Alerte** | Notification envoyée à **un** pompier disponible pour **un** véhicule engagé. Il accepte, refuse, ou ne répond pas en 2 minutes (RG08). | `alert` |
+| **Équipier** | Pompier mobilisé : il a accepté une alerte, ou il était inscrit à la mission planifiée lancée. | `crew_member`, `firefighter.status = 'MOBILIZED'` |
+| **Équipage** | Ensemble des équipiers d'un véhicule. Il est **constitué** quand il atteint l'équipage minimum du type de véhicule (RG09). L'acteur « équipe véhicule » est cet équipage, à bord. | `vehicle_assignment.crew_complete_at` |
+| **Renfort** | Intervention supplémentaire sur un incident qui en a déjà une, demandée par le terrain ou décidée par l'opérateur. | `reinforcement_request`, `reason = 'REINFORCEMENT'` |
+| **ID radio** | Numéro du véhicule dans les trames (2 octets). À ne pas confondre avec sa clé en base. | `vehicle.radio_id` |
+| **Numéro radio d'intervention** | Numéro de l'intervention dans les trames (2 octets), attribué à la validation et **réutilisé en boucle**. À ne pas confondre avec `intervention.id`. | `intervention.radio_number` |
+| **Astreinte** | État d'un pompier qui s'est déclaré disponible et peut recevoir des alertes (pas de gestion de planning). | `firefighter.status = 'AVAILABLE'` |
+| **Caserne** | Lieu de rattachement des véhicules et des pompiers. | `station` |
 | **Interaction** | Action d'un pompier sur son téléphone (accepter une alerte, demander un renfort, compte rendu, s'inscrire, « Y aller »). Transmise en **HTTPS** sur 4G par l'App Pompier. | |
-| **Suivi** | Données du véhicule : remontées automatiques (position GPS, capteurs, télémétrie) et statuts du véhicule. Transmises par **radio** par l'App Terrain. | `position_vehicule`, `mesure_capteur` |
-| **Mission planifiée** | Présence prévue à l'avance par l'opérateur sur un créneau futur (ex. : concert, manifestation sportive), avec un lieu, un nombre de pompiers voulus et éventuellement des véhicules. Le jour J, elle devient une intervention. | `mission_planifiee` |
-| **Créneau** | Période entre la date et l'heure de début et de fin d'une mission planifiée. | `creneau` |
-| **Réservation** | Véhicule retenu pour une mission planifiée, sur son créneau. « Réservé » n'est pas un statut : il se déduit du créneau. | `reservation_vehicule` |
+| **Suivi** | Données du véhicule : remontées automatiques (position GPS, capteurs, télémétrie) et statuts du véhicule. Transmises par **radio** par l'App Terrain. | `vehicle_position`, `sensor_measurement` |
+| **Mission planifiée** | Présence prévue à l'avance par l'opérateur sur un créneau futur (ex. : concert, manifestation sportive), avec un lieu, un nombre de pompiers voulus et éventuellement des véhicules. Le jour J, elle devient une intervention. | `planned_mission` |
+| **Créneau** | Période entre la date et l'heure de début et de fin d'une mission planifiée. | `time_slot` |
+| **Réservation** | Véhicule retenu pour une mission planifiée, sur son créneau. « Réservé » n'est pas un statut : il se déduit du créneau. | `vehicle_reservation` |
 | **Volontaire** | Pompier, d'astreinte ou non, qui s'inscrit de lui-même à une mission planifiée. | |
-| **Inscription** | Lien entre un volontaire et une mission planifiée. | `inscription_mission` |
+| **Inscription** | Lien entre un volontaire et une mission planifiée. | `mission_registration` |
 | **Pool d'urgence** | Ensemble des ressources proposables pour une urgence. Celles d'une mission planifiée en sont retirées sur son créneau. | |
-| **Clôture** | Fin administrative d'un incident résolu, par l'opérateur. | `incident.statut = 'CLOS'` |
+| **Clôture** | Fin administrative d'un incident résolu, par l'opérateur. | `incident.status = 'CLOSED'` |
 
 ---
 
@@ -397,7 +397,7 @@ flowchart LR
 |---|---|
 | **Acteur** | Administrateur |
 | **Préconditions** | L'utilisateur est authentifié avec le rôle *administrateur*. |
-| **Scénario nominal** | 1. L'administrateur ouvre « Référentiels » : casernes, véhicules, types de véhicules, types d'incidents.<br/>2. Il crée, modifie ou désactive un élément :<br/>– **caserne** : nom, adresse, position ;<br/>– **véhicule** : ID radio (0 à 65 535), immatriculation, type, caserne, état (en service / indisponible), véhicule réel ou simulé ;<br/>– **type de véhicule** : code, libellé, équipage minimum (RG09) ;<br/>– **type d'incident** : libellé, pictogramme, moyens par gravité (§9.2).<br/>3. Le système contrôle la saisie (champs obligatoires, ID radio unique).<br/>4. Le système enregistre ; le changement est pris en compte aussitôt, y compris par le service de décision, sans modifier le code (RG14). |
+| **Scénario nominal** | 1. L'administrateur ouvre « Référentiels » : casernes, véhicules, types de véhicules, types d'incidents.<br/>2. Il crée, modifie ou désactive un élément :<br/>– **caserne** : nom, adresse, position ;<br/>– **véhicule** : ID radio (1 à 65 534), immatriculation, type, caserne, état (en service / indisponible), véhicule réel ou simulé ;<br/>– **type de véhicule** : code, libellé en français et en anglais, équipage minimum (RG09) ;<br/>– **type d'incident** : libellé en français et en anglais, pictogramme, moyens par gravité (§9.2).<br/>3. Le système contrôle la saisie (champs obligatoires, ID radio unique).<br/>4. Le système enregistre ; le changement est pris en compte aussitôt, y compris par le service de décision, sans modifier le code (RG14). |
 | **Scénarios alternatifs** | 2a. Suppression d'un élément utilisé (véhicule engagé, type ayant des incidents) : refusée ; le système propose de le désactiver.<br/>3a. ID radio déjà attribué : refusé. |
 | **Postconditions** | Les référentiels sont à jour. |
 | **Règles** | RG09, RG14 |
@@ -616,7 +616,7 @@ stateDiagram-v2
 | RG08 | Une alerte sans réponse au bout de **2 minutes** est considérée comme refusée ; le pompier disponible suivant est alerté. | ajout équipe |
 | RG09 | Un véhicule doit partir avec son **équipage minimum**, défini par type de véhicule dans le référentiel (§9.1). S'il part sans, le départ est enregistré (la radio décrit un fait) et le QG affiche un **avertissement**. *Hypothèse à valider :* FPT 4, EPA 2, VSAV 3, VSR 3, CCF 4, VTU 2. | ajout équipe |
 | RG10 | Le **suivi** (position, capteurs, télémétrie) de chaque véhicule engagé est transmis **par radio toutes les 10 secondes**. Les **statuts du véhicule** sont transmis **par radio, à la demande**. Les **interactions** des pompiers (acceptation, renfort, compte rendu, inscription) sont transmises **en HTTPS par l'App Pompier, à la demande**. | §4.2.2 |
-| RG11 | Toute trame radio non acquittée est **renvoyée** (3 essais, voir §10.2) ; toute requête HTTPS en échec est **réessayée** par l'App Pompier. Un message reçu en double (même véhicule, même numéro de séquence) n'est traité qu'une fois. | §4.2.2 |
+| RG11 | Toute trame radio non acquittée est **renvoyée** (3 renvois au plus, voir §10.2) ; toute requête HTTPS en échec est **réessayée** par l'App Pompier. Un message reçu en double (même véhicule, même numéro de séquence) n'est traité qu'une fois. | §4.2.2 |
 | RG12 | Chaque utilisateur n'accède qu'aux fonctions de son **rôle** (opérateur, pompier, administrateur). | §5.2 |
 | RG13 | La carte du QG se met à jour en **temps réel** : **2,5 secondes maximum** entre la réception d'une information et son affichage. | §2.1.1 |
 | RG14 | Les types d'incidents et de véhicules sont **paramétrables** sans modifier le code. | §3.2 |
@@ -698,13 +698,13 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | Octets | Champ | Taille | Description |
 |---|---|---|---|
 | 0 | Type | 1 | Type de trame (tableau ci-dessous) |
-| 1–2 | ID radio | 2 | Identifiant du véhicule sur la radio (0 à 65 535) |
+| 1–2 | ID radio | 2 | Identifiant du véhicule sur la radio (1 à 65 534 ; 0 et 65 535 ne sont pas attribuables) |
 | 3–4 | N° de séquence | 2 | Incrémenté à chaque nouvelle trame par véhicule ; sert à l'acquittement et à l'élimination des doublons (RG11) |
 | 5 | Longueur | 1 | Nombre d'octets de données qui suivent |
 | 6 … 6+L−1 | Données | L ≤ 22 | Selon le type |
-| 2 derniers | Checksum | 2 | CRC-16 sur tous les octets précédents ; trame rejetée si invalide |
+| 2 derniers | Checksum | 2 | CRC-16/CCITT-FALSE sur tous les octets précédents ; trame rejetée si invalide |
 
-*En-tête 6 octets + données 22 octets maximum + CRC 2 octets = 30 octets. Le chiffrement est fait **par les micro:bit** (le micro:bit embarqué chiffre avant d'émettre, le micro:bit serveur déchiffre) : l'App Terrain, la passerelle et le backend ne voient que des trames en clair. Sur la radio, le paquet fait 40 octets : 18 octets d'en-tête et d'étiquette d'authentification, et 22 octets de données au plus. Le maintien du CRC-16 dans la trame en clair reste à confirmer (inutile sur la radio avec AES-CCM, STG §4.2).*
+*En-tête 6 octets + données 22 octets maximum + CRC 2 octets = 30 octets. Le chiffrement est fait **par les micro:bit** (le micro:bit embarqué chiffre avant d'émettre, le micro:bit serveur déchiffre) : l'App Terrain, la passerelle et le backend ne voient que des trames en clair. Sur la radio, le paquet fait 40 octets : 18 octets d'en-tête et d'étiquette d'authentification, et 22 octets de données au plus. Le CRC-16 protège la liaison série : il ne passe pas par la radio, où l'étiquette AES-CCM le remplace. Encodage exact et liaison série : `contrat/radio.md`.*
 
 #### Types de trames
 
@@ -715,7 +715,7 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | 0x03 | STATUT | Véhicule → Système | Bouton sur le terminal | Horodatage (4) · Numéro radio d'intervention (2) · code statut (1) → **7 octets** |
 | 0x10 | ORDRE DE MISSION | Système → Véhicule | Intervention validée | Numéro radio d'intervention (2) · code type d'incident (1) · gravité (1) · latitude (4) · longitude (4) → **12 octets** |
 | 0x11 | ANNULATION | Système → Véhicule | Intervention annulée | Numéro radio d'intervention (2) → **2 octets** |
-| 0x7F | ACK | Dans les deux sens | À chaque trame reçue (sauf ACK) | N° de séquence acquitté (2) → **2 octets** |
+| 0x7F | ACK | Dans les deux sens | À chaque STATUT, ORDRE DE MISSION ou ANNULATION reçu | N° de séquence acquitté (2) → **2 octets** |
 
 **Codes statut (trame 0x03) :** 1 = en route, 2 = sur place, 3 = fin d'intervention (retour), 4 = disponible en caserne, 5 = indisponible.
 
@@ -738,7 +738,7 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | Horodatage | 09/12/2026 14:30:00 UTC | `6B 19 65 E8` |
 | Numéro radio d'intervention | 1 234 | `04 D2` |
 | Code statut | 2 (sur place) | `02` |
-| CRC-16 | calculé | `xx xx` |
+| CRC-16 | calculé | `F1 BA` |
 
 Soit **15 octets** au total. Le système répond par une trame ACK (`7F` · `00 2A` · nouveau n° · `02` · `03 F9` · CRC).
 
@@ -835,6 +835,7 @@ sequenceDiagram
 | Fiabilité | Faible sensibilité aux pertes radio (acquittement et renvoi des trames importantes, RG11) et aux coupures 4G passagères de l'App Pompier, cohérence des données, reprise après incident | §4.2.2, §5.2 |
 | Réseau | L'App Terrain ne dépend que de la radio. L'App Pompier nécessite une couverture **4G** ; son fonctionnement sans 4G est hors périmètre. Un paquet radio fait 40 octets, dont 22 de données au plus (§10.2). | ajout équipe |
 | Évolutivité | Types d'incidents et de véhicules paramétrables ; bascule simulation / réalité sans impact | §3.2, §4.1 |
+| Langues | Applications et messages d'erreur en français et en anglais ; français par défaut | ajout équipe (28/12) |
 | Qualité | Tests unitaires API/backend ; documentation d'installation, d'architecture et d'utilisation | §5.1 |
 
 ---

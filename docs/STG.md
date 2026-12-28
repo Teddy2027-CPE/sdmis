@@ -65,12 +65,12 @@ La simulation n'écrit jamais en base (CDC §3.1). Le module `java/simulation` p
 
 Pas d'appel HTTP entre les deux (CDC §4.4) : ils partagent la base (W17). `LISTEN` / `NOTIFY` est une fonction **de PostgreSQL** (depuis la version 9.0), **pas de PostGIS** :
 
-1. le service de décision s'abonne au canal `incident_a_traiter` (`LISTEN`), sur une connexion dédiée, hors du pool ;
-2. le backend, dans la transaction qui écrit l'incident, envoie `pg_notify('incident_a_traiter', '{"v":1,"incidentId":123}')` ;
+1. le service de décision s'abonne au canal `incident_to_process` (`LISTEN`), sur une connexion dédiée, hors du pool ;
+2. le backend, dans la transaction qui écrit l'incident, envoie `pg_notify('incident_to_process', '{"v":1,"incidentId":123}')` ;
 3. PostgreSQL remet le message aux abonnés **au commit** seulement ;
 4. le message n'est pas stocké : un abonné déconnecté le perd. Les **deux** côtés relisent donc la base toutes les 30 s : le service pour les calculs manqués, le backend pour les propositions pas encore poussées au QG.
 
-Le service écrit la proposition puis notifie `proposition_prete` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
+Le service écrit la proposition puis notifie `proposal_ready` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
 
 ### 3.6 Passerelle ↔ backend
 
@@ -78,8 +78,8 @@ En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (cli
 
 | Sens | Moyen | Contenu |
 | --- | --- | --- |
-| Montée | `POST /api/v1/passerelle/trames` | `{ "trame": "<base64>", "recueLe": "…" }`, trame en clair (C18). `recueLe` : heure de réception radio, sur une horloge synchronisée (NTP) |
-| Descente | WebSocket ouvert par la passerelle (`/ws/passerelle`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19) |
+| Montée | `POST /api/v1/gateway/frames` | `{ "frame": "<base64>", "receivedAt": "…" }`, trame en clair (C18). `receivedAt` : heure de réception radio, sur une horloge synchronisée (NTP) |
+| Descente | WebSocket ouvert par la passerelle (`/ws/gateway`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
 
 Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
 
@@ -91,7 +91,9 @@ App Terrain → (série, en clair) → micro:bit embarqué → (radio, chiffré)
 
 ### 4.2 Trames
 
-Format fonctionnel : SFD §10.2. Paquet radio de **40 octets** configuré sur tous les micro:bit : 18 octets d'en-tête et d'étiquette, **22 octets de données au plus** (C22). Le maintien du CRC-16 dans la trame en clair est à définir (inutile sur la radio avec AES-CCM, C24).
+Format fonctionnel : SFD §10.2. Paquet radio de **40 octets** configuré sur tous les micro:bit : 18 octets d'en-tête et d'étiquette, **22 octets de données au plus** (C22). Le CRC-16 reste dans la trame en clair, pour la liaison série ; il ne passe pas par la radio (C24).
+
+Encodage exact, liaison série (M8) et paramètres radio (M7) : `contrat/radio.md`. *Proposition du 28/12, à valider par l'équipe IoT.*
 
 ### 4.3 Chiffrement et clés
 
