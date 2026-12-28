@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       java: ${{ steps.detect.outputs.java }}
+      java_modules: ${{ steps.detect.outputs.java_modules }}
       tools: ${{ steps.detect.outputs.tools }}
       contract: ${{ steps.detect.outputs.contract }}
     steps:
@@ -26,19 +27,40 @@ jobs:
         with:
           # HEAD est un commit de fusion : son premier parent est la branche cible.
           fetch-depth: 2
+          # Clone partiel : seule la liste des fichiers modifiés sert ici.
+          sparse-checkout: .github
       - id: detect
         run: |
           changed_files=$(git diff --name-only HEAD^1 HEAD)
-          detect() {
-            if grep -qE "^($2|\.github/workflows/ci\.yml$)" <<< "$changed_files"; then
-              echo "$1=true" | tee -a "$GITHUB_OUTPUT"
-            else
-              echo "$1=false" | tee -a "$GITHUB_OUTPUT"
-            fi
-          }
-          detect java 'java/|contrat/frames\.json$|infra/postgres/'
-          detect tools 'tools/|contrat/frames\.json$'
-          detect contract 'contrat/openapi\.yaml$'
+          is_changed() { grep -qE "^($1|\.github/workflows/ci\.yml$)" <<< "$changed_files"; }
+          detect() { is_changed "$2" && echo "$1=true" || echo "$1=false"; }
+
+          # Modules Java à tester ; vide pour tous. Les migrations servent aussi aux tests de decision.
+          java_files=$(grep -E '^(java/|contrat/frames\.json$|infra/postgres/|\.github/workflows/ci\.yml$)' <<< "$changed_files" | grep -v '\.md$' || true)
+          if [[ "$GITHUB_EVENT_NAME" == push ]] || is_changed 'java/(common/|[^/]+$|config/|\.mvn/|backend/src/main/resources/db/)'; then
+            java_modules=
+          else
+            java_modules=$(sed -E 's#^contrat/.*#common#; s#^infra/.*#backend#; s#^java/([^/]+)/.*#\1#' <<< "$java_files" | sort -u | paste -sd, -)
+          fi
+
+          {
+            [[ -n "$java_files" ]] && echo "java=true" || echo "java=false"
+            echo "java_modules=$java_modules"
+            detect tools 'tools/|contrat/frames\.json$'
+            detect contract 'contrat/openapi\.yaml$'
+          } | tee -a "$GITHUB_OUTPUT"
+
+  java-lint:
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: ./mvnw -B validate spotless:check
+        working-directory: java
 
   java:
     needs: changes
@@ -48,12 +70,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: 25
-          cache: maven
-      - run: ./mvnw -B verify
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: ./mvnw -B verify ${MODULES:+-pl "$MODULES" -am} -Dspotless.check.skip=true -Dcheckstyle.skip=true
         working-directory: java
+        env:
+          MODULES: ${{ needs.changes.outputs.java_modules }}
 
   tools:
     needs: changes
@@ -62,6 +83,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            contrat
+            tools
       - run: python3 -m unittest discover -s tools
 
   contract:
@@ -71,13 +96,15 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: contrat
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
       - run: npx --yes @redocly/cli@2.99.0 lint contrat/openapi.yaml
 
   ci-passed:
-    needs: [changes, java, tools, contract]
+    needs: [changes, java-lint, java, tools, contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

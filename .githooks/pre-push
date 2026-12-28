@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Mise en forme et style du Java envoyé. Les tests restent dans la CI.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+is_java_changed=false
+while read -r _ local_commit _ remote_commit; do
+  [[ "$local_commit" =~ ^0+$ ]] && continue
+  if ! git cat-file -e "$remote_commit^{commit}" 2>/dev/null; then
+    remote_commit=$(git merge-base "$local_commit" origin/develop)
+  fi
+  if git diff --name-only "$remote_commit" "$local_commit" | grep -qE '^java/.*\.(java|xml)$'; then
+    is_java_changed=true
+  fi
+done
+
+if [[ "$is_java_changed" == true ]]; then
+  echo "Contrôle du style Java..."
+  cd java
+  ./mvnw -q -B validate spotless:check </dev/null || {
+    echo "Push arrêté. Mise en forme : cd java && ./mvnw spotless:apply" >&2
+    exit 1
+  }
+fi
