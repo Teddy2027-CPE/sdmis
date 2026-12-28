@@ -75,6 +75,7 @@
 | Bonnes pratiques de sécurité | — | 🔒 **OWASP Top 10**, échanges chiffrés | Imposé (CDC §5.2) |
 | Organisation Keycloak [C31] | Un realm ; un realm par environnement | **Un realm `sdmis`**, exporté en JSON dans le dépôt ; une instance Keycloak par environnement (local, VPS) | ✅ Décidé |
 | Flux d'authentification [C32] | Code d'autorisation + PKCE ; client credentials ; mot de passe direct | **App QG** : code d'autorisation + PKCE (client public). **App Pompier** : code d'autorisation + PKCE. **Passerelle** : client credentials. **Backend** : client credentials (`backend-admin`), pour créer les comptes par l'API d'administration (UC13). **Simulation** (pompiers simulés) : client dédié avec mot de passe direct sur des comptes de test, activé uniquement hors production. | ✅ Décidé (validé le 10/12 : sans impact côté Web) |
+| Connexion de l'App QG à Keycloak | keycloak-js ; keycloak-angular ; angular-oauth2-oidc | **keycloak-js** : bibliothèque officielle de Keycloak, sans couche en plus. Jetons gardés en mémoire seulement | ✅ Décidé (28/12) |
 | Rôles [C33] | Liste à définir (ex. opérateur, administrateur, pompier, comptes techniques) | `operator`, `administrator`, `firefighter`, `simulated_operator` (déclarer un incident et modifier la gravité des siens) ; comptes techniques : `gateway`, `simulation` | ✅ Décidé |
 | Analyse statique [C35] | SonarQube ; SonarCloud ; GitHub CodeQL ; SpotBugs ; aucune | **SonarCloud** (gratuit pour les dépôts publics, intégré à GitHub Actions) | ✅ Décidé (bonus, CDC §5.2) |
 
