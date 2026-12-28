@@ -1,0 +1,42 @@
+{
+  "navigation": {
+    "label": "Main navigation",
+    "map": "Map",
+    "missions": "Missions",
+    "history": "History",
+    "referenceData": "Reference data",
+    "accounts": "Accounts"
+  },
+  "account": {
+    "open": "{{ name }}'s account",
+    "language": "Language",
+    "signOut": "Sign out"
+  },
+  "language": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "map": {
+    "label": "Map of Lyon and Villeurbanne",
+    "tools": "Map tools",
+    "recenter": "Recenter on Lyon",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
+  "situation": {
+    "title": "Situation",
+    "description": "Incidents awaiting a decision and ongoing interventions appear here."
+  },
+  "upcomingPage": {
+    "description": "This page is not available yet."
+  },
+  "accessDenied": {
+    "title": "Access denied",
+    "description": "Your account has no role in this application. Ask an administrator to give you one."
+  },
+  "signInFailed": {
+    "title": "Unable to sign in",
+    "description": "The sign-in service is not responding properly. Try again in a moment.",
+    "retry": "Try again"
+  }
+}
