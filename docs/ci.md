@@ -14,7 +14,7 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | Cache Maven | Les dépendances ne sont pas téléchargées à chaque fois |
 | Clones partiels | Un job ne télécharge que les dossiers et les commits utiles |
 | Passage précédent annulé | Un nouveau push arrête la CI devenue inutile |
-| oxlint pour l'App QG | Moins d'une seconde sur une application Angular neuve. Le job est prêt et contrôlera le premier code |
+| oxlint pour l'App QG | Moins d'une seconde, dans un job à part : une erreur de style se voit sans attendre la construction |
 | Contrôle avant push (`.githooks/pre-push`) | Le style Java est vérifié sur le poste, avant la CI |
 
 ## Ce qu'on a écarté
@@ -51,12 +51,12 @@ Application Angular 22 neuve, sur le serveur de développement, le 28/12 :
 
 `ng build` contrôle déjà les deux. Remplacer le compilateur laisserait donc passer des erreurs.
 
-## Prévu avec le premier code de l'App QG
+## Contrôles de l'App QG
 
 | Quand | Contrôles |
 | --- | --- |
-| Avant un push | `bun check` et oxlint : un premier retour, très rapide |
-| Dans la CI | oxlint, `ng build` (types du code et des templates) et les tests |
+| Dans la CI (en place) | oxlint, Prettier, `ng build` (types du code et des templates) et les tests |
+| Avant un push (prévu) | `bun check` et oxlint : un premier retour, très rapide |
 
 ### Les templates HTML : ce qui existe
 
