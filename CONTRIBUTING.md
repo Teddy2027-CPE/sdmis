@@ -124,7 +124,7 @@ GitHub Actions, workflows dans `.github/workflows/`. Chaque workflow arrive avec
 
 - **Une pull request ne se fusionne que si la CI est verte.**
 - **Un seul contrôle résume la CI : `ci-passed`.** Il se lance sur toutes les pull requests et échoue si un job échoue ; un dossier non modifié est ignoré. Un nouveau job s'ajoute dans `.github/workflows/ci.yml`, avec ses dossiers dans `changes` et son nom dans `needs` de `ci-passed`.
-- **Le Java se vérifie en parallèle** : style, compilation, et tests répartis en deux groupes selon leur durée mesurée. Une pull request ne lance que les tests des modules touchés et de ceux qui en dépendent ; une fusion les lance tous. Le choix est fait par `tools/plan_java_tests.py`.
+- **Ce qui rend la CI rapide, et ce qu'on a écarté** : [`docs/ci.md`](docs/ci.md).
 - **Le VPS ne change qu'à chaque version** : seul un tag déclenche le déploiement, jamais une fusion.
 - **Pas de déploiement à la main** : en cas de problème, on corrige par un hotfix et un nouveau tag.
 - Les secrets de la CI (clé SSH de déploiement, accès au VPS) sont dans GitHub Actions Secrets, jamais dans un workflow.

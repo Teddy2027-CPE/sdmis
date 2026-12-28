@@ -13,16 +13,13 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
-env:
-  SKIP_STYLE: -Dspotless.check.skip=true -Dcheckstyle.skip=true
-
 jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       java: ${{ steps.detect.outputs.java }}
-      java_shards: ${{ steps.plan.outputs.java_shards }}
+      java_modules: ${{ steps.detect.outputs.java_modules }}
       tools: ${{ steps.detect.outputs.tools }}
       contract: ${{ steps.detect.outputs.contract }}
     steps:
@@ -30,35 +27,28 @@ jobs:
         with:
           # HEAD est un commit de fusion : son premier parent est la branche cible.
           fetch-depth: 2
-          # Un clone partiel ne télécharge que le contenu de ces dossiers.
-          sparse-checkout: |
-            java
-            tools
+          # Clone partiel : seule la liste des fichiers modifiés sert ici.
+          sparse-checkout: .github
       - id: detect
         run: |
-          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed-files"
-          detect() {
-            if grep -qE "^($2|\.github/workflows/ci\.yml$)" "$RUNNER_TEMP/changed-files"; then
-              echo "$1=true" | tee -a "$GITHUB_OUTPUT"
-            else
-              echo "$1=false" | tee -a "$GITHUB_OUTPUT"
-            fi
-          }
-          detect java 'java/|contrat/frames\.json$|infra/postgres/|tools/plan_java_tests\.py$'
-          detect tools 'tools/|java/|contrat/frames\.json$'
-          detect contract 'contrat/openapi\.yaml$'
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: java-test-times.json
-          key: java-test-times-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: java-test-times-
-      - id: plan
-        env:
-          # Après une fusion, tous les tests se lancent, même ceux que le changement ne touche pas.
-          PLAN_OPTIONS: ${{ github.event_name == 'push' && '--all' || '' }}
-        run: |
-          shards=$(python3 tools/plan_java_tests.py --timings java-test-times.json plan $PLAN_OPTIONS < "$RUNNER_TEMP/changed-files")
-          echo "java_shards=$shards" | tee -a "$GITHUB_OUTPUT"
+          changed_files=$(git diff --name-only HEAD^1 HEAD)
+          is_changed() { grep -qE "^($1|\.github/workflows/ci\.yml$)" <<< "$changed_files"; }
+          detect() { is_changed "$2" && echo "$1=true" || echo "$1=false"; }
+
+          # Modules Java à tester ; vide pour tous. Les migrations servent aussi aux tests de decision.
+          java_files=$(grep -E '^(java/|contrat/frames\.json$|infra/postgres/|\.github/workflows/ci\.yml$)' <<< "$changed_files" | grep -v '\.md$' || true)
+          if [[ "$GITHUB_EVENT_NAME" == push ]] || is_changed 'java/(common/|[^/]+$|config/|\.mvn/|backend/src/main/resources/db/)'; then
+            java_modules=
+          else
+            java_modules=$(sed -E 's#^contrat/.*#common#; s#^infra/.*#backend#; s#^java/([^/]+)/.*#\1#' <<< "$java_files" | sort -u | paste -sd, -)
+          fi
+
+          {
+            [[ -n "$java_files" ]] && echo "java=true" || echo "java=false"
+            echo "java_modules=$java_modules"
+            detect tools 'tools/|contrat/frames\.json$'
+            detect contract 'contrat/openapi\.yaml$'
+          } | tee -a "$GITHUB_OUTPUT"
 
   java-lint:
     needs: changes
@@ -72,75 +62,19 @@ jobs:
       - run: ./mvnw -B validate spotless:check
         working-directory: java
 
-  java-build:
+  java:
     needs: changes
     if: needs.changes.outputs.java == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-java@v6.3.0
-        with: { distribution: temurin, java-version: 25, cache: maven }
-      - run: ./mvnw -B package -DskipTests $SKIP_STYLE
-        working-directory: java
-
-  java-tests:
-    needs: changes
-    if: needs.changes.outputs.java_shards != '[]'
-    runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.java_shards) }}
-    name: java-tests (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
         with: { distribution: temurin, java-version: 25, cache: maven }
-      - run: ./mvnw -B test -Dtest="$TESTS" -Dsurefire.failIfNoSpecifiedTests=false $SKIP_STYLE
+      - run: ./mvnw -B verify ${MODULES:+-pl "$MODULES" -am} -Dspotless.check.skip=true -Dcheckstyle.skip=true
         working-directory: java
         env:
-          TESTS: ${{ matrix.tests }}
-      - uses: actions/upload-artifact@v7.0.2
-        with:
-          name: java-tests-${{ matrix.shard }}
-          path: |
-            java/*/target/jacoco.exec
-            java/*/target/surefire-reports/TEST-*.xml
-          retention-days: 1
-          if-no-files-found: error
-
-  java-coverage:
-    needs: java-tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: actions/setup-java@v6.3.0
-        with: { distribution: temurin, java-version: 25, cache: maven }
-      - uses: actions/download-artifact@v8.0.2
-        with:
-          path: shards
-      - name: Rassembler la couverture des shards
-        run: |
-          for coverage_file in shards/*/*/target/jacoco.exec; do
-            module=$(basename "$(dirname "$(dirname "$coverage_file")")")
-            mkdir -p "java/$module/target"
-            cat "$coverage_file" >> "java/$module/target/jacoco.exec"
-          done
-      - run: ./mvnw -B verify -DskipTests $SKIP_STYLE
-        working-directory: java
-      - uses: actions/cache/restore@v6.1.0
-        with:
-          path: java-test-times.json
-          key: java-test-times-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: java-test-times-
-      - run: python3 tools/plan_java_tests.py --timings java-test-times.json record shards
-      - uses: actions/cache/save@v6.1.0
-        with:
-          path: java-test-times.json
-          key: java-test-times-${{ github.run_id }}-${{ github.run_attempt }}
+          MODULES: ${{ needs.changes.outputs.java_modules }}
 
   tools:
     needs: changes
@@ -152,7 +86,6 @@ jobs:
         with:
           sparse-checkout: |
             contrat
-            java
             tools
       - run: python3 -m unittest discover -s tools
 
@@ -171,7 +104,7 @@ jobs:
       - run: npx --yes @redocly/cli@2.99.0 lint contrat/openapi.yaml
 
   ci-passed:
-    needs: [changes, java-lint, java-build, java-tests, java-coverage, tools, contract]
+    needs: [changes, java-lint, java, tools, contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
