@@ -46,6 +46,8 @@ Deux trous restaient (traités le 22/12 dans le SFD v0.9 : UC07 2c, RG09, §12.1
 
 **Point 2 :** le glossaire (§2) existe, mais ne définit ni mobilisation, ni engagement, ni ordre de mission, ni affectation, ni équipage, ni réservation. La mission planifiée y est définie comme une « Mobilisation prévue », alors que « Mobilisation » est aussi un statut de l'intervention (§7.2).
 
+**Point 9 :** traité le 28/12 dans la STG v0.3 (§3.4) : connexion au système, ce qui est simulé, ce que la simulation apporte de plus.
+
 **Point 10 :** le SFD a un diagramme de cas d'utilisation par acteur (§5.1), mais aucun qui les réunit tous. Traité le 28/12 dans le SFD v0.10 : vue d'ensemble au début du §5.1.
 
 **Point 11 :** le schéma de la base est dans `docs/schema-base-de-donnees.md` (modèle conceptuel présentable en §2.1 et `docs/modele-conceptuel-donnees.png`, modèle physique ensuite). C'est la seule référence ; la STG §5.2 y renvoie. Reste à l'ajouter à la présentation.
