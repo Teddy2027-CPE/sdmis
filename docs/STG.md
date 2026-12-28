@@ -1,9 +1,10 @@
 # Spécifications Techniques Générales (STG)
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.2, 22/12/2026 (alignement sur le SFD v0.9 et le schéma v0.5)
+**Version :** 0.3, 28/12/2026 (simulation détaillée, §3.4)
+**Version 0.2 :** 22/12/2026 (alignement sur le SFD v0.9 et le schéma v0.5)
 **Version 0.1 :** 11/12/2026 (première version dans le dépôt : structure et décisions déjà prises)
-**Sources :** SFD v0.9 (`SFD.md`), choix techniques v1.16 (`choix-techniques.md`), schéma de la base v0.5 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
+**Sources :** SFD v0.10 (`SFD.md`), choix techniques v1.18 (`choix-techniques.md`), schéma de la base v0.5 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
 
 > Cette version rassemble ce qui est **décidé** dans `choix-techniques.md`, avec les numéros de section auxquels les autres documents renvoient. Ce qui n'est pas encore décidé est signalé « à définir » ou « proposition, à valider ». Le détail de chaque choix reste dans `choix-techniques.md`, qui fait foi en cas d'écart.
 
@@ -59,7 +60,81 @@ HTTPS sur la 4G, en-tête `Idempotency-Key` sur chaque `POST`, clé gardée 24 h
 
 ### 3.4 Simulation
 
-La simulation n'écrit jamais en base (CDC §3.1). Le module `java/simulation` passe par l'API de l'App QG (opérateurs simulés) et par l'API de l'App Pompier (pompiers simulés), avec des comptes Keycloak aux droits limités (C32). Les véhicules simulés passent par la radio, depuis le simulateur de camions et son micro:bit dédié (SFD décision 22).
+La simulation joue le monde extérieur : les appels au 18, les autres opérateurs, les pompiers et les camions. Elle passe **par les mêmes interfaces que les vrais acteurs** et n'écrit jamais en base (CDC §3.1). Passer de la simulation à la réalité ne change donc rien dans le backend ni dans l'App QG (CDC §4.1).
+
+Elle est faite de deux programmes : le **module de simulation** (`java/simulation`) et le **simulateur de camions** (`iot/`, SFD décision 22).
+
+#### Comment elle se connecte
+
+```mermaid
+flowchart LR
+    T(["👤 Testeur"])
+    OP(["👤 Opérateur QG"])
+    subgraph SIM["Module de simulation"]
+        PAGE["Page web de pilotage"]
+        ENGINE["Moteur de scénario"]
+    end
+    TRUCKS["Simulateur de camions (iot/)"]
+    RADIO["micro:bit dédié, micro:bit serveur, passerelle"]
+    QG["App QG"]
+    API["Backend"]
+
+    T --> PAGE --> ENGINE
+    ENGINE -. "appel affiché sur la page" .-> OP
+    OP -- "saisie" --> QG --> API
+    ENGINE -- "HTTPS, opérateurs simulés" --> API
+    ENGINE -- "HTTPS, pompiers simulés" --> API
+    TRUCKS -- "série" --> RADIO
+    RADIO -- "HTTPS" --> API
+```
+
+| Acteur joué | Par où | Compte et droits |
+| --- | --- | --- |
+| Opérateurs du QG (UC15) | API de l'App QG : `POST /incidents`, puis modification de la gravité | Rôle `simulated_operator` : ces deux actions seulement, et la gravité de ses propres incidents. Il ne valide aucune intervention (RG06) |
+| Appels au 18 (UC15) | Page de la simulation, lue par l'opérateur humain, qui saisit l'incident dans l'App QG | Aucun |
+| Pompiers (UC21) | API de l'App Pompier (`contrat/openapi.yaml`) | Rôle `firefighter`, comme un vrai pompier |
+| Camions et App Terrain (UC16) | Radio : même chaîne que les vrais véhicules (§4.1) | Un ID radio et une clé par véhicule |
+
+- **Alertes :** un pompier simulé n'a pas de téléphone, donc pas de notification Firebase. La simulation lit ses alertes et les missions ouvertes par l'API, toutes les 5 s environ (`schema-base-de-donnees.md`, H21, à valider).
+- **Connexion :** jetons Keycloak obtenus par mot de passe direct, sur des comptes de test et hors production seulement (C32). La simulation ne tourne que sur une base de démonstration (`schema-base-de-donnees.md` §8.10).
+- **Pas de lien direct entre les deux programmes.** Le simulateur de camions apprend sa mission par la trame ORDRE DE MISSION (type, gravité, position), comme un vrai camion.
+
+#### Ce qu'elle simule
+
+| Élément | Comportement | Réglages du testeur |
+| --- | --- | --- |
+| Incidents | Type, position dans Lyon et Villeurbanne, gravité, heure | Scénario, fréquence, incident ajouté à la main |
+| Évolution des incidents | Aggravation : gravité en hausse. Extinction : gravité en baisse. Propagation : nouvel incident à côté. La clôture reste à l'opérateur (UC06) | Étapes du scénario |
+| Opérateurs | Une partie des incidents est déclarée par l'API, le reste est affiché comme un appel | Nombre d'opérateurs, proportion (0 % : tout passe par l'humain) |
+| Pompiers | Disponibilité, réponse aux alertes après un délai, absence de réponse, renfort, compte rendu, inscription aux missions | Taux de présence et de réponse, réponse forcée |
+| Camions | Positions toutes les 10 s, trajet, acquittement des ordres, statuts jusqu'au retour en caserne | Interface du simulateur de camions |
+
+Elle **ne simule pas** la passerelle, le micro:bit serveur ni le service de décision : ce sont les vrais. La fausse passerelle (`tools/`) est un outil de test à part, qui saute la radio.
+
+#### Scénarios rejouables
+
+- Un **scénario** est un fichier versionné (M18) : incidents fixés à l'avance, avec leur heure depuis le départ et leur évolution, et incidents tirés au hasard dans des limites choisies.
+- Chaque scénario porte une **graine aléatoire** : lancé deux fois, il crée les mêmes incidents, aux mêmes instants depuis le départ.
+- Les incidents et les pompiers utilisent **deux tirages séparés** : la réponse d'un pompier ne change jamais les incidents suivants.
+- Seule l'entrée est identique d'un essai à l'autre. La suite dépend du système réel (radio, trajets, choix de l'opérateur).
+- *Proposition, à valider :* la simulation tourne en temps réel, sans accélération, car le délai de 2 minutes (RG08) et la radio sont réels.
+
+#### Page de pilotage
+
+Petite page web séparée de l'App QG (M6), servie par le module de simulation, en français et en anglais. Elle permet de choisir un scénario, démarrer, arrêter, régler les taux, ajouter un incident et forcer la réponse d'un pompier. Elle affiche aussi les appels que l'opérateur humain doit saisir.
+
+*Proposition, à valider :* module en Spring Boot, comme le backend, sans aucun accès à PostgreSQL.
+
+#### Ce qu'elle apporte de plus
+
+La simulation n'a pas plus de droits que les acteurs réels. Elle permet en revanche de provoquer à volonté des situations rares ou impossibles à rejouer avec de vrais moyens :
+
+| Apport | Ce qu'on montre | Ticket |
+| --- | --- | --- |
+| **Scénarios rejouables** | Comparer deux versions du système sur les mêmes incidents, et répéter la démonstration | #17 |
+| **Manque de personnel** | Pompiers absents ou sans réponse : le suivant est alerté après 2 minutes (RG08) | #49 |
+| **Pannes et pertes radio** | Trames perdues ou véhicule en panne : renvois (RG11) et réaction du QG (RG24) | #52 |
+| **Test de charge** | Beaucoup d'incidents et de réponses en même temps, avec l'affichage au QG en moins de 2,5 s (RG13) | #17, #49 |
 
 ### 3.5 Backend ↔ service de décision (`LISTEN/NOTIFY`)
 

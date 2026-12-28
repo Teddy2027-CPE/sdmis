@@ -1,7 +1,8 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.17, 28/12/2026 (code et base en anglais, textes en français et en anglais, architecture du code : [`architecture.md`](architecture.md))
+**Version :** 1.18, 28/12/2026 (simulation : page web et scénarios rejouables)
+**Version 1.17 :** 28/12/2026 (code et base en anglais, textes en français et en anglais, architecture du code : [`architecture.md`](architecture.md))
 **Version 1.16 :** 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_to_process`, dernière position dans `vehicle_radio_state`, rôle `operateur_simule`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
 **Version 1.14 :** 11/12/2026 (firmware : MicroPython + module C pour AES-CCM matériel)
@@ -146,11 +147,11 @@
 | Tampon de la passerelle [M11] | Aucun ; en mémoire ; sur disque (SQLite) | **Tampon** des trames reçues quand l'API est indisponible, renvoyées dans l'ordre à son retour (type à préciser : en mémoire ou sur disque) | ✅ Décidé (10/12). 🔒 Reprise sur incident (CDC §5.2) |
 | Simulation : langage | — | 🔒 **Java** | Imposé (CDC §4.4) |
 | Simulation : équipe responsable | Équipe Web ; équipe Mobile | **L'équipe la plus en avance** au moment de la commencer | ✅ Décidé (10/12) |
-| Simulation : interface [M6] | JavaFX ; Swing ; ligne de commande ; petite page web séparée | | À choisir |
+| Simulation : interface [M6] | JavaFX ; Swing ; ligne de commande ; petite page web séparée | **Petite page web séparée** de l'App QG (STG §3.4) | ✅ Décidé (28/12) |
 | Simulation : règle d'usage | Ne passe que par les cas d'usage normaux, jamais en direct dans la base QG | 🔒 | Imposé (CDC §3.1) |
 | Simulation des véhicules | Dans le module de simulation ; à part | **Simulateur de camions** : programme sur PC relié en série à un micro:bit dédié, qui simule plusieurs véhicules. Ses trames suivent la même chaîne qu'un vrai véhicule (chiffrement, micro:bit serveur, passerelle, backend). Le module de simulation Java garde les incidents, les opérateurs et les pompiers simulés | ✅ Décidé (11/12, avec les enseignants). Réalisé par Théo Bazin (IoT). Langage du programme à choisir |
 | Déplacements simulés [M17] | Ligne droite ; itinéraire routier (OSRM, GraphHopper) | | À choisir par le simulateur de camions (l'équipe Web héberge déjà un OSRM, voir W27) |
-| Évolution des incidents [M18] | Règles probabilistes ; scénarios scriptés (JSON, YAML) | | À choisir |
+| Évolution des incidents [M18] | Règles probabilistes ; scénarios scriptés (JSON, YAML) | **Scénarios en fichier, avec un tirage aléatoire reproductible** (graine fixe) : le même scénario lancé deux fois crée les mêmes incidents (STG §3.4) | ✅ Décidé (28/12). JSON ou YAML : à choisir avec le code |
 | Tests [M23] | JUnit ; Kotlin Test ; banc d'essai radio manuel | | À choisir |
 
 ---
