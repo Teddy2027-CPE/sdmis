@@ -24,4 +24,16 @@ dotenvx run --quiet --strict --no-armor --no-native -f .env.development -- pytho
 - Un véhicule absent de la base répond `422 UNKNOWN_VEHICLE` : le backend doit tourner avec le profil `local` ou `demo`.
 - Elle ne remplace pas la vraie passerelle : ni liaison série, ni tampon, ni descente des ordres.
 
-Tests, avec les trames de `contrat/frames.json` : `python3 -m unittest discover -s tools`.
+## Répartition des tests Java
+
+`plan_java_tests.py` est utilisé par la CI : il choisit les tests Java concernés par un changement et les répartit en groupes de durée proche. Pour voir ce qu'une branche lancerait :
+
+```bash
+git diff --name-only origin/develop... | python3 tools/plan_java_tests.py --timings java-test-times.json plan
+```
+
+Les durées sont enregistrées par la CI à chaque passage. Sans elles, les tests sont répartis en nombre égal.
+
+## Tests
+
+`python3 -m unittest discover -s tools`, avec les trames de `contrat/frames.json` et le projet `java/`.

@@ -19,7 +19,7 @@ Références : spécification fonctionnelle `docs/SFD.md`, spécification techni
 | `mobile/` | App Pompier et App Terrain (Kotlin Multiplatform) |
 | `iot/` | Firmware des micro:bit et simulateur de camions |
 | `infra/` | Docker Compose, Traefik, Keycloak, OSRM, sauvegardes |
-| `tools/` | Outils de test (fausse passerelle), en Python |
+| `tools/` | Outils de test (fausse passerelle, répartition des tests de la CI), en Python |
 | `docs/` | SFD, STG, choix techniques, schéma de la base |
 
 ## Règles d'architecture à ne jamais casser
