@@ -8,6 +8,7 @@ Règles communes à toute l'équipe, humains comme agents IA.
 - **Un changement transverse tient dans une seule pull request** (par exemple migration + backend + service de décision, ou contrat + code).
 - **Contrat d'abord** : un changement qui touche une route utilisée par l'équipe Mobile ou le format des trames modifie `contrat/` dans la même pull request, avant le code.
 - **Tests avec chaque changement de code** : on ajoute ou adapte les tests, et on lance ceux du dossier modifié avant d'ouvrir la pull request.
+- **Chaque texte affiché existe en français et en anglais**, dans la même pull request ; jamais de texte en dur dans le code ([`docs/architecture.md`](docs/architecture.md) §2).
 - **Aucun secret en clair dans le dépôt** : mots de passe, secrets Keycloak, clés radio et comptes de service sont chiffrés avec dotenvx (voir « Secrets »). On tient `.env.example` à jour.
 - **Documentation en français.** En cas de doute, le SFD (`docs/SFD.md`) et la STG font foi ; une contradiction se signale, elle ne se tranche pas seul.
 
@@ -46,6 +47,7 @@ Une pull request qui termine une issue contient `Closes #12` dans sa description
 | `main` | Version stable, montrée en démo et déployée sur le VPS. Chaque commit de `main` porte un tag de version | — | — |
 | `develop` | Intégration : le travail terminé s'y accumule entre deux versions. Branche par défaut du dépôt | `main` | `main`, à chaque version |
 | `<type>/<sujet-court>` | Une tâche : `feat/declaration-incident`, `fix/ack-perdu`, `docs/sfd-installation` (mêmes types que les commits) | `develop` | `develop` |
+| `release/<version>` | Contenu figé d'un rendu (voir « Rester en phase avec les rendus ») | `develop` | `main`, puis `develop` |
 | `hotfix/<sujet-court>` | Correction urgente d'une version déjà sur `main` | `main` | `main`, puis `develop` |
 
 Une branche de tâche vit quelques jours au plus ; on la supprime une fois fusionnée.
@@ -71,6 +73,17 @@ En local, une fusion se fait toujours avec `git merge --no-ff`, pour garder le c
    ```
 4. La CI déploie la version taguée sur le VPS.
 
+### Rester en phase avec les rendus
+
+**`main` ne contient que ce qu'on montre au prochain rendu**, même si `develop` est loin devant.
+
+1. Dès que le contenu d'un rendu est complet dans `develop`, on le fige dans une branche `release/0.1.0`. Le travail suivant continue sur `develop` sans attendre.
+2. Pour le **prochain** rendu, `release/…` se fusionne tout de suite dans `main`, et `main` reçoit le tag.
+3. Pour un rendu **plus lointain**, `release/…` attend : on la fusionne et on la tague après le rendu précédent.
+4. Une correction, ou une pièce en retard, va dans la branche `release/…`, puis dans `develop`.
+
+Le VPS suit `main` et n'avance donc jamais trop tôt. Pour revoir une version en local : `git switch --detach v0.1.0`.
+
 ### Correction urgente (hotfix)
 
 Pour un bug bloquant sur la version déployée, juste avant une démo par exemple :
@@ -85,10 +98,11 @@ Pour un bug bloquant sur la version déployée, juste avant une démo par exempl
 
 | Tag | Quand |
 | --- | --- |
-| `v0.1.0` | POC |
-| `v0.2.0`, `v0.3.0`… | Chaque démo ou soutenance intermédiaire |
+| `v0.1.0` | POC, 04/01 |
+| `v0.2.0` | Démonstration de mi-parcours, 07/01 et 08/01 |
+| `v0.3.0` | Fonctions complètes, 12/01 |
 | `v0.2.1` | Correctif d'une version déjà sortie |
-| `v1.0.0` | Rendu final |
+| `v1.0.0` | Démonstration finale, 15/01 |
 
 Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est active sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
 
@@ -125,7 +139,7 @@ Format [Conventional Commits](https://www.conventionalcommits.org/fr/) : type en
 ```
 
 - **Description en forme nominale**, sans majuscule ni point final, 72 caractères au plus : « ajout de la route de déclaration d'incident », pas « ajouter… » ni « ajouté… ».
-- **Portée** : le dossier ou le service concerné (`backend`, `decision`, `simulation`, `passerelle`, `commun`, `frontend`, `mobile`, `iot`, `infra`, `contrat`, `docs`). Facultative si le commit touche plusieurs dossiers.
+- **Portée** : le dossier ou le service concerné (`backend`, `decision`, `simulation`, `passerelle`, `common`, `frontend`, `mobile`, `iot`, `infra`, `contrat`, `docs`). Facultative si le commit touche plusieurs dossiers.
 - **Corps** : facultatif, séparé par une ligne vide ; explique le pourquoi plutôt que le quoi. `Refs #12` pour lier une issue.
 
 | Type | Usage |

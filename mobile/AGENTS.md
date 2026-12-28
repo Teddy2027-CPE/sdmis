@@ -12,4 +12,5 @@
 - Les routes et leurs formats sont définis dans `contrat/openapi.yaml` : ne t'en écarte pas, demande une modification du contrat.
 - Le codec Kotlin des trames se teste avec les vecteurs de `contrat/frames.json`.
 - Notifications : Firebase Cloud Messaging. La notification ne contient qu'un type et un identifiant ; l'app récupère le détail par l'API.
+- **Aucun texte en dur** : chaque texte existe en français et en anglais dans les fichiers de ressources, notifications comprises (`docs/architecture.md` §2).
 - Android uniquement (pas d'iOS).

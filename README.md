@@ -9,7 +9,7 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 | Dossier | Contenu | Équipe |
 | --- | --- | --- |
 | [`contrat/`](contrat/) | Contrat OpenAPI, codes statut, vecteurs de test des trames radio | Les deux |
-| [`java/commun/`](java/) | Codec des trames, codes statut, DTO | Web |
+| [`java/common/`](java/) | Codec des trames, codes statut, DTO | Web |
 | [`java/backend/`](java/) | API REST et WebSocket, migrations Flyway | Web |
 | [`java/decision/`](java/) | Service de décision | Web |
 | [`java/simulation/`](java/) | Simulation des incidents, des opérateurs et des pompiers | Web |

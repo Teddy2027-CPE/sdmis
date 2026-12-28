@@ -13,7 +13,7 @@
 
 ### Ce qui change dans la v0.6 (28/12)
 
-Tous les noms de tables, de colonnes, de contraintes et de valeurs passent **en anglais**, comme le reste du code. Seul autre changement : les libellés des types et des capteurs sont en français et en anglais (§1). Les tableaux de changements ci-dessous gardent les noms de l'époque.
+Tous les noms de tables, de colonnes, de contraintes et de valeurs passent **en anglais**, comme le reste du code ([`architecture.md`](architecture.md)). Seul autre changement : les libellés des types et des capteurs sont en français et en anglais (§1). Les tableaux de changements ci-dessous gardent les noms de l'époque.
 
 ### Ce qui change par rapport à la v0.4 (revue du 22/12)
 
