@@ -20,6 +20,7 @@ jobs:
     outputs:
       java: ${{ steps.detect.outputs.java }}
       java_modules: ${{ steps.detect.outputs.java_modules }}
+      frontend: ${{ steps.detect.outputs.frontend }}
       tools: ${{ steps.detect.outputs.tools }}
       contract: ${{ steps.detect.outputs.contract }}
     steps:
@@ -46,6 +47,7 @@ jobs:
           {
             [[ -n "$java_files" ]] && echo "java=true" || echo "java=false"
             echo "java_modules=$java_modules"
+            detect frontend 'frontend/'
             detect tools 'tools/|contrat/frames\.json$'
             detect contract 'contrat/openapi\.yaml$'
           } | tee -a "$GITHUB_OUTPUT"
@@ -76,6 +78,21 @@ jobs:
         env:
           MODULES: ${{ needs.changes.outputs.java_modules }}
 
+  frontend-lint:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: frontend
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: npx --yes oxlint@1.100.0 --no-error-on-unmatched-pattern
+        working-directory: frontend
+
   tools:
     needs: changes
     if: needs.changes.outputs.tools == 'true'
@@ -104,7 +121,7 @@ jobs:
       - run: npx --yes @redocly/cli@2.99.0 lint contrat/openapi.yaml
 
   ci-passed:
-    needs: [changes, java-lint, java, tools, contract]
+    needs: [changes, java-lint, java, frontend-lint, tools, contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
