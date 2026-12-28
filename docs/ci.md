@@ -14,6 +14,7 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | Cache Maven | Les dépendances ne sont pas téléchargées à chaque fois |
 | Clones partiels | Un job ne télécharge que les dossiers et les commits utiles |
 | Passage précédent annulé | Un nouveau push arrête la CI devenue inutile |
+| oxlint pour l'App QG | Moins d'une seconde sur une application Angular neuve. Le job est prêt et contrôlera le premier code |
 | Contrôle avant push (`.githooks/pre-push`) | Le style Java est vérifié sur le poste, avant la CI |
 
 ## Ce qu'on a écarté
@@ -22,8 +23,8 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | --- | --- | --- |
 | Répartir les tests en groupes selon leur durée | **Essayé et mesuré plus lent** (ci-dessous) | Quand les tests durent plusieurs minutes sans compter le démarrage |
 | Choisir les tests un par un selon le code modifié | Les tests d'intégration démarrent toute l'application : presque tous sont concernés, et en oublier un coûte plus cher que le gain | Avec beaucoup plus de tests unitaires |
-| oxlint à la place d'ESLint | L'App QG n'a pas encore de code, et ESLint a des règles pour les templates Angular | Si ESLint devient lent |
-| Autre vérificateur de types que celui d'Angular | Le compilateur d'Angular contrôle aussi les templates | Pas prévu |
+| Toutes les règles d'oxlint | Certaines interdisent `async` ou `?.`. On garde les erreurs, le code suspect et la performance | Pas prévu |
+| `bun check` à la place du compilateur d'Angular | Ne voit pas les erreurs dans les templates (ci-dessous) | En plus du compilateur, avant un push |
 
 ### L'essai de répartition
 
@@ -36,3 +37,17 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | **Version gardée** : style à part, tests ensemble | **1 min 30 et 1 min 39** |
 
 Chaque groupe démarrait sa propre base PostgreSQL et son propre Spring. Ce démarrage est plus long que les tests eux-mêmes, donc le payer deux fois coûte plus que ce que la répartition rapporte. L'essai reste dans l'historique (commit `a2f27f1`).
+
+### L'essai de `bun check`
+
+Application Angular 22 neuve, sur le serveur de développement, le 28/12 :
+
+| | `bun check` | `ngc` (compilateur d'Angular) |
+| --- | --- | --- |
+| Durée | 0,1 à 0,2 s | 4 à 5 s |
+| Erreur de type dans un fichier `.ts` | Vue | Vue |
+| Erreur de type dans un template HTML | **Pas vue** | Vue |
+
+`ng build` contrôle déjà les deux. Remplacer le compilateur laisserait donc passer des erreurs ; ajouter `bun check` avant un push donnerait un premier retour immédiat.
+
+oxlint ne contrôle pas non plus les templates HTML.

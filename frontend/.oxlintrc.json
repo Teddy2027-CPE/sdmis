@@ -1,0 +1,12 @@
+{
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "id-length": ["error", { "min": 3, "exceptions": ["id"], "properties": "never" }],
+    "typescript/no-explicit-any": "error"
+  }
+}
