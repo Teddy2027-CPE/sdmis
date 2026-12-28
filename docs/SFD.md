@@ -1,7 +1,8 @@
 # Spécifications Fonctionnelles Détaillées (SFD) — premier jet
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.9, 22/12/2026 (cycles de vie sans impasse : annulation en route, panne, renfort et aggravation en attente, mission non lancée ; « Réservé » n'est plus un état ; ordre de mission et alertes en parallèle ; glossaire unique, un seul nom par élément ; trames alignées sur le paquet de 40 octets)
+**Version :** 0.10, 28/12/2026 (diagramme de cas d'usage complet, avec tous les acteurs ; acteur du renfort et droits de l'opérateur simulé alignés sur les fiches)
+**Version 0.9 :** 22/12/2026 (cycles de vie sans impasse : annulation en route, panne, renfort et aggravation en attente, mission non lancée ; « Réservé » n'est plus un état ; ordre de mission et alertes en parallèle ; glossaire unique, un seul nom par élément ; trames alignées sur le paquet de 40 octets)
 **Version 0.8 :** 11/12/2026 (simulation des véhicules sortie du module de simulation : simulateur de camions relié en série à un micro:bit dédié, décision du 11/12 avec les enseignants)
 **Version 0.7 :** 10/12/2026 (un diagramme de cas d'usage par acteur, simulation des pompiers, opérateurs simulés, chiffrement radio sur les micro:bit)
 **Version précédente :** 0.3 – 10/11/2026 (décisions d'équipe + CDC mis à jour le 10/11 à 11:45), conservée dans `SFD-premier-jet-v0.3.md`
@@ -143,9 +144,76 @@ flowchart LR
 
 ## 5. Cas d'usage
 
-### 5.1 Diagrammes de cas d'usage, par acteur
+### 5.1 Diagrammes de cas d'usage
 
-Un diagramme par acteur, pour rester lisible. La liste complète est au §5.2.
+Une vue d'ensemble avec tous les acteurs, puis un diagramme par acteur. La liste complète est au §5.2.
+
+#### Vue d'ensemble : tous les acteurs
+
+```mermaid
+flowchart LR
+    OP(["👤 Opérateur QG"])
+    ADM(["👤 Administrateur"])
+
+    subgraph S["Système de gestion et suivi des incidents"]
+        direction TB
+        subgraph INC["Incidents et interventions"]
+            UC01(["UC01 Déclarer un incident"])
+            UC02(["UC02 Superviser sur la carte"])
+            UC03(["UC03 Valider / ajuster la proposition"])
+            UC04(["UC04 Déclencher une intervention manuellement"])
+            UC06(["UC06 Clôturer un incident"])
+            UC05(["UC05 Demander un renfort"])
+            UC07(["UC07 Recevoir et accepter une alerte"])
+            UC08(["UC08 Se déclarer disponible / indisponible"])
+            UC11(["UC11 Transmettre un compte rendu"])
+            UC09(["UC09 Signaler le départ / l'arrivée"])
+            UC10(["UC10 Signaler la fin d'intervention"])
+        end
+        subgraph MIS["Missions planifiées"]
+            UC17(["UC17 Créer une mission planifiée"])
+            UC18(["UC18 Notifier les pompiers volontaires"])
+            UC20(["UC20 Lancer la mission le jour J"])
+            UC19(["UC19 S'inscrire à une mission planifiée"])
+        end
+        subgraph GES["Administration et historique"]
+            UC14(["UC14 Consulter l'historique"])
+            UC12(["UC12 Gérer les référentiels"])
+            UC13(["UC13 Gérer les comptes"])
+        end
+    end
+
+    PA(["👤 Pompier d'astreinte"])
+    PV(["👤 Pompier volontaire"])
+    EQ(["👤 Équipe véhicule"])
+    GPS[["📡 Boîtier GPS / capteurs"]]
+
+    subgraph SM["Monde simulé, hors du système"]
+        direction TB
+        UC15(["UC15 Générer et faire évoluer des incidents"])
+        UC21(["UC21 Simuler les pompiers"])
+        UC16(["UC16 Simuler les véhicules"])
+    end
+    SIM[["⚙️ Simulation"]]
+    SIMC[["⚙️ Simulateur de camions"]]
+
+    OP --- UC01 & UC02 & UC03 & UC04 & UC05 & UC06
+    OP --- UC17 & UC18 & UC20
+    OP --- UC14
+    ADM --- UC14 & UC12 & UC13
+    UC05 & UC07 & UC08 & UC11 --- PA
+    UC19 --- PV
+    UC09 & UC10 --- EQ
+    UC02 --- GPS
+    UC15 & UC21 --- SIM
+    UC16 --- SIMC
+    UC01 -. "opérateurs simulés" .- UC15
+    PA & PV -. "joué par" .- UC21
+    EQ & GPS -. "joué par" .- UC16
+```
+
+- **Trait plein** : l'acteur participe au cas d'usage. **Pointillés** : la simulation joue cet acteur, par les mêmes cas d'usage et les mêmes interfaces que lui (§5.1.5).
+- UC15 déclare une partie des incidents avec des opérateurs simulés et transmet les autres à l'opérateur humain, qui les saisit (UC01).
 
 #### 5.1.1 Opérateur QG (App QG)
 
@@ -231,6 +299,8 @@ flowchart LR
         UC08(["UC08 Disponibilité"])
         UC09(["UC09 Départ / arrivée"])
         UC10(["UC10 Fin d'intervention"])
+        UC05(["UC05 Demander un renfort"])
+        UC11(["UC11 Compte rendu"])
         UC19(["UC19 S'inscrire à une mission"])
     end
     OP(["👤 Opérateur QG humain"])
@@ -240,7 +310,7 @@ flowchart LR
     SIMC[["⚙️ Simulateur de camions<br/>(série → micro:bit dédié)"]]
     SIMC --- UC16
     UC16 -- "radio" --> UC09 & UC10
-    UC21 -- "API App Pompier" --> UC07 & UC08 & UC19
+    UC21 -- "API App Pompier" --> UC07 & UC08 & UC05 & UC11 & UC19
 ```
 
 ### 5.2 Liste des cas d'usage
@@ -251,7 +321,7 @@ flowchart LR
 | UC02 | Superviser incidents, interventions et ressources sur la carte | Opérateur QG | Must | §2.1.1 |
 | UC03 | Valider ou ajuster la proposition | Opérateur QG | Must | §2.1.2 |
 | UC04 | Déclencher une intervention et affecter des ressources manuellement | Opérateur QG | Must | §2.1.2 |
-| UC05 | Demander un renfort, avec un message pour l'opérateur | Équipe véhicule (ou Opérateur QG) | Should | §2.2 |
+| UC05 | Demander un renfort, avec un message pour l'opérateur | Pompier de l'équipe (App Pompier) ou Opérateur QG | Should | §2.2 |
 | UC06 | Clôturer un incident | Opérateur QG | Must | — |
 | UC07 | Recevoir et accepter (ou refuser) une alerte | Pompier d'astreinte | Must | ajout équipe |
 | UC08 | Se déclarer disponible / indisponible | Pompier d'astreinte | Must | ajout équipe |
@@ -428,7 +498,7 @@ flowchart LR
 | Rubrique | Contenu |
 |---|---|
 | **Acteur** | Simulation (dont les opérateurs simulés) |
-| **Préconditions** | La simulation est démarrée par un testeur. Des comptes « opérateur simulé » existent (UC13), avec le seul droit de déclarer des incidents. |
+| **Préconditions** | La simulation est démarrée par un testeur. Des comptes « opérateur simulé » existent (UC13), avec le seul droit de déclarer des incidents et de modifier la gravité des leurs. |
 | **Scénario nominal** | 1. À intervalles aléatoires et paramétrables, la simulation crée un incident : type, position dans Lyon/Villeurbanne, gravité, heure.<br/>2. Selon une proportion réglée par le testeur, elle :<br/>– **le déclare elle-même** comme le ferait un autre opérateur du QG, en passant par le cas d'usage normal UC01 (API, compte « opérateur simulé ») ; l'incident apparaît sur la carte de l'opérateur humain comme s'il avait été saisi par un collègue ;<br/>– ou **le transmet à l'opérateur humain** sur l'interface de simulation, comme un appel au 18 ; l'opérateur le saisit dans l'App QG (UC01).<br/>3. Elle fait évoluer chaque incident : aggravation, propagation ou extinction. Ces évolutions sont transmises comme un nouvel appel (nouvelle saisie ou mise à jour de la gravité par l'opérateur simulé). |
 | **Scénarios alternatifs** | 2a. Le testeur règle la proportion à 0 % : tous les incidents passent par l'opérateur humain (mode « un seul opérateur »).<br/>2b. Le testeur règle plusieurs opérateurs simulés : le flux d'incidents augmente, pour tester la charge et les accès concurrents (UC04, 5a). |
 | **Postconditions** | Le système reçoit un flux d'incidents réaliste, comme si plusieurs opérateurs travaillaient en même temps. La simulation n'écrit jamais directement en base (§3.1). |
