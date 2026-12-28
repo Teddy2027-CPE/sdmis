@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import fr.cpe.sdmis.backend.IntegrationTest;
+import jakarta.persistence.EntityManager;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -43,6 +44,9 @@ class IncidentApiTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private long operatorId;
 
@@ -143,6 +147,37 @@ class IncidentApiTest {
     }
 
     @Test
+    void listsTheOpenIncidentsFromTheMostRecent() throws Exception {
+        report(HOUSE_FIRE, "operator");
+        report(HOUSE_FIRE.replace("HOUSE_FIRE", "ROAD_ACCIDENT"), "operator");
+        report(HOUSE_FIRE.replace("HOUSE_FIRE", "WILDFIRE"), "operator");
+        jdbcClient.sql("""
+                UPDATE incident SET status = 'CANCELLED', cancellation_reason = 'Fausse alerte'
+                 WHERE incident_type_id = (SELECT id FROM incident_type WHERE code = 'WILDFIRE')
+                """).update();
+        jdbcClient.sql("""
+                UPDATE incident SET status = 'IN_PROGRESS', reported_at = reported_at - interval '1 hour'
+                 WHERE incident_type_id = (SELECT id FROM incident_type WHERE code = 'HOUSE_FIRE')
+                """).update();
+        entityManager.clear();
+
+        mockMvc.perform(get(INCIDENTS_PATH).param("status", "OPEN").with(tokenWithRole("operator")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].type.code").value("ROAD_ACCIDENT"))
+                .andExpect(jsonPath("$[1].type.code").value("HOUSE_FIRE"))
+                .andExpect(jsonPath("$[1].status").value("IN_PROGRESS"));
+    }
+
+    @Test
+    void refusesAListWithoutAKnownFilter() throws Exception {
+        mockMvc.perform(get(INCIDENTS_PATH).with(tokenWithRole("operator"))).andExpect(status().isBadRequest());
+        mockMvc.perform(get(INCIDENTS_PATH).param("status", "UNKNOWN").with(tokenWithRole("operator")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     void answersNotFoundForAnUnknownIncident() throws Exception {
         mockMvc.perform(get(INCIDENTS_PATH + "/999999").with(tokenWithRole("operator")))
                 .andExpect(status().isNotFound())
@@ -212,6 +247,8 @@ class IncidentApiTest {
     @ValueSource(strings = {"firefighter", "gateway", "simulation", "simulated_operator"})
     void refusesToShowAnIncidentToOtherRoles(String keycloakRole) throws Exception {
         mockMvc.perform(get(INCIDENTS_PATH + "/1").with(tokenWithRole(keycloakRole)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get(INCIDENTS_PATH).param("status", "OPEN").with(tokenWithRole(keycloakRole)))
                 .andExpect(status().isForbidden());
     }
 
