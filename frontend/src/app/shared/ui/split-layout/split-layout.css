@@ -1,0 +1,12 @@
+:host {
+  display: grid;
+  grid-template-columns: var(--panel-width) minmax(0, 1fr);
+  min-height: 0;
+}
+
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(460px, 1fr);
+  }
+}

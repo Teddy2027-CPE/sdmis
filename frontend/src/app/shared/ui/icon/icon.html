@@ -1,0 +1,6 @@
+<svg aria-hidden="true" viewBox="0 0 24 24" [attr.width]="size()" [attr.height]="size()">
+  <path [attr.d]="shape().outline" />
+  @if (shape().accent; as accent) {
+    <path class="accent" [attr.d]="accent" />
+  }
+</svg>
