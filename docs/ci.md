@@ -24,7 +24,8 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | Répartir les tests en groupes selon leur durée | **Essayé et mesuré plus lent** (ci-dessous) | Quand les tests durent plusieurs minutes sans compter le démarrage |
 | Choisir les tests un par un selon le code modifié | Les tests d'intégration démarrent toute l'application : presque tous sont concernés, et en oublier un coûte plus cher que le gain | Avec beaucoup plus de tests unitaires |
 | Toutes les règles d'oxlint | Certaines interdisent `async` ou `?.`. On garde les erreurs, le code suspect et la performance | Pas prévu |
-| `bun check` à la place du compilateur d'Angular | Ne voit pas les erreurs dans les templates (ci-dessous) | En plus du compilateur, avant un push |
+| `bun check` à la place du compilateur d'Angular | Seul, il ne voit pas les erreurs dans les templates (ci-dessous) | Prévu en plus du compilateur, avant un push |
+| `angular-check` : `bun check` avec les templates | Trop jeune, et `ng build` les vérifie déjà (ci-dessous) | Si `ng build` devient lent et que l'outil a mûri |
 
 ### L'essai de répartition
 
@@ -48,6 +49,20 @@ Application Angular 22 neuve, sur le serveur de développement, le 28/12 :
 | Erreur de type dans un fichier `.ts` | Vue | Vue |
 | Erreur de type dans un template HTML | **Pas vue** | Vue |
 
-`ng build` contrôle déjà les deux. Remplacer le compilateur laisserait donc passer des erreurs ; ajouter `bun check` avant un push donnerait un premier retour immédiat.
+`ng build` contrôle déjà les deux. Remplacer le compilateur laisserait donc passer des erreurs.
 
-oxlint ne contrôle pas non plus les templates HTML.
+## Prévu avec le premier code de l'App QG
+
+| Quand | Contrôles |
+| --- | --- |
+| Avant un push | `bun check` et oxlint : un premier retour, très rapide |
+| Dans la CI | oxlint, `ng build` (types du code et des templates) et les tests |
+
+### Les templates HTML : ce qui existe
+
+Recherche du 28/12 :
+
+- **[`angular-check`](https://github.com/absolutejs/angular-check)** transforme les templates en TypeScript avec le compilateur d'Angular, puis les fait vérifier par `bun check`. Son auteur annonce 9 s au lieu de 21 s sur un projet de 337 composants. **Nous ne l'avons pas essayé.** Créé en novembre 2026, version 0.1.3, un seul mainteneur.
+- **[`contentMappers`](https://bun.com/docs/runtime/check)** permet à `bun check` de lire d'autres fichiers que le TypeScript, comme ceux de Vue ou Svelte. Rien trouvé pour Angular.
+- **[Angular prépare un compilateur basé sur TypeScript 7](https://blog.angular.dev/an-update-on-angulars-typescript-7-powered-compiler-9619a35e2b0a)** : à suivre, il pourrait rendre ces outils inutiles.
+- **oxlint ne lit pas les templates.** Pour contrôler leur accessibilité, la solution courante est d'ajouter ESLint pour les seuls fichiers HTML, avec `angular-eslint`.
