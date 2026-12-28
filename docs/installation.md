@@ -42,7 +42,7 @@ Hors serveur : le PC passerelle (relié au micro:bit serveur) et, en démonstrat
 | `auth.<domaine>` | Keycloak |
 | `<domaine>` | Raccourci, renvoie vers l'App QG |
 
-Les trois premières adresses se changent une par une avec `ADRESSE_QG`, `ADRESSE_API` et `ADRESSE_AUTH` dans le `.env`. L'App QG et l'API n'ayant pas la même adresse, le backend doit autoriser les appels du navigateur (CORS) pour l'adresse exacte de l'App QG, et aucune autre.
+Les trois premières adresses se changent une par une avec `CONTROL_ROOM_HOST`, `API_HOST` et `AUTH_HOST` dans le `.env`. L'App QG et l'API n'ayant pas la même adresse, le backend doit autoriser les appels du navigateur (CORS) pour l'adresse exacte de l'App QG, et aucune autre.
 
 **Comptes externes** : un projet Firebase (compte de service pour les notifications de l'App Pompier).
 
@@ -76,13 +76,13 @@ Les trois premières adresses se changent une par une avec `ADRESSE_QG`, `ADRESS
    | Domaine | `sdmis.exemple.fr` (les trois sous-domaines en découlent) |
    | Mots de passe PostgreSQL | Un pour l'administrateur `postgres`, puis un par rôle : `sdmis_app`, `sdmis_decision`, `keycloak`. Lus seulement à la création de la base |
    | Compte administrateur Keycloak | Utilisé une seule fois, au premier démarrage |
-   | Secrets des clients Keycloak | `passerelle`, `backend-admin` |
+   | Secrets des clients Keycloak | `gateway`, `backend-admin` |
    | Compte de service Firebase | Chemin du fichier JSON, hors dépôt |
    | Destination des sauvegardes | Stockage hors du serveur |
 
    Pour générer un mot de passe : `openssl rand -hex 32`.
 
-   Pour un premier essai, mettre l'adresse de test de Let's Encrypt dans `LETSENCRYPT_SERVEUR` (elle est dans `.env.example`) : le nombre de vrais certificats par semaine est limité. Ensuite, remettre la vraie adresse et supprimer les certificats de test : `docker compose rm -sf traefik && docker volume rm sdmis_certificats`.
+   Pour un premier essai, mettre l'adresse de test de Let's Encrypt dans `LETSENCRYPT_SERVER` (elle est dans `.env.example`) : le nombre de vrais certificats par semaine est limité. Ensuite, remettre la vraie adresse et supprimer les certificats de test : `docker compose rm -sf traefik && docker volume rm sdmis_certificates`.
 4. **Préparer les données d'OSRM** sur une autre machine (la préparation demande plus de mémoire que l'exécution) avec le script de `infra/`, puis copier le résultat dans le volume d'OSRM. Pour couvrir une autre zone que la métropole de Lyon, changer l'extrait OpenStreetMap de départ.
 5. **Démarrer** :
    ```bash
@@ -99,14 +99,14 @@ Les trois premières adresses se changent une par une avec `ADRESSE_QG`, `ADRESS
    Tous les services doivent être `healthy`. Ouvrir ensuite `https://qg.<domaine>` : la page de connexion de Keycloak s'affiche, avec un certificat valide.
 7. **Créer le premier administrateur.** La console de Keycloak n'est pas exposée sur Internet ; on y accède par un tunnel SSH. Une seule fois, sur le serveur, faire passer la connexion des administrateurs par ce tunnel :
    ```bash
-   docker compose exec keycloak /opt/keycloak/bin/preparer-console.sh
+   docker compose exec keycloak /opt/keycloak/bin/prepare-console.sh
    ```
    Puis, depuis son poste (le port doit être le même des deux côtés, celui de `KEYCLOAK_PORT_ADMIN`) :
    ```bash
    ssh -L 20081:127.0.0.1:20081 utilisateur@serveur
    ```
-   et ouvrir `http://localhost:20081/admin/`. Le compte du `.env` est temporaire : créer un administrateur permanent dans le realm `master`, puis supprimer le premier. Ensuite, dans le realm `sdmis`, créer un utilisateur avec le rôle `administrateur` ; les autres comptes se créent ensuite depuis l'App QG (UC13).
-8. **Configurer la passerelle** : lui donner l'URL `https://api.<domaine>` et le secret du client `passerelle`.
+   et ouvrir `http://localhost:20081/admin/`. Le compte du `.env` est temporaire : créer un administrateur permanent dans le realm `master`, puis supprimer le premier. Ensuite, dans le realm `sdmis`, créer un utilisateur avec le rôle `administrator` ; les autres comptes se créent ensuite depuis l'App QG (UC13).
+8. **Configurer la passerelle** : lui donner l'URL `https://api.<domaine>` et le secret du client `gateway`.
 
 ## 5. Serveur sans accès root
 
@@ -144,9 +144,9 @@ Un découpage possible :
 - **Ordre de démarrage** : base, puis backend (il applique les migrations), puis service de décision. `depends_on` ne fonctionne qu'à l'intérieur d'un même fichier Compose : entre serveurs, il faut démarrer dans cet ordre, ou compter sur le redémarrage automatique (`restart: unless-stopped`).
 - Sur chaque serveur, on lance seulement ses services, avec le profil Compose correspondant :
   ```bash
-  docker compose --profile donnees up -d   # serveur Données
-  docker compose --profile calcul up -d    # serveur Calcul
-  docker compose --profile frontal up -d   # serveur Frontal
+  docker compose --profile data up -d   # serveur Données
+  docker compose --profile compute up -d    # serveur Calcul
+  docker compose --profile edge up -d   # serveur Frontal
   ```
   Le profil passé en option remplace ceux de `COMPOSE_PROFILES`. Le plus simple est de ne laisser que le bon profil dans le `.env` de chaque serveur.
   Les adresses des autres serveurs (hôte de PostgreSQL, URL d'OSRM) se règlent aussi dans ce fichier.
@@ -179,8 +179,8 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | --- | --- |
 | Certificat invalide | DNS pas encore propagé, ou port 80 fermé (Let's Encrypt en a besoin) : `docker compose logs traefik` |
 | Keycloak ou PostgreSQL ne devient jamais `healthy` | `docker compose logs postgres` : un mot de passe changé dans le `.env` après la création de la base n'est pas repris |
-| La console de Keycloak tourne en boucle ou affiche une 404 | `preparer-console.sh` n'a pas été lancé (§4), ou le tunnel utilise un autre port |
+| La console de Keycloak tourne en boucle ou affiche une 404 | `prepare-console.sh` n'a pas été lancé (§4), ou le tunnel utilise un autre port |
 | Le service de décision ne propose rien | `docker compose logs decision` ; vérifier qu'il joint PostgreSQL et OSRM |
 | Pas de temps de trajet réalistes | OSRM arrêté ou données absentes : le service passe au calcul à vol d'oiseau |
-| La passerelle n'envoie rien | Secret du client `passerelle`, ou URL de l'API |
+| La passerelle n'envoie rien | Secret du client `gateway`, ou URL de l'API |
 | Les pompiers ne reçoivent pas d'alerte | Compte de service Firebase absent ou invalide : `docker compose logs backend` |

@@ -1,6 +1,6 @@
 #!/bin/bash
 # À lancer une fois, après le premier démarrage :
-#   docker compose exec keycloak /opt/keycloak/bin/preparer-console.sh
+#   docker compose exec keycloak /opt/keycloak/bin/prepare-console.sh
 # Le realm master n'est pas exposé sur Internet : sa page de connexion doit passer par le tunnel SSH, comme la console.
 set -euo pipefail
 

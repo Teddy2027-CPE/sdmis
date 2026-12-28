@@ -4,7 +4,7 @@
 set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
-  -v app="$SDMIS_APP_MOT_DE_PASSE" -v decision="$SDMIS_DECISION_MOT_DE_PASSE" -v keycloak="$KEYCLOAK_DB_MOT_DE_PASSE" <<'SQL'
+  -v app="$SDMIS_APP_PASSWORD" -v decision="$SDMIS_DECISION_PASSWORD" -v keycloak="$KEYCLOAK_DB_PASSWORD" <<'SQL'
 CREATE ROLE sdmis_app LOGIN PASSWORD :'app';
 CREATE ROLE sdmis_decision LOGIN PASSWORD :'decision';
 CREATE ROLE keycloak LOGIN PASSWORD :'keycloak';
