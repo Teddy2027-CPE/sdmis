@@ -1,0 +1,27 @@
+:host {
+  display: grid;
+  grid-template-columns: var(--menu-width) minmax(0, 1fr);
+  height: 100dvh;
+}
+
+main {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  overflow: auto;
+}
+
+main router-outlet {
+  display: none;
+}
+
+main ::ng-deep > router-outlet + * {
+  display: grid;
+}
+
+@media (max-width: 760px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+}

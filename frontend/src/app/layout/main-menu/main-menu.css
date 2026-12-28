@@ -1,0 +1,108 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--navy);
+  color: var(--on-navy-muted);
+}
+
+:host :focus-visible {
+  outline-color: var(--on-navy);
+  outline-offset: -3px;
+}
+
+.brand {
+  display: grid;
+  justify-items: center;
+  padding: 14px 0 16px;
+  color: var(--on-navy);
+  font: 800 17px / 1 var(--font-brand);
+  letter-spacing: -0.02em;
+}
+
+nav {
+  display: grid;
+  gap: 4px;
+  padding: 0 var(--space-small);
+}
+
+.menu-entry {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 11px 0 9px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.1;
+}
+
+.menu-entry:hover {
+  background: var(--navy-hover);
+}
+
+.menu-entry[aria-current] {
+  --icon-accent: var(--brand-red-on-navy);
+  background: var(--navy-active);
+  color: var(--on-navy);
+  font-weight: 600;
+}
+
+.skyline {
+  flex: 1;
+  min-height: 0;
+  margin-top: 14px;
+  background: url('/images/lyon-skyline.svg') bottom / 90px 460px no-repeat;
+}
+
+.ground {
+  display: grid;
+  justify-items: center;
+  padding: 8px 8px 14px;
+  background: var(--navy-base);
+}
+
+@media (max-height: 640px) {
+  .skyline {
+    background: none;
+  }
+}
+
+@media (max-width: 760px) {
+  :host {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px 10px;
+  }
+
+  .brand {
+    padding: 0 4px 0 0;
+  }
+
+  .brand img {
+    width: 44px;
+    height: 44px;
+  }
+
+  .brand span,
+  .skyline,
+  app-clock {
+    display: none;
+  }
+
+  nav {
+    display: flex;
+    gap: 2px;
+    padding: 0;
+  }
+
+  .menu-entry {
+    padding: 6px 9px;
+  }
+
+  .ground {
+    margin-left: auto;
+    padding: 0;
+    background: none;
+  }
+}
