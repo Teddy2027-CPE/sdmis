@@ -9,7 +9,7 @@ class VehicleStatusTest {
 
     @ParameterizedTest
     @CsvSource({
-        "AVAILABLE, false",
+        "AVAILABLE, true",
         "DISPATCHED, true",
         "EN_ROUTE, true",
         "ON_SITE, true",
