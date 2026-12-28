@@ -65,21 +65,21 @@ La simulation n'écrit jamais en base (CDC §3.1). Le module `java/simulation` p
 
 Pas d'appel HTTP entre les deux (CDC §4.4) : ils partagent la base (W17). `LISTEN` / `NOTIFY` est une fonction **de PostgreSQL** (depuis la version 9.0), **pas de PostGIS** :
 
-1. le service de décision s'abonne au canal `incident_a_traiter` (`LISTEN`), sur une connexion dédiée, hors du pool ;
-2. le backend, dans la transaction qui écrit l'incident, envoie `pg_notify('incident_a_traiter', '{"v":1,"incidentId":123}')` ;
+1. le service de décision s'abonne au canal `incident_to_process` (`LISTEN`), sur une connexion dédiée, hors du pool ;
+2. le backend, dans la transaction qui écrit l'incident, envoie `pg_notify('incident_to_process', '{"v":1,"incidentId":123}')` ;
 3. PostgreSQL remet le message aux abonnés **au commit** seulement ;
 4. le message n'est pas stocké : un abonné déconnecté le perd. Les **deux** côtés relisent donc la base toutes les 30 s : le service pour les calculs manqués, le backend pour les propositions pas encore poussées au QG.
 
-Le service écrit la proposition puis notifie `proposition_prete` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
+Le service écrit la proposition puis notifie `proposal_ready` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
 
 ### 3.6 Passerelle ↔ backend
 
-En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (client `passerelle`, C32).
+En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (client `gateway`, C32).
 
 | Sens | Moyen | Contenu |
 | --- | --- | --- |
-| Montée | `POST /api/v1/passerelle/trames` | `{ "trame": "<base64>", "recueLe": "…" }`, trame en clair (C18). `recueLe` : heure de réception radio, sur une horloge synchronisée (NTP) |
-| Descente | WebSocket ouvert par la passerelle (`/ws/passerelle`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
+| Montée | `POST /api/v1/gateway/frames` | `{ "frame": "<base64>", "receivedAt": "…" }`, trame en clair (C18). `receivedAt` : heure de réception radio, sur une horloge synchronisée (NTP) |
+| Descente | WebSocket ouvert par la passerelle (`/ws/gateway`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
 
 Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
 
@@ -124,7 +124,7 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 
 ## 6. Sécurité
 
-Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operateur`, `administrateur`, `pompier`, `operateur_simule`, et comptes techniques `passerelle`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
+Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
 
 ## 7. Qualité
 

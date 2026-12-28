@@ -1,8 +1,8 @@
 # Trames radio et liaison série
 
-Complète le SFD §10.2, qui définit les trames et leur contenu. Ce document fixe ce qu'il faut savoir en plus pour écrire un codec ou brancher deux programmes. Les trames de test sont dans [`trames.json`](trames.json).
+Complète le SFD §10.2, qui définit les trames et leur contenu. Ce document fixe ce qu'il faut savoir en plus pour écrire un codec ou brancher deux programmes. Les trames de test sont dans [`frames.json`](frames.json).
 
-**🤝 Proposition de l'équipe Web, à valider par Théo Bazin (équipe IoT).** Sans retour, elle s'applique le 30/12 au soir (issue #33).
+**🤝 Proposition de l'équipe Web, à valider par Théo Bazin (équipe IoT)** (issue #33).
 
 ## 1. Qui voit quoi
 
@@ -24,7 +24,7 @@ La trame en clair est **la même** partout, de l'App Terrain au backend. Seuls l
 - **Vitesse** : km/h, plafonnée à 255.
 - **Cap** : degrés divisés par 2, arrondi vers le bas. Octet de 0 à 179 ; 360° s'écrit 0.
 - **Horodatage** : secondes Unix, UTC.
-- **ID radio** : de 1 à 65534. `0` et `65535` ne sont pas attribuables (`docs/schema-base-de-donnees.md`, `vehicule.id_radio`).
+- **ID radio** : de 1 à 65534. `0` et `65535` ne sont pas attribuables (`docs/schema-base-de-donnees.md`, `vehicle.radio_id`).
 - **Numéro de séquence** : un compteur par véhicule **et par sens**, qui revient à 0 après 65535. Un ACK prend un nouveau numéro dans le compteur de celui qui l'envoie.
 - **Numéro radio d'intervention** : recopié de l'ORDRE DE MISSION. `0` dans un STATUT 4 ou 5 envoyé hors intervention.
 
@@ -47,18 +47,29 @@ En Python : `binascii.crc_hqx(octets, 0xFFFF)`.
 
 ### Contrôles à la lecture
 
-Dans cet ordre ; la première erreur l'emporte. Les noms sont ceux du champ `erreur` de `trames.json`.
+Dans cet ordre ; la première erreur l'emporte. Les noms sont ceux du champ `error` de `frames.json`.
 
 | Contrôle | Erreur |
 | --- | --- |
-| Entre 8 et 30 octets | `TAILLE_INVALIDE` |
-| L'octet « longueur » correspond au nombre d'octets de données | `LONGUEUR_INVALIDE` |
-| CRC correct | `CRC_INVALIDE` |
-| Type connu | `TYPE_INCONNU` |
-| Longueur attendue pour ce type (TÉLÉMÉTRIE : 4 + 3 par mesure, 1 à 6 mesures) | `LONGUEUR_INVALIDE` |
-| Valeurs dans leurs bornes : ID radio, latitude, longitude, cap, code statut, gravité | `VALEUR_INVALIDE` |
+| Entre 8 et 30 octets | `INVALID_SIZE` |
+| L'octet « longueur » correspond au nombre d'octets de données | `INVALID_LENGTH` |
+| CRC correct | `INVALID_CRC` |
+| Type connu | `UNKNOWN_TYPE` |
+| Longueur attendue pour ce type (TÉLÉMÉTRIE : 4 + 3 par mesure, 1 à 6 mesures) | `INVALID_LENGTH` |
+| Valeurs dans leurs bornes : ID radio, latitude, longitude, cap, code statut, gravité | `INVALID_VALUE` |
 
 Une trame en erreur est ignorée et n'est **pas** acquittée. Un code de capteur ou de type d'incident inconnu n'est pas une erreur : l'administrateur peut en ajouter.
+
+### Noms dans le code
+
+| Code | Trame | Nom dans le code et `frames.json` |
+| --- | --- | --- |
+| `0x01` | POSITION | `POSITION` |
+| `0x02` | TÉLÉMÉTRIE | `TELEMETRY` |
+| `0x03` | STATUT | `STATUS` |
+| `0x10` | ORDRE DE MISSION | `MISSION_ORDER` |
+| `0x11` | ANNULATION | `CANCELLATION` |
+| `0x7F` | ACK | `ACK` |
 
 ## 3. Liaison série (choix M8)
 

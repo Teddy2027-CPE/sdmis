@@ -1,7 +1,8 @@
 # Schéma de la base de données
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.5, 22/12/2026 (revue du modèle, parcours rejoués sur PostgreSQL 17 + PostGIS : accès concurrents, droits du service de décision, cycles de vie sans impasse, état « Réservé » déduit et non stocké, tables de suivi non partitionnées)
+**Version :** 0.6, 28/12/2026 (noms en anglais)
+**Version 0.5 :** 22/12/2026 (revue du modèle, parcours rejoués sur PostgreSQL 17 + PostGIS : accès concurrents, droits du service de décision, cycles de vie sans impasse, état « Réservé » déduit et non stocké, tables de suivi non partitionnées)
 **Versions précédentes :** 0.4 du 11/12/2026 (retours du jalon de validation) ; 0.3 et 0.2 du 11/12/2026 ; 0.1 du 10/12/2026 (premier jet)
 **Sources :** SFD v0.9 (`docs/SFD.md`), choix techniques v1.16 (`docs/choix-techniques.md`), points à définir (`docs/STG-points-a-definir.md`), revue du schéma (document de travail, hors dépôt)
 **Diagrammes :** modèle conceptuel `docs/modele-conceptuel-donnees.png` ; modèle physique en Mermaid au §2.2 (affiché par GitHub)
@@ -9,6 +10,10 @@
 **Base retenue (W6, décidé) :** PostgreSQL + PostGIS, accès par JPA / Hibernate (+ Hibernate Spatial), migrations Flyway, le backend est seul propriétaire du schéma (W11). Le service de décision lit et écrit dans la même base, avec un utilisateur SQL aux droits limités (§8.9), et communique par `LISTEN/NOTIFY` (W17). Keycloak a sa propre base `keycloak` sur le même serveur (W24) : elle n'est pas décrite ici.
 
 > Ce document **propose** un modèle. Les choix qui n'étaient pas tranchés dans `choix-techniques.md` sont signalés par 🟡 : le §9 propose une réponse pour chacun (P1 à P6), appliquée dans les tables. Les points qui demandent l'accord de l'équipe Mobile ou une correction du SFD sont signalés par 🤝 et listés au §11. Rien n'est figé tant que l'équipe ne l'a pas validé.
+
+### Ce qui change dans la v0.6 (28/12)
+
+Tous les noms de tables, de colonnes, de contraintes et de valeurs passent **en anglais**, comme le reste du code. Seul autre changement : les libellés des types et des capteurs sont en français et en anglais (§1). Les tableaux de changements ci-dessous gardent les noms de l'époque.
 
 ### Ce qui change par rapport à la v0.4 (revue du 22/12)
 
@@ -98,11 +103,11 @@ flowchart LR
     V["Validation<br/>(opérateur)"]
     subgraph C["Côté véhicule : engagement (radio)"]
         direction LR
-        C1["ENGAGE"] -->|"ordre de mission<br/>acquitté"| C1b["ordre reçu"]
+        C1["DISPATCHED"] -->|"ordre de mission<br/>acquitté"| C1b["ordre reçu"]
         C1b -->|"STATUT 1"| C2["EN_ROUTE"]
-        C2 -->|"STATUT 2"| C3["SUR_PLACE"]
-        C3 -->|"STATUT 3"| C4["RETOUR"]
-        C4 -->|"STATUT 4"| C5["TERMINE"]
+        C2 -->|"STATUT 2"| C3["ON_SITE"]
+        C3 -->|"STATUT 3"| C4["RETURNING"]
+        C4 -->|"STATUT 4"| C5["COMPLETED"]
     end
     subgraph P["Côté pompiers : mobilisation (App Pompier)"]
         direction LR
@@ -113,7 +118,7 @@ flowchart LR
     V --> P1
 ```
 
-Le statut de l'affectation ne décrit **que le véhicule**. L'état de l'équipage est porté à part (`equipage_constitue_le`, et le décompte des `equipier`). Voir la proposition P7 (§9) pour l'ordre des événements.
+Le statut de l'affectation ne décrit **que le véhicule**. L'état de l'équipage est porté à part (`crew_complete_at`, et le décompte des `crew_member`). Voir la proposition P7 (§9) pour l'ordre des événements.
 
 ---
 
@@ -121,17 +126,18 @@ Le statut de l'affectation ne décrit **que le véhicule**. L'état de l'équipa
 
 | Sujet | Proposition |
 |---|---|
-| Nommage | Tables et colonnes en `snake_case`, au singulier, en français sans accents (`mission_planifiee`, `date_survenance`). Contraintes **nommées** : `pk_`, `fk_<table>_<colonne>`, `uq_`, `ux_` (index unique), `ck_<table>_<règle>`, `ex_` (exclusion), `ix_` (index). |
+| Nommage | Tables et colonnes en `snake_case`, au singulier, **en anglais** (`planned_mission`, `occurred_at`) ; la correspondance avec les termes français est dans le glossaire du SFD (§2). Contraintes **nommées** : `pk_`, `fk_<table>_<colonne>`, `uq_`, `ux_` (index unique), `ck_<table>_<règle>`, `ex_` (exclusion), `ix_` (index). |
 | Clés primaires | `id bigint GENERATED ALWAYS AS IDENTITY`, sauf tables de liaison, tables de suivi (clé naturelle, §8) et cas signalés. |
 | Clés étrangères | `ON DELETE RESTRICT` partout (UC12 2a : on désactive, on ne supprime pas). **Chaque clé étrangère a un index** (PostgreSQL ne les crée pas) : ils ne sont pas répétés dans les tableaux. Un test de la CI vérifie qu'aucune FK n'en manque (requête sur `pg_constraint` / `pg_index`). |
 | Dates | `timestamptz` partout, stockées en UTC (C14). |
 | Positions | `geography(Point, 4326)` (WGS84, C15). Distances en mètres avec `ST_Distance`. Conversion trame → point par **une seule fonction** du module partagé (attention : `ST_MakePoint(lon, lat)`, l'inverse de l'ordre de la trame). |
 | Énumérations | `varchar(30)` + contrainte `CHECK` nommée, mappé par `@Enumerated(EnumType.STRING)` ; les classes Java des énumérations sont dans le **module partagé** (C3), utilisées par le backend et le service de décision (P1). |
-| Verrou optimiste | `version integer NOT NULL DEFAULT 0` (`@Version`) sur les lignes modifiées par des **personnes** : `incident`, `intervention`, `vehicule`, `pompier`, `mission_planifiee` (W13). |
-| Transitions automatiques | Les changements d'état venus de la radio, des tâches planifiées ou du service de décision se font par `UPDATE … WHERE statut = <état attendu>` en SQL natif (0 ligne = l'état a changé entre-temps), pas par l'entité versionnée. **Tout `UPDATE` natif d'une table qui a une colonne `version` fait aussi `version = version + 1`** : sans cela, l'opérateur qui enregistre ensuite réécrit l'ancien statut sans recevoir de `409` (Hibernate écrit toutes les colonnes par défaut). Une transition qui dépend des lignes « sœurs » (intervention terminée quand tous ses véhicules ont fini, incident résolu quand toutes ses interventions sont terminées) verrouille d'abord le parent (`SELECT … FOR UPDATE`), voir §12.6. |
-| Ordre des verrous | Toute transaction, y compris celles de l'opérateur, prend ses verrous dans le même ordre : `vehicule_etat_radio` (par `vehicule_id` croissant), `intervention`, `incident`, puis `pompier`. Une transaction qui émet une trame (validation, annulation) verrouille donc `vehicule_etat_radio` **en premier**, car elle y prend son numéro de séquence. |
-| Traçabilité | `cree_le timestamptz NOT NULL DEFAULT now()` et `modifie_le timestamptz` sur les tables métier (non répétées). `modifie_le` est tenu par un déclencheur `BEFORE UPDATE` générique, pour couvrir aussi les `UPDATE` natifs et le service de décision. |
-| Suppression | Pas de suppression physique des référentiels et des comptes : colonne `actif boolean` (UC12 2a, UC13 4a). |
+| Libellés traduits | `jsonb` : `{"fr": "Fourgon pompe-tonne", "en": "Fire engine"}`. La fonction `is_translated_label` exige les deux langues, 100 caractères au plus chacune. Un journal ou une notification garde un code, jamais un texte. |
+| Verrou optimiste | `version integer NOT NULL DEFAULT 0` (`@Version`) sur les lignes modifiées par des **personnes** : `incident`, `intervention`, `vehicle`, `firefighter`, `planned_mission` (W13). |
+| Transitions automatiques | Les changements d'état venus de la radio, des tâches planifiées ou du service de décision se font par `UPDATE … WHERE status = <état expected>` en SQL natif (0 ligne = l'état a changé entre-temps), pas par l'entité versionnée. **Tout `UPDATE` natif d'une table qui a une colonne `version` fait aussi `version = version + 1`** : sans cela, l'opérateur qui enregistre ensuite réécrit l'ancien statut sans recevoir de `409` (Hibernate écrit toutes les colonnes par défaut). Une transition qui dépend des lignes « sœurs » (intervention terminée quand tous ses véhicules ont fini, incident résolu quand toutes ses interventions sont terminées) verrouille d'abord le parent (`SELECT … FOR UPDATE`), voir §12.6. |
+| Ordre des verrous | Toute transaction, y compris celles de l'opérateur, prend ses verrous dans le même ordre : `vehicle_radio_state` (par `vehicle_id` croissant), `intervention`, `incident`, puis `firefighter`. Une transaction qui émet une trame (validation, annulation) verrouille donc `vehicle_radio_state` **en premier**, car elle y prend son numéro de séquence. |
+| Traçabilité | `created_at timestamptz NOT NULL DEFAULT now()` et `updated_at timestamptz` sur les tables métier (non répétées). `updated_at` est tenu par un déclencheur `BEFORE UPDATE` générique, pour couvrir aussi les `UPDATE` natifs et le service de décision. |
+| Suppression | Pas de suppression physique des référentiels et des comptes : colonne `active boolean` (UC12 2a, UC13 4a). |
 | Extensions | `postgis`, `btree_gist` (contraintes d'exclusion qui mélangent `=` et `&&`). |
 
 ---
@@ -219,9 +225,9 @@ erDiagram
     }
 ```
 
-Cardinalités à lire avec les cycles de vie : un incident `SIGNALE` n'a pas encore d'intervention, et une mission planifiée sans véhicule (RG16) donne une intervention sans affectation, dont les équipiers ne sont rattachés à aucun véhicule.
+Cardinalités à lire avec les cycles de vie : un incident `REPORTED` n'a pas encore d'intervention, et une mission planifiée sans véhicule (RG16) donne une intervention sans affectation, dont les équipiers ne sont rattachés à aucun véhicule.
 
-Correspondance avec les tables : `OPERATEUR` et `POMPIER` → `utilisateur` (+ `pompier`) ; `AFFECTATION` → `affectation_vehicule` ; `ORDRE_DE_MISSION` → `trame_emise` de type `0x10` et `affectation_vehicule.ordre_mission_le` ; `POSITION` → `position_vehicule` ; `RESERVATION` → `reservation_vehicule` ; `INSCRIPTION` → `inscription_mission` ; `POMPIER.simule` se déduit de `utilisateur.type_compte`. Les autres entités portent le nom de leur table. Le détail est au §2.2 et aux §4 à §8.
+Correspondance avec les tables : `OPERATEUR` et `POMPIER` → `user_account` (+ `firefighter`) ; `AFFECTATION` → `vehicle_assignment` ; `ORDRE_DE_MISSION` → `sent_frame` de type `0x10` et `vehicle_assignment.mission_order_acknowledged_at` ; `POSITION` → `vehicle_position` ; `RESERVATION` → `vehicle_reservation` ; `REGISTRATION_ADDED` → `mission_registration` ; `POMPIER.simulated` se déduit de `user_account.account_type`. Les autres entités portent le nom de leur table. Le détail est au §2.2 et aux §4 à §8.
 
 ### 2.2 Modèle physique
 
@@ -229,199 +235,199 @@ Toutes les tables. Les colonnes sont simplifiées ; le détail est aux §4 à §
 
 ```mermaid
 erDiagram
-    CASERNE ||--o{ VEHICULE : "rattache"
-    CASERNE ||--o{ POMPIER : "rattache"
-    TYPE_VEHICULE ||--o{ VEHICULE : "type"
-    TYPE_INCIDENT ||--o{ MOYEN_REQUIS : "moyens par gravité"
-    TYPE_VEHICULE ||--o{ MOYEN_REQUIS : "type demandé"
-    TYPE_INCIDENT ||--o{ INCIDENT : "type"
-    VEHICULE ||--|| VEHICULE_ETAT_RADIO : "état radio"
-    VEHICULE ||--o{ VEHICULE_CAPTEUR_COURANT : "dernières mesures"
+    STATION ||--o{ VEHICLE : "rattache"
+    STATION ||--o{ FIREFIGHTER : "rattache"
+    VEHICLE_TYPE ||--o{ VEHICLE : "type"
+    INCIDENT_TYPE ||--o{ REQUIRED_RESOURCE : "moyens par gravité"
+    VEHICLE_TYPE ||--o{ REQUIRED_RESOURCE : "type demandé"
+    INCIDENT_TYPE ||--o{ INCIDENT : "type"
+    VEHICLE ||--|| VEHICLE_RADIO_STATE : "état radio"
+    VEHICLE ||--o{ CURRENT_SENSOR_VALUE : "dernières mesures"
 
-    UTILISATEUR ||--o| POMPIER : "profil pompier"
-    UTILISATEUR ||--o{ JETON_FCM : "téléphones"
-    UTILISATEUR ||--o{ INCIDENT : "déclare"
-    UTILISATEUR ||--o{ CLE_IDEMPOTENCE : "requêtes"
-    UTILISATEUR ||--o{ NOTIFICATION_PUSH : "destinataire"
+    USER_ACCOUNT ||--o| FIREFIGHTER : "profil pompier"
+    USER_ACCOUNT ||--o{ FCM_TOKEN : "téléphones"
+    USER_ACCOUNT ||--o{ INCIDENT : "déclare"
+    USER_ACCOUNT ||--o{ IDEMPOTENCY_KEY : "requêtes"
+    USER_ACCOUNT ||--o{ PUSH_NOTIFICATION : "destinataire"
 
-    INCIDENT ||--o{ EVENEMENT_INCIDENT : "chronologie"
+    INCIDENT ||--o{ INCIDENT_EVENT : "chronologie"
     INCIDENT ||--o{ INTERVENTION : "donne lieu à"
-    INCIDENT ||--o{ DEMANDE_RENFORT : "renforts"
-    DEMANDE_RENFORT ||--o{ DEMANDE_RENFORT_MOYEN : "moyens"
-    DEMANDE_RENFORT |o--o{ INTERVENTION : "y répond"
-    INTERVENTION ||--o{ AFFECTATION_VEHICULE : "véhicules"
-    VEHICULE ||--o{ AFFECTATION_VEHICULE : "affecté"
-    CASERNE ||--o{ AFFECTATION_VEHICULE : "caserne à l'engagement"
-    AFFECTATION_VEHICULE ||--o{ ALERTE : "pompiers alertés"
-    POMPIER ||--o{ ALERTE : "reçoit"
-    INTERVENTION ||--o{ EQUIPIER : "personnel"
-    POMPIER ||--o{ EQUIPIER : "engagé"
-    AFFECTATION_VEHICULE |o--o{ EQUIPIER : "monte dans"
-    ALERTE |o--o| EQUIPIER : "acceptée"
-    INTERVENTION ||--o{ COMPTE_RENDU : "comptes rendus"
-    POMPIER ||--o{ COMPTE_RENDU : "rédige"
+    INCIDENT ||--o{ REINFORCEMENT_REQUEST : "renforts"
+    REINFORCEMENT_REQUEST ||--o{ REINFORCEMENT_REQUEST_ITEM : "moyens"
+    REINFORCEMENT_REQUEST |o--o{ INTERVENTION : "y répond"
+    INTERVENTION ||--o{ VEHICLE_ASSIGNMENT : "véhicules"
+    VEHICLE ||--o{ VEHICLE_ASSIGNMENT : "affecté"
+    STATION ||--o{ VEHICLE_ASSIGNMENT : "caserne à l'engagement"
+    VEHICLE_ASSIGNMENT ||--o{ ALERT : "pompiers alertés"
+    FIREFIGHTER ||--o{ ALERT : "reçoit"
+    INTERVENTION ||--o{ CREW_MEMBER : "personnel"
+    FIREFIGHTER ||--o{ CREW_MEMBER : "engagé"
+    VEHICLE_ASSIGNMENT |o--o{ CREW_MEMBER : "monte dans"
+    ALERT |o--o| CREW_MEMBER : "acceptée"
+    INTERVENTION ||--o{ FIELD_REPORT : "comptes rendus"
+    FIREFIGHTER ||--o{ FIELD_REPORT : "rédige"
 
-    MISSION_PLANIFIEE ||--o{ RESERVATION_VEHICULE : "véhicules réservés"
-    VEHICULE ||--o{ RESERVATION_VEHICULE : "réservé"
-    MISSION_PLANIFIEE ||--o{ INSCRIPTION_MISSION : "volontaires"
-    POMPIER ||--o{ INSCRIPTION_MISSION : "s'inscrit"
-    MISSION_PLANIFIEE |o--o| INCIDENT : "lancée en (UC20)"
-    MISSION_PLANIFIEE ||--o{ EVENEMENT_MISSION : "chronologie"
+    PLANNED_MISSION ||--o{ VEHICLE_RESERVATION : "véhicules réservés"
+    VEHICLE ||--o{ VEHICLE_RESERVATION : "réservé"
+    PLANNED_MISSION ||--o{ MISSION_REGISTRATION : "volontaires"
+    FIREFIGHTER ||--o{ MISSION_REGISTRATION : "s'inscrit"
+    PLANNED_MISSION |o--o| INCIDENT : "lancée en (UC20)"
+    PLANNED_MISSION ||--o{ MISSION_EVENT : "chronologie"
 
-    VEHICULE ||--o{ POSITION_VEHICULE : "positions"
-    VEHICULE ||--o{ MESURE_CAPTEUR : "télémétrie"
-    CODE_CAPTEUR ||--o{ MESURE_CAPTEUR : "capteur"
-    CODE_CAPTEUR ||--o{ VEHICULE_CAPTEUR_COURANT : "capteur"
-    VEHICULE ||--o{ TRAME_RECUE : "montée radio"
-    VEHICULE ||--o{ TRAME_EMISE : "descente radio"
+    VEHICLE ||--o{ VEHICLE_POSITION : "positions"
+    VEHICLE ||--o{ SENSOR_MEASUREMENT : "télémétrie"
+    SENSOR_CODE ||--o{ SENSOR_MEASUREMENT : "capteur"
+    SENSOR_CODE ||--o{ CURRENT_SENSOR_VALUE : "capteur"
+    VEHICLE ||--o{ RECEIVED_FRAME : "montée radio"
+    VEHICLE ||--o{ SENT_FRAME : "descente radio"
 ```
 
 ---
 
 ## 3. Énumérations
 
-Valeurs reprises des cycles de vie du SFD (§7). Les noms en base sont en majuscules sans accents. Les classes Java correspondantes sont dans le module partagé (C3).
+Valeurs reprises des cycles de vie du SFD (§7). Les noms en base sont en anglais, en majuscules ; l'App QG affiche le libellé français. Les classes Java correspondantes sont dans le module partagé (C3).
 
 | Énumération | Valeurs | Source |
 |---|---|---|
-| `statut_incident` | `SIGNALE`, `EN_ATTENTE_VALIDATION`, `EN_COURS_TRAITEMENT`, `RESOLU`, `CLOS`, `ANNULE` | SFD §7.1 |
-| `statut_intervention` | `PROPOSEE`, `ENGAGEE`, `EN_COURS`, `SUR_PLACE`, `TERMINEE`, `REJETEE`, `ANNULEE` | SFD §7.2 |
-| `mode_intervention` | `AUTO` (calculée par le service de décision), `MANUELLE` (UC04, UC05 1a) | Revue §2.9 |
-| `motif_intervention` | `INITIALE`, `RENFORT` (UC05, avec une demande), `AGGRAVATION` (gravité relevée sur un incident en cours de traitement), `MISSION_PLANIFIEE` (UC20) | Revue §2.9, v0.5 |
-| `statut_vehicule` | `DISPONIBLE`, `ENGAGE`, `EN_ROUTE`, `SUR_PLACE`, `RETOUR`, `INDISPONIBLE` (code radio 5 seulement) | SFD §7.3 ; la panne décidée par l'administrateur est `en_service = false` (H13). « Réservé » est déduit (§12.13) |
-| `statut_affectation_vehicule` | `PROPOSE`, `RETIRE` (retiré avant validation, UC03 2a), `ENGAGE`, `EN_ROUTE`, `SUR_PLACE`, `RETOUR`, `TERMINE`, `ANNULE` (annulé avant le départ), `INTERROMPU` (panne en intervention, code radio 5). Ordre de progression : `ENGAGE < EN_ROUTE < SUR_PLACE < RETOUR < TERMINE` (une trame ne fait jamais reculer) | Suit le véhicule *sur cette intervention* |
-| `statut_pompier` | `INDISPONIBLE`, `DISPONIBLE`, `ALERTE`, `MOBILISE` | SFD §7.4. « Réservé » est déduit (§12.13) |
-| `statut_alerte` | `ENVOYEE`, `ACCEPTEE`, `REFUSEE`, `EXPIREE` (RG08, 2 min), `ANNULEE` | UC07, RG08 |
-| `origine_equipier` | `ALERTE`, `MISSION_PLANIFIEE`, `MANUELLE` | |
-| `statut_demande_renfort` | `EN_ATTENTE`, `ACCEPTEE`, `REFUSEE` | UC05 |
-| `statut_mission` | `BROUILLON`, `OUVERTE`, `COMPLETE`, `EN_COURS`, `TERMINEE`, `ANNULEE` | SFD §7.5 |
-| `statut_inscription` | `INSCRIT`, `VALIDEE` (RG21, ou lancement en sous-effectif), `DESINSCRIT`, `ANNULEE`, `HONOREE` (mission terminée : le pompier n'est plus retenu, même avant la fin du créneau) | UC19, RG21, UC20 |
-| `type_compte` | `HUMAIN`, `OPERATEUR_SIMULE`, `POMPIER_SIMULE`. **Informatif seulement** (affichage, filtres de l'historique) : n'est jamais utilisé pour autoriser une action. Les comptes techniques (passerelle, simulation) n'ont pas de ligne `utilisateur` (P3). | UC13 2a, UC15, UC21 |
-| `statut_trame_emise` | `EN_ATTENTE`, `ENVOYEE`, `ACQUITTEE`, `ECHEC` | SFD §10.2 |
-| `plateforme_mobile` | `ANDROID`, `IOS` | C17 |
-| `type_evenement_incident` | `INCIDENT_DECLARE`, `GRAVITE_MODIFIEE`, `HORODATAGE_CORRIGE`, `PROPOSITION_CALCULEE`, `PROPOSITION_INCOMPLETE`, `PROPOSITION_ANNULEE`, `INTERVENTION_VALIDEE`, `INTERVENTION_REJETEE`, `VEHICULE_AJOUTE`, `VEHICULE_RETIRE`, `ORDRE_MISSION_ACQUITTE`, `ORDRE_MISSION_ECHEC`, `ALERTE_ENVOYEE`, `ALERTE_ACCEPTEE`, `ALERTE_REFUSEE`, `ALERTE_EXPIREE`, `PLUS_DE_POMPIER_DISPONIBLE`, `ALERTES_RELANCEES`, `EQUIPAGE_REDUIT_ACCEPTE`, `EQUIPAGE_CONSTITUE`, `EQUIPAGE_INCOMPLET_AU_DEPART`, `DEPART`, `ARRIVEE`, `FIN`, `RETOUR_CASERNE`, `VEHICULE_EN_PANNE`, `TRAME_INCOHERENTE`, `RENFORT_DEMANDE`, `RENFORT_ACCEPTE`, `RENFORT_REFUSE`, `COMPTE_RENDU`, `INTERVENTION_ANNULEE`, `INCIDENT_RESOLU`, `INCIDENT_CLOS`, `INCIDENT_ANNULE` | Journal (P2). **Pas de `CHECK` en base** : un journal en ajout seul ne doit jamais refuser une ligne ; la liste est tenue par l'énumération Java. |
-| `type_evenement_mission` | `MISSION_CREEE`, `MISSION_MODIFIEE`, `VEHICULE_RESERVE`, `VEHICULE_LIBERE`, `NOTIFICATION_ENVOYEE`, `INSCRIPTION`, `DESINSCRIPTION`, `MISSION_COMPLETE`, `LANCEMENT_PROPOSE`, `MISSION_LANCEE`, `MISSION_TERMINEE`, `MISSION_ANNULEE`, `MISSION_NON_LANCEE` | Journal des missions (revue §2.7), pas de `CHECK` |
-| `type_notification` | `ALERTE`, `MISSION_OUVERTE`, `MISSION_CONFIRMEE`, `MISSION_MODIFIEE`, `MISSION_ANNULEE`, `REPONSE_RENFORT` | H17 |
+| `incident_status` | `REPORTED`, `AWAITING_VALIDATION`, `IN_PROGRESS`, `RESOLVED`, `CLOSED`, `CANCELLED` | SFD §7.1 |
+| `intervention_status` | `PROPOSED`, `DISPATCHED`, `IN_PROGRESS`, `ON_SITE`, `COMPLETED`, `REJECTED`, `CANCELLED` | SFD §7.2 |
+| `intervention_mode` | `AUTO` (calculée par le service de décision), `MANUAL` (UC04, UC05 1a) | Revue §2.9 |
+| `intervention_reason` | `INITIAL`, `REINFORCEMENT` (UC05, avec une demande), `ESCALATION` (gravité relevée sur un incident en cours de traitement), `PLANNED_MISSION` (UC20) | Revue §2.9, v0.5 |
+| `vehicle_status` | `AVAILABLE`, `DISPATCHED`, `EN_ROUTE`, `ON_SITE`, `RETURNING`, `UNAVAILABLE` (code radio 5 seulement) | SFD §7.3 ; la panne décidée par l'administrateur est `in_service = false` (H13). « Réservé » est déduit (§12.13) |
+| `vehicle_assignment_status` | `PROPOSED`, `REMOVED` (retiré avant validation, UC03 2a), `DISPATCHED`, `EN_ROUTE`, `ON_SITE`, `RETURNING`, `COMPLETED`, `CANCELLED` (annulé avant le départ), `INTERRUPTED` (panne en intervention, code radio 5). Ordre de progression : `DISPATCHED < EN_ROUTE < ON_SITE < RETURNING < COMPLETED` (une trame ne fait jamais reculer) | Suit le véhicule *sur cette intervention* |
+| `firefighter_status` | `UNAVAILABLE`, `AVAILABLE`, `ALERTED`, `MOBILIZED` | SFD §7.4. « Réservé » est déduit (§12.13) |
+| `alert_status` | `SENT`, `ACCEPTED`, `DECLINED`, `EXPIRED` (RG08, 2 min), `CANCELLED` | UC07, RG08 |
+| `crew_member_origin` | `ALERT`, `PLANNED_MISSION`, `MANUAL` | |
+| `reinforcement_request_status` | `PENDING`, `ACCEPTED`, `DECLINED` | UC05 |
+| `planned_mission_status` | `DRAFT`, `OPEN`, `FULL`, `IN_PROGRESS`, `COMPLETED`, `CANCELLED` | SFD §7.5 |
+| `mission_registration_status` | `REGISTERED`, `CONFIRMED` (RG21, ou lancement en sous-effectif), `WITHDRAWN`, `CANCELLED`, `FULFILLED` (mission terminée : le pompier n'est plus retenu, même avant la fin du créneau) | UC19, RG21, UC20 |
+| `account_type` | `HUMAN`, `SIMULATED_OPERATOR`, `SIMULATED_FIREFIGHTER`. **Informatif seulement** (affichage, filtres de l'historique) : n'est jamais utilisé pour autoriser une action. Les comptes techniques (passerelle, simulation) n'ont pas de ligne `user_account` (P3). | UC13 2a, UC15, UC21 |
+| `sent_frame_status` | `PENDING`, `SENT`, `ACKNOWLEDGED`, `FAILED` | SFD §10.2 |
+| `mobile_platform` | `ANDROID`, `IOS` | C17 |
+| `incident_event_type` | `INCIDENT_REPORTED`, `SEVERITY_CHANGED`, `TIMESTAMP_CORRECTED`, `PROPOSAL_COMPUTED`, `PROPOSAL_INCOMPLETE`, `PROPOSAL_CANCELLED`, `INTERVENTION_VALIDATED`, `INTERVENTION_REJECTED`, `VEHICLE_ADDED`, `VEHICLE_REMOVED`, `MISSION_ORDER_ACKNOWLEDGED`, `MISSION_ORDER_FAILED`, `ALERT_SENT`, `ALERT_ACCEPTED`, `ALERT_DECLINED`, `ALERT_EXPIRED`, `NO_FIREFIGHTER_AVAILABLE`, `ALERTS_RESENT`, `REDUCED_CREW_ACCEPTED`, `CREW_COMPLETE`, `CREW_INCOMPLETE_AT_DEPARTURE`, `DEPARTED`, `ARRIVED`, `WORK_COMPLETED`, `RETURNED_TO_STATION`, `VEHICLE_BROKEN_DOWN`, `INCONSISTENT_FRAME`, `REINFORCEMENT_REQUESTED`, `REINFORCEMENT_ACCEPTED`, `REINFORCEMENT_DECLINED`, `FIELD_REPORT_ADDED`, `INTERVENTION_CANCELLED`, `INCIDENT_RESOLVED`, `INCIDENT_CLOSED`, `INCIDENT_CANCELLED` | Journal (P2). **Pas de `CHECK` en base** : un journal en ajout seul ne doit jamais refuser une ligne ; la liste est tenue par l'énumération Java. |
+| `mission_event_type` | `MISSION_CREATED`, `MISSION_UPDATED`, `VEHICLE_RESERVED`, `VEHICLE_RELEASED`, `NOTIFICATION_SENT`, `REGISTRATION_ADDED`, `REGISTRATION_WITHDRAWN`, `MISSION_FULL`, `LAUNCH_PROPOSED`, `MISSION_LAUNCHED`, `MISSION_COMPLETED`, `MISSION_CANCELLED`, `MISSION_NOT_LAUNCHED` | Journal des missions (revue §2.7), pas de `CHECK` |
+| `notification_type` | `ALERT`, `MISSION_OPENED`, `MISSION_CONFIRMED`, `MISSION_UPDATED`, `MISSION_CANCELLED`, `REINFORCEMENT_RESPONSE` | H17 |
 
-Les **rôles** restent dans Keycloak, seule source des droits : `operateur`, `operateur_simule` (nouveau : déclarer un incident et modifier la gravité des siens, H20), `administrateur`, `pompier` ; comptes techniques `passerelle`, `simulation` (C33, à mettre à jour). Ils ne sont pas copiés en base.
+Les **rôles** restent dans Keycloak, seule source des droits : `operator`, `simulated_operator` (nouveau : déclarer un incident et modifier la gravité des siens, H20), `administrator`, `firefighter` ; comptes techniques `gateway`, `simulation` (C33, à mettre à jour). Ils ne sont pas copiés en base.
 
-Codes numériques de la radio (SFD §10.2), gardés en `smallint` : type de trame (`0x01` à `0x7F`), code statut véhicule (1 = en route … 5 = indisponible), code capteur (table `code_capteur`), code type d'incident (`type_incident.code_radio`). **Valeurs d'ID radio non attribuables** 🤝 : `0` (serveur) et `65535` (canal de la simulation, revue §2.4).
+Codes numériques de la radio (SFD §10.2), gardés en `smallint` : type de trame (`0x01` à `0x7F`), code statut véhicule (1 = en route … 5 = indisponible), code capteur (table `sensor_code`), code type d'incident (`incident_type.radio_code`). **Valeurs d'ID radio non attribuables** 🤝 : `0` (serveur) et `65535` (canal de la simulation, revue §2.4).
 
 ---
 
 ## 4. Tables : référentiels (UC12, RG14)
 
-### `caserne`
+### `station`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `nom` | `varchar(100)` | NOT NULL, UNIQUE | |
-| `adresse` | `varchar(255)` | NOT NULL | Géocodée par l'API Adresse (W5) |
+| `name` | `varchar(100)` | NOT NULL, UNIQUE | |
+| `address` | `varchar(255)` | NOT NULL | Géocodée par l'API Adresse (W5) |
 | `position` | `geography(Point,4326)` | NOT NULL, index GiST | |
-| `actif` | `boolean` | NOT NULL DEFAULT true | |
+| `active` | `boolean` | NOT NULL DEFAULT true | |
 
-### `type_vehicule`
+### `vehicle_type`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `code` | `varchar(10)` | NOT NULL, UNIQUE | FPT, EPA, VSAV… (SFD §9.1) |
-| `libelle` | `varchar(100)` | NOT NULL | |
-| `equipage_min` | `smallint` | NOT NULL, CHECK `>= 1` | RG09 |
-| `actif` | `boolean` | NOT NULL DEFAULT true | |
+| `label` | `jsonb` | NOT NULL, CHECK `is_translated_label` | Français et anglais (§1) |
+| `min_crew` | `smallint` | NOT NULL, CHECK `>= 1` | RG09 |
+| `active` | `boolean` | NOT NULL DEFAULT true | |
 
-### `type_incident`
-
-| Colonne | Type | Contraintes | Remarque |
-|---|---|---|---|
-| `id` | `bigint` | PK, identity | |
-| `code` | `varchar(30)` | NOT NULL, UNIQUE | `INCENDIE_HABITATION`… |
-| `code_radio` | `smallint` | NOT NULL, UNIQUE, CHECK `0..255` | 1 octet dans ORDRE DE MISSION. **Attribué automatiquement** (plus petit code libre) à la création, non modifiable ensuite |
-| `libelle` | `varchar(100)` | NOT NULL | |
-| `pictogramme` | `varchar(50)` | NOT NULL | Nom d'icône côté Angular |
-| `duree_estimee_min` | `smallint` | NULL, CHECK `> 0` | Durée estimée d'une urgence de ce type (P4). Obligatoire pour tout type non système : `ck_type_incident_duree CHECK (systeme OR duree_estimee_min IS NOT NULL)` |
-| `systeme` | `boolean` | NOT NULL DEFAULT false | `true` pour « Événement planifié » (UC20) : non modifiable, non supprimable, non proposé dans UC01 (H8) |
-| `actif` | `boolean` | NOT NULL DEFAULT true | |
-
-### `moyen_requis` (matrice du SFD §9.2)
-
-| Colonne | Type | Contraintes | Remarque |
-|---|---|---|---|
-| `type_incident_id` | `bigint` | PK, FK → `type_incident` | |
-| `gravite` | `smallint` | PK, CHECK `1..3` | RG07 |
-| `type_vehicule_id` | `bigint` | PK, FK → `type_vehicule` | |
-| `quantite` | `smallint` | NOT NULL, CHECK `>= 1` | Ex. « 2 FPT » |
-
-### `vehicule`
-
-Seules les données gérées par des personnes (administrateur, opérateurs) sont ici. L'état mis à jour par la radio est dans `vehicule_etat_radio` (§8.1), pour que les positions reçues toutes les 10 s n'entrent pas en conflit avec le verrou optimiste (revue §1.1).
+### `incident_type`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `id_radio` | `integer` | NOT NULL, UNIQUE, CHECK `1..65534` | Octets 1–2 de la trame ; UC12 3a. `0` et `65535` non attribuables 🤝 |
-| `immatriculation` | `varchar(20)` | NOT NULL, UNIQUE | |
-| `type_vehicule_id` | `bigint` | NOT NULL, FK | |
-| `caserne_id` | `bigint` | NOT NULL, FK | |
-| `statut` | `varchar(30)` | NOT NULL DEFAULT `'DISPONIBLE'`, CHECK `statut_vehicule` | État opérationnel. **Recopie** de l'affectation active, mise à jour dans la même transaction ; la garantie contre la double affectation est l'index `ux_affectation_vehicule_active` (§12.4) |
-| `en_service` | `boolean` | NOT NULL DEFAULT true | Panne / maintenance décidée par l'administrateur (UC12). Une trame radio ne la change jamais (H13) |
-| `simule` | `boolean` | NOT NULL DEFAULT false | Affichage QG seulement (UC12, UC16) |
-| `actif` | `boolean` | NOT NULL DEFAULT true | Désactivé = retiré du parc |
+| `code` | `varchar(30)` | NOT NULL, UNIQUE | `HOUSE_FIRE`… |
+| `radio_code` | `smallint` | NOT NULL, UNIQUE, CHECK `0..255` | 1 octet dans ORDRE DE MISSION. **Attribué automatiquement** (plus petit code libre) à la création, non modifiable ensuite |
+| `label` | `jsonb` | NOT NULL, CHECK `is_translated_label` | Français et anglais (§1) |
+| `icon` | `varchar(50)` | NOT NULL | Nom d'icône côté Angular |
+| `estimated_duration_min` | `smallint` | NULL, CHECK `> 0` | Durée estimée d'une urgence de ce type (P4). Obligatoire pour tout type non système : `ck_incident_type_duration CHECK (system_managed OR estimated_duration_min IS NOT NULL)` |
+| `system_managed` | `boolean` | NOT NULL DEFAULT false | `true` pour « Événement planifié » (UC20) : non modifiable, non supprimable, non proposé dans UC01 (H8) |
+| `active` | `boolean` | NOT NULL DEFAULT true | |
+
+### `required_resource` (matrice du SFD §9.2)
+
+| Colonne | Type | Contraintes | Remarque |
+|---|---|---|---|
+| `incident_type_id` | `bigint` | PK, FK → `incident_type` | |
+| `severity` | `smallint` | PK, CHECK `1..3` | RG07 |
+| `vehicle_type_id` | `bigint` | PK, FK → `vehicle_type` | |
+| `quantity` | `smallint` | NOT NULL, CHECK `>= 1` | Ex. « 2 FPT » |
+
+### `vehicle`
+
+Seules les données gérées par des personnes (administrateur, opérateurs) sont ici. L'état mis à jour par la radio est dans `vehicle_radio_state` (§8.1), pour que les positions reçues toutes les 10 s n'entrent pas en conflit avec le verrou optimiste (revue §1.1).
+
+| Colonne | Type | Contraintes | Remarque |
+|---|---|---|---|
+| `id` | `bigint` | PK, identity | |
+| `radio_id` | `integer` | NOT NULL, UNIQUE, CHECK `1..65534` | Octets 1–2 de la trame ; UC12 3a. `0` et `65535` non attribuables 🤝 |
+| `license_plate` | `varchar(20)` | NOT NULL, UNIQUE | |
+| `vehicle_type_id` | `bigint` | NOT NULL, FK | |
+| `station_id` | `bigint` | NOT NULL, FK | |
+| `status` | `varchar(30)` | NOT NULL DEFAULT `'AVAILABLE'`, CHECK `vehicle_status` | État opérationnel. **Recopie** de l'affectation active, mise à jour dans la même transaction ; la garantie contre la double affectation est l'index `ux_vehicle_assignment_active` (§12.4) |
+| `in_service` | `boolean` | NOT NULL DEFAULT true | Panne / maintenance décidée par l'administrateur (UC12). Une trame radio ne la change jamais (H13) |
+| `simulated` | `boolean` | NOT NULL DEFAULT false | Affichage QG seulement (UC12, UC16) |
+| `active` | `boolean` | NOT NULL DEFAULT true | Désactivé = retiré du parc |
 | `version` | `integer` | NOT NULL DEFAULT 0 | `@Version` |
 
-Un véhicule est **proposable** si `actif AND en_service AND statut = 'DISPONIBLE'` et s'il n'a pas de réservation qui empiète (P4). C'est cette requête, et non un statut, qui retire un véhicule réservé du pool d'urgence (RG18).
+Un véhicule est **proposable** si `active AND in_service AND status = 'AVAILABLE'` et s'il n'a pas de réservation qui empiète (P4). C'est cette requête, et non un statut, qui retire un véhicule réservé du pool d'urgence (RG18).
 
-### `code_capteur` (P6)
+### `sensor_code` (P6)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `code` | `smallint` | PK, CHECK `0..255` | Octet « code capteur » de la trame TÉLÉMÉTRIE |
-| `libelle` | `varchar(100)` | NOT NULL | « Niveau d'eau »… ; `'Inconnu'` pour un code créé automatiquement |
-| `unite` | `varchar(20)` | NOT NULL DEFAULT `''` | `%`, `°C`, `V` |
-| `facteur` | `numeric(10,4)` | NOT NULL DEFAULT 1 | Valeur affichée = valeur brute × facteur (batterie : 0,01) |
-| `declare` | `boolean` | NOT NULL DEFAULT true | `false` pour un code reçu mais pas encore déclaré par l'administrateur (H12) |
+| `label` | `jsonb` | NOT NULL, CHECK `is_translated_label` | « Niveau d'eau »… ; « Inconnu » / « Unknown » pour un code créé automatiquement |
+| `unit` | `varchar(20)` | NOT NULL DEFAULT `''` | `%`, `°C`, `V` |
+| `factor` | `numeric(10,4)` | NOT NULL DEFAULT 1 | Valeur affichée = valeur brute × facteur (batterie : 0,01) |
+| `declared` | `boolean` | NOT NULL DEFAULT true | `false` pour un code reçu mais pas encore déclaré par l'administrateur (H12) |
 
 ---
 
 ## 5. Tables : personnes et comptes (UC08, UC13, C17)
 
-### `utilisateur`
+### `user_account`
 
-Copie locale des comptes Keycloak **de personnes** (humaines ou simulées), pour les clés étrangères et l'historique. Keycloak est la source de l'identité : `identifiant`, `nom`, `prenom` sont rafraîchis depuis le jeton à chaque connexion (`preferred_username`, `family_name`, `given_name`).
+Copie locale des comptes Keycloak **de personnes** (humaines ou simulées), pour les clés étrangères et l'historique. Keycloak est la source de l'identité : `username`, `last_name`, `first_name` sont rafraîchis depuis le jeton à chaque connexion (`preferred_username`, `family_name`, `given_name`).
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `keycloak_sub` | `varchar(255)` | NOT NULL, UNIQUE | Claim `sub` du jeton (P3). Pas `uuid` : un realm importé accepte n'importe quelle chaîne |
-| `identifiant` | `varchar(100)` | NOT NULL, UNIQUE | |
-| `nom` | `varchar(100)` | NOT NULL | |
-| `prenom` | `varchar(100)` | NOT NULL | |
-| `type_compte` | `varchar(30)` | NOT NULL DEFAULT `'HUMAIN'`, CHECK `type_compte` | Informatif seulement |
-| `actif` | `boolean` | NOT NULL DEFAULT true | Vérifié à chaque requête (un jeton reste valable jusqu'à son expiration). Désactivation faite aussi dans Keycloak (`enabled = false`) |
+| `username` | `varchar(100)` | NOT NULL, UNIQUE | |
+| `last_name` | `varchar(100)` | NOT NULL | |
+| `first_name` | `varchar(100)` | NOT NULL | |
+| `account_type` | `varchar(30)` | NOT NULL DEFAULT `'HUMAN'`, CHECK `account_type` | Informatif seulement |
+| `active` | `boolean` | NOT NULL DEFAULT true | Vérifié à chaque requête (un jeton reste valable jusqu'à son expiration). Désactivation faite aussi dans Keycloak (`enabled = false`) |
 
-### `pompier`
+### `firefighter`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
-| `utilisateur_id` | `bigint` | PK, FK → `utilisateur` | |
-| `caserne_id` | `bigint` | NOT NULL, FK | UC13 étape 2 |
-| `statut` | `varchar(30)` | NOT NULL DEFAULT `'INDISPONIBLE'`, CHECK `statut_pompier` | SFD §7.4 |
-| `statut_modifie_le` | `timestamptz` | NOT NULL DEFAULT now() | Ordre des alertes (P5) |
-| `actif` | `boolean` | NOT NULL DEFAULT true | `false` si le rôle `pompier` est retiré (UC13 étape 4) : plus alertable |
+| `user_account_id` | `bigint` | PK, FK → `user_account` | |
+| `station_id` | `bigint` | NOT NULL, FK | UC13 étape 2 |
+| `status` | `varchar(30)` | NOT NULL DEFAULT `'UNAVAILABLE'`, CHECK `firefighter_status` | SFD §7.4 |
+| `status_changed_at` | `timestamptz` | NOT NULL DEFAULT now() | Ordre des alertes (P5) |
+| `active` | `boolean` | NOT NULL DEFAULT true | `false` si le rôle `firefighter` est retiré (UC13 étape 4) : plus alertable |
 | `version` | `integer` | NOT NULL DEFAULT 0 | |
 
-Index `(caserne_id, statut) WHERE actif` : effectifs par caserne (UC02) et choix des pompiers à alerter (P5).
+Index `(station_id, status) WHERE active` : effectifs par caserne (UC02) et choix des pompiers à alerter (P5).
 
-### `jeton_fcm` (C17)
+### `fcm_token` (C17)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `utilisateur_id` | `bigint` | NOT NULL, FK | |
-| `jeton` | `varchar(512)` | NOT NULL, UNIQUE | Un jeton FCM fait ~160 à 200 caractères ; un téléphone qui change de compte → la ligne est réattribuée |
-| `plateforme` | `varchar(10)` | NOT NULL, CHECK `plateforme_mobile` | |
-| `modifie_le` | `timestamptz` | NOT NULL | |
+| `user_account_id` | `bigint` | NOT NULL, FK | |
+| `token` | `varchar(512)` | NOT NULL, UNIQUE | Un jeton FCM fait ~160 à 200 caractères ; un téléphone qui change de compte → la ligne est réattribuée |
+| `platform` | `varchar(10)` | NOT NULL, CHECK `mobile_platform` | |
+| `updated_at` | `timestamptz` | NOT NULL | |
 
 Un jeton refusé par FCM (`UNREGISTERED`) est supprimé. Les pompiers simulés n'ont pas de jeton (H21) : l'absence de jeton n'est pas une erreur.
 
@@ -434,179 +440,179 @@ Un jeton refusé par FCM (`UNREGISTERED`) est supprimé. Les pompiers simulés n
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `type_incident_id` | `bigint` | NOT NULL, FK | |
-| `gravite` | `smallint` | NOT NULL, CHECK `1..3` | Modifiable (opérateur ; opérateur simulé sur ses incidents, H20) |
-| `gravite_traitee` | `smallint` | NOT NULL, CHECK `1..3` | Gravité prise en compte par le dernier calcul de moyens. Égale à `gravite` tant que l'incident n'est pas en cours de traitement ; ensuite, `gravite > gravite_traitee` signale une aggravation à traiter (§8.9) |
-| `statut` | `varchar(30)` | NOT NULL DEFAULT `'SIGNALE'`, CHECK `statut_incident` | |
+| `incident_type_id` | `bigint` | NOT NULL, FK | |
+| `severity` | `smallint` | NOT NULL, CHECK `1..3` | Modifiable (opérateur ; opérateur simulé sur ses incidents, H20) |
+| `processed_severity` | `smallint` | NOT NULL, CHECK `1..3` | Gravité prise en compte par le dernier calcul de moyens. Égale à `severity` tant que l'incident n'est pas en cours de traitement ; ensuite, `severity > processed_severity` signale une aggravation à traiter (§8.9) |
+| `status` | `varchar(30)` | NOT NULL DEFAULT `'REPORTED'`, CHECK `incident_status` | |
 | `position` | `geography(Point,4326)` | NOT NULL, index GiST | |
-| `adresse` | `varchar(255)` | NULL | Vide si placé à la main (UC01 2a) |
+| `address` | `varchar(255)` | NULL | Vide si placé à la main (UC01 2a) |
 | `description` | `text` | NULL | |
-| `date_survenance` | `timestamptz` | NOT NULL | |
-| `declare_par` | `bigint` | NOT NULL, FK → `utilisateur` | |
-| `declare_le` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `note_cloture` | `text` | NULL | UC06 étape 3 |
-| `clos_par` / `clos_le` | `bigint` FK / `timestamptz` | NULL | |
-| `motif_annulation` | `text` | NULL | UC06 1a |
+| `occurred_at` | `timestamptz` | NOT NULL | |
+| `reported_by` | `bigint` | NOT NULL, FK → `user_account` | |
+| `reported_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `closing_note` | `text` | NULL | UC06 étape 3 |
+| `closed_by` / `closed_at` | `bigint` FK / `timestamptz` | NULL | |
+| `cancellation_reason` | `text` | NULL | UC06 1a |
 | `version` | `integer` | NOT NULL DEFAULT 0 | |
 
 Contraintes :
-- `ck_incident_annule CHECK (statut <> 'ANNULE' OR motif_annulation IS NOT NULL)`
-- `ck_incident_clos CHECK (statut <> 'CLOS' OR (clos_par IS NOT NULL AND clos_le IS NOT NULL))`
+- `ck_incident_cancelled CHECK (status <> 'CANCELLED' OR cancellation_reason IS NOT NULL)`
+- `ck_incident_closed CHECK (status <> 'CLOSED' OR (closed_by IS NOT NULL AND closed_at IS NOT NULL))`
 
-Index : `(statut)` partiel sur les statuts non terminaux (carte, relecture du service de décision) ; `(date_survenance)` et `(type_incident_id, date_survenance)` pour l'historique (UC14).
+Index : `(status)` partiel sur les statuts non terminaux (carte, relecture du service de décision) ; `(occurred_at)` et `(incident_type_id, occurred_at)` pour l'historique (UC14).
 
-Le service de décision réserve l'incident **avant** d'écrire sa proposition, dans la même transaction : `UPDATE incident SET statut = 'EN_ATTENTE_VALIDATION', version = version + 1 WHERE id = :id AND statut = 'SIGNALE' AND gravite = :graviteLue` ; 0 ligne (incident annulé ou gravité modifiée pendant le calcul) → il abandonne.
+Le service de décision réserve l'incident **avant** d'écrire sa proposition, dans la même transaction : `UPDATE incident SET status = 'AWAITING_VALIDATION', version = version + 1 WHERE id = :id AND status = 'REPORTED' AND severity = :readSeverity` ; 0 ligne (incident annulé ou gravité modifiée pendant le calcul) → il abandonne.
 
 **Changement de gravité (H27) :**
-- **avant l'engagement** (`SIGNALE`, `EN_ATTENTE_VALIDATION`) : le backend recopie `gravite` dans `gravite_traitee`, passe la proposition ouverte à `ANNULEE` (`PROPOSITION_ANNULEE`), remet l'incident à `SIGNALE` et notifie `incident_a_traiter` ;
-- **après l'engagement** (`EN_COURS_TRAITEMENT`) : une hausse laisse `gravite_traitee` inchangée, annule une éventuelle proposition `AGGRAVATION` ouverte et notifie `incident_a_traiter`. Le service propose les moyens de la matrice qui ne sont pas déjà engagés (`motif = 'AGGRAVATION'`), ou rien s'ils suffisent, et met `gravite_traitee` à jour dans tous les cas. Une baisse ne déclenche rien.
+- **avant l'engagement** (`REPORTED`, `AWAITING_VALIDATION`) : le backend recopie `severity` dans `processed_severity`, passe la proposition ouverte à `CANCELLED` (`PROPOSAL_CANCELLED`), remet l'incident à `REPORTED` et notifie `incident_to_process` ;
+- **après l'engagement** (`IN_PROGRESS`) : une hausse laisse `processed_severity` inchangée, annule une éventuelle proposition `ESCALATION` ouverte et notifie `incident_to_process`. Le service propose les moyens de la matrice qui ne sont pas déjà engagés (`reason = 'ESCALATION'`), ou rien s'ils suffisent, et met `processed_severity` à jour dans tous les cas. Une baisse ne déclenche rien.
 
-**Annulation (UC06 1a) :** dans la même transaction, la proposition ouverte passe à `ANNULEE` et ses affectations à `RETIRE`.
+**Annulation (UC06 1a) :** dans la même transaction, la proposition ouverte passe à `CANCELLED` et ses affectations à `REMOVED`.
 
-### `evenement_incident` (P2)
+### `incident_event` (P2)
 
-Journal des faits marquants d'un incident (UC06, UC14). Une ligne est ajoutée **par le backend seul**, dans la même transaction que le changement qu'elle décrit, par une méthode unique (`JournalIncident.ajouter(...)`). Le service de décision n'y écrit pas : le backend ajoute `PROPOSITION_CALCULEE` quand il reçoit `NOTIFY proposition_prete`.
+Journal des faits marquants d'un incident (UC06, UC14). Une ligne est ajoutée **par le backend seul**, dans la même transaction que le changement qu'elle décrit, par une méthode unique (`IncidentJournal.record(...)`). Le service de décision n'y écrit pas : le backend ajoute `PROPOSAL_COMPUTED` quand il reçoit `NOTIFY proposal_ready`.
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `incident_id` | `bigint` | NOT NULL, FK | |
 | `intervention_id` | `bigint` | NULL | FK composée `(intervention_id, incident_id)` → `intervention (id, incident_id)` |
-| `vehicule_id` | `bigint` | NULL, FK | |
-| `pompier_id` | `bigint` | NULL, FK → `pompier` | |
-| `type` | `varchar(40)` | NOT NULL | Valeurs : `type_evenement_incident` (§3), sans `CHECK` |
-| `auteur_id` | `bigint` | NULL, FK → `utilisateur` | NULL = le système |
-| `horodatage` | `timestamptz` | NOT NULL DEFAULT now() | Pour une trame radio : l'horodatage de la trame |
-| `detail` | `jsonb` | NOT NULL DEFAULT `'{}'` | Toujours une clé `"v"` (version du format) et les **libellés au moment de l'événement** (type d'incident, immatriculation, nom du pompier, caserne), pour que l'historique ne change pas si un référentiel est renommé. Ex. `{"v":1,"ancienne":1,"nouvelle":3}` |
+| `vehicle_id` | `bigint` | NULL, FK | |
+| `firefighter_id` | `bigint` | NULL, FK → `firefighter` | |
+| `type` | `varchar(40)` | NOT NULL | Valeurs : `incident_event_type` (§3), sans `CHECK` |
+| `author_id` | `bigint` | NULL, FK → `user_account` | NULL = le système |
+| `recorded_at` | `timestamptz` | NOT NULL DEFAULT now() | Pour une trame radio : l'horodatage de la trame |
+| `details` | `jsonb` | NOT NULL DEFAULT `'{}'` | Toujours une clé `"v"` (version du format) et les **libellés au moment de l'événement** (type d'incident, immatriculation, nom du pompier, caserne), pour que l'historique ne change pas si un référentiel est renommé. Ex. `{"v":1,"previous":1,"next":3}` |
 
-Index `(incident_id, horodatage)`. Les lignes ne sont jamais modifiées ni supprimées.
+Index `(incident_id, recorded_at)`. Les lignes ne sont jamais modifiées ni supprimées.
 
-### `demande_renfort` (UC05, RG15)
+### `reinforcement_request` (UC05, RG15)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `incident_id` | `bigint` | NOT NULL, FK | |
 | `intervention_id` | `bigint` | NOT NULL | Intervention d'où vient la demande ; FK composée `(intervention_id, incident_id)` |
-| `demandee_par` | `bigint` | NOT NULL, FK → `utilisateur` | Pompier, ou opérateur (UC05 1a) |
+| `requested_by` | `bigint` | NOT NULL, FK → `user_account` | Pompier, ou opérateur (UC05 1a) |
 | `message` | `varchar(500)` | NULL | |
-| `statut` | `varchar(20)` | NOT NULL DEFAULT `'EN_ATTENTE'`, CHECK | |
-| `traitee_par` / `traitee_le` | `bigint` FK / `timestamptz` | NULL | |
-| `message_reponse` | `varchar(500)` | NULL | UC05 4a |
+| `status` | `varchar(20)` | NOT NULL DEFAULT `'PENDING'`, CHECK | |
+| `handled_by` / `handled_at` | `bigint` FK / `timestamptz` | NULL | |
+| `response_message` | `varchar(500)` | NULL | UC05 4a |
 
-L'intervention qui répond à la demande porte `intervention.demande_renfort_id` (dès la proposition).
+L'intervention qui répond à la demande porte `intervention.reinforcement_request_id` (dès la proposition).
 
-Rejeter la **proposition** ne refuse pas la **demande** : elle reste `EN_ATTENTE`, sans nouveau calcul automatique, jusqu'à ce que l'opérateur choisisse lui-même les moyens (intervention `MANUELLE` avec `demande_renfort_id`, la demande passe `ACCEPTEE`) ou refuse la demande (`REFUSEE`). Tant qu'elle attend, l'incident ne peut pas passer `RESOLU` (§12.6).
+Rejeter la **proposition** ne refuse pas la **demande** : elle reste `PENDING`, sans nouveau calcul automatique, jusqu'à ce que l'opérateur choisisse lui-même les moyens (intervention `MANUAL` avec `reinforcement_request_id`, la demande passe `ACCEPTED`) ou refuse la demande (`DECLINED`). Tant qu'elle attend, l'incident ne peut pas passer `RESOLVED` (§12.6).
 
-### `demande_renfort_moyen`
+### `reinforcement_request_item`
 
 | Colonne | Type | Contraintes |
 |---|---|---|
-| `demande_renfort_id` | `bigint` | PK, FK |
-| `type_vehicule_id` | `bigint` | PK, FK |
-| `quantite` | `smallint` | NOT NULL, CHECK `>= 1` |
+| `reinforcement_request_id` | `bigint` | PK, FK |
+| `vehicle_type_id` | `bigint` | PK, FK |
+| `quantity` | `smallint` | NOT NULL, CHECK `>= 1` |
 
 ### `intervention`
 
-La **proposition** du service de décision est une intervention `PROPOSEE` avec ses `affectation_vehicule` `PROPOSE`. Le service l'écrit puis envoie `NOTIFY proposition_prete` (W17).
+La **proposition** du service de décision est une intervention `PROPOSED` avec ses `vehicle_assignment` `PROPOSED`. Le service l'écrit puis envoie `NOTIFY proposal_ready` (W17).
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | `UNIQUE (id, incident_id)` pour les FK composées |
 | `incident_id` | `bigint` | NOT NULL, FK | |
-| `demande_renfort_id` | `bigint` | NULL, FK | Renseigné dès la proposition complémentaire (UC05) |
-| `numero_radio` | `integer` | NULL, CHECK `1..65535` | Numéro radio d'intervention dans les trames (H10). **NULL tant que `PROPOSEE`**, attribué à la validation par `nextval('seq_numero_radio')` (séquence qui reboucle, §12.7) |
-| `statut` | `varchar(30)` | NOT NULL, CHECK `statut_intervention` | |
-| `mode` | `varchar(20)` | NOT NULL, CHECK `mode_intervention` | |
-| `motif` | `varchar(20)` | NOT NULL, CHECK `motif_intervention` | |
-| `nb_pompiers_proposes` | `smallint` | NULL | UC03 étape 1 |
-| `moyens_manquants` | `jsonb` | NULL | UC03 3a : moyens de la matrice qui n'ont pas pu être proposés, ex. `{"v":1,"FPT":1}` |
-| `valide_par` / `valide_le` | `bigint` FK / `timestamptz` | NULL | RG06 |
-| `termine_le` | `timestamptz` | NULL | |
-| `annule_le` | `timestamptz` | NULL | |
+| `reinforcement_request_id` | `bigint` | NULL, FK | Renseigné dès la proposition complémentaire (UC05) |
+| `radio_number` | `integer` | NULL, CHECK `1..65535` | Numéro radio d'intervention dans les trames (H10). **NULL tant que `PROPOSED`**, attribué à la validation par `nextval('intervention_radio_number_seq')` (séquence qui reboucle, §12.7) |
+| `status` | `varchar(30)` | NOT NULL, CHECK `intervention_status` | |
+| `mode` | `varchar(20)` | NOT NULL, CHECK `intervention_mode` | |
+| `reason` | `varchar(20)` | NOT NULL, CHECK `intervention_reason` | |
+| `proposed_firefighter_count` | `smallint` | NULL | UC03 étape 1 |
+| `missing_resources` | `jsonb` | NULL | UC03 3a : moyens de la matrice qui n'ont pas pu être proposés, ex. `{"v":1,"FPT":1}` |
+| `validated_by` / `validated_at` | `bigint` FK / `timestamptz` | NULL | RG06 |
+| `completed_at` | `timestamptz` | NULL | |
+| `cancelled_at` | `timestamptz` | NULL | |
 | `version` | `integer` | NOT NULL DEFAULT 0 | Deux opérateurs sur la même proposition (W13) |
 
 Contraintes :
-- `ck_intervention_validee CHECK (statut IN ('PROPOSEE','REJETEE','ANNULEE') OR (valide_par IS NOT NULL AND valide_le IS NOT NULL))` (RG06). `ANNULEE` est admise sans validation : une proposition ouverte est annulée avec son incident.
-- `ck_intervention_numero CHECK (statut IN ('PROPOSEE','REJETEE','ANNULEE') OR numero_radio IS NOT NULL)`.
-- `ck_intervention_renfort CHECK ((motif = 'RENFORT') = (demande_renfort_id IS NOT NULL))`.
+- `ck_intervention_validated CHECK (status IN ('PROPOSED','REJECTED','CANCELLED') OR (validated_by IS NOT NULL AND validated_at IS NOT NULL))` (RG06). `CANCELLED` est admise sans validation : une proposition ouverte est annulée avec son incident.
+- `ck_intervention_radio_number CHECK (status IN ('PROPOSED','REJECTED','CANCELLED') OR radio_number IS NOT NULL)`.
+- `ck_intervention_reinforcement CHECK ((reason = 'REINFORCEMENT') = (reinforcement_request_id IS NOT NULL))`.
 - **Une seule proposition ouverte** par incident et par demande de renfort (idempotence du service de décision, §12.5).
-- `numero_radio` unique parmi les interventions actives (`ENGAGEE`, `EN_COURS`, `SUR_PLACE`). Le backend **ne retrouve pas** l'intervention d'une trame par ce numéro : il la retrouve par le véhicule (son affectation active) et compare le numéro de la trame à `affectation_vehicule.numero_radio` ; s'ils diffèrent, la trame est acquittée, ignorée et journalisée (`TRAME_INCOHERENTE`). Un véhicule **sans affectation active** reste piloté par sa radio : code 4 → `DISPONIBLE`, code 5 → `INDISPONIBLE` ; les autres codes sont acquittés et journalisés.
+- `radio_number` unique parmi les interventions actives (`DISPATCHED`, `IN_PROGRESS`, `ON_SITE`). Le backend **ne retrouve pas** l'intervention d'une trame par ce numéro : il la retrouve par le véhicule (son affectation active) et compare le numéro de la trame à `vehicle_assignment.radio_number` ; s'ils diffèrent, la trame est acquittée, ignorée et journalisée (`INCONSISTENT_FRAME`). Un véhicule **sans affectation active** reste piloté par sa radio : code 4 → `AVAILABLE`, code 5 → `UNAVAILABLE` ; les autres codes sont acquittés et journalisés.
 
-### `affectation_vehicule`
+### `vehicle_assignment`
 
-Un véhicule sur une intervention (§0 : *affectation*), avec les horaires de son parcours. `statut` ne décrit **que le véhicule** ; l'équipage est suivi par `equipage_constitue_le`, `alerte` et `equipier`.
+Un véhicule sur une intervention (§0 : *affectation*), avec les horaires de son parcours. `status` ne décrit **que le véhicule** ; l'équipage est suivi par `crew_complete_at`, `alert` et `crew_member`.
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | `UNIQUE (id, intervention_id)` pour les FK composées |
 | `intervention_id` | `bigint` | NOT NULL, FK | |
-| `vehicule_id` | `bigint` | NOT NULL, FK | |
-| `caserne_id` | `bigint` | NOT NULL, FK | Caserne du véhicule **au moment de l'engagement** (historique, UC14) |
-| `statut` | `varchar(30)` | NOT NULL, CHECK `statut_affectation_vehicule` | |
-| `numero_radio` | `integer` | NULL | Numéro envoyé dans l'ORDRE DE MISSION ; sert à contrôler les trames du retour, même après `TERMINEE` |
+| `vehicle_id` | `bigint` | NOT NULL, FK | |
+| `station_id` | `bigint` | NOT NULL, FK | Caserne du véhicule **au moment de l'engagement** (historique, UC14) |
+| `status` | `varchar(30)` | NOT NULL, CHECK `vehicle_assignment_status` | |
+| `radio_number` | `integer` | NULL | Numéro envoyé dans l'ORDRE DE MISSION ; sert à contrôler les trames du retour, même après `COMPLETED` |
 | `distance_m` | `integer` | NULL | |
-| `duree_trajet_s` | `integer` | NULL | OSRM (W27) ; NULL si repli à vol d'oiseau |
-| `rang_proposition` | `smallint` | NULL | NULL si ajouté par l'opérateur (UC03 2a) |
-| `hors_compatibilite` | `boolean` | NOT NULL DEFAULT false | UC04 3a |
-| `ordre_mission_le` | `timestamptz` | NULL | **Véhicule** : ordre de mission (trame 0x10) acquitté |
-| `relance_alertes` | `smallint` | NOT NULL DEFAULT 0 | **Pompiers** : nombre de fois où l'opérateur a relancé les alertes de ce véhicule (UC07 2c) |
-| `equipage_constitue_le` | `timestamptz` | NULL | **Pompiers** : équipage minimum atteint (RG09). Reste NULL si la mobilisation est désactivée (P8). Indépendant de `statut`, qui ne décrit que le véhicule (§0, P7) |
-| `depart_le` / `arrivee_le` / `fin_le` / `retour_caserne_le` | `timestamptz` | NULL | Horodatages des trames STATUT |
-| `derniere_trame_le` | `timestamptz` | NULL | Heure retenue (§8.5) de la dernière trame STATUT appliquée : une trame plus ancienne est ignorée |
+| `travel_time_s` | `integer` | NULL | OSRM (W27) ; NULL si repli à vol d'oiseau |
+| `proposal_rank` | `smallint` | NULL | NULL si ajouté par l'opérateur (UC03 2a) |
+| `compatibility_override` | `boolean` | NOT NULL DEFAULT false | UC04 3a |
+| `mission_order_acknowledged_at` | `timestamptz` | NULL | **Véhicule** : ordre de mission (trame 0x10) acquitté |
+| `alert_round` | `smallint` | NOT NULL DEFAULT 0 | **Pompiers** : nombre de fois où l'opérateur a relancé les alertes de ce véhicule (UC07 2c) |
+| `crew_complete_at` | `timestamptz` | NULL | **Pompiers** : équipage minimum atteint (RG09). Reste NULL si la mobilisation est désactivée (P8). Indépendant de `status`, qui ne décrit que le véhicule (§0, P7) |
+| `departed_at` / `arrived_at` / `work_completed_at` / `returned_at` | `timestamptz` | NULL | Horodatages des trames STATUT |
+| `last_status_frame_at` | `timestamptz` | NULL | Heure retenue (§8.5) de la dernière trame STATUT appliquée : une trame plus ancienne est ignorée |
 
 Contraintes :
-- `UNIQUE (intervention_id, vehicule_id)`.
-- `ck_affectation_numero CHECK (statut IN ('PROPOSE','RETIRE') OR numero_radio IS NOT NULL)` : seule la validation par le backend engage un véhicule. Le service de décision n'a pas le droit d'écrire `numero_radio` (§8.9).
-- **Index unique partiel** `ux_affectation_vehicule_active (vehicule_id) WHERE statut IN ('ENGAGE','EN_ROUTE','SUR_PLACE','RETOUR')` : un véhicule n'est engagé qu'une fois (UC04 5a, 409 RFC 9457).
+- `UNIQUE (intervention_id, vehicle_id)`.
+- `ck_vehicle_assignment_radio_number CHECK (status IN ('PROPOSED','REMOVED') OR radio_number IS NOT NULL)` : seule la validation par le backend engage un véhicule. Le service de décision n'a pas le droit d'écrire `radio_number` (§8.9).
+- **Index unique partiel** `ux_vehicle_assignment_active (vehicle_id) WHERE status IN ('DISPATCHED','EN_ROUTE','ON_SITE','RETURNING')` : un véhicule n'est engagé qu'une fois (UC04 5a, 409 RFC 9457).
 
-### `alerte` (UC07, RG08, P5)
+### `alert` (UC07, RG08, P5)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `intervention_id` | `bigint` | NOT NULL | |
-| `affectation_vehicule_id` | `bigint` | NOT NULL | FK composée `(affectation_vehicule_id, intervention_id)` → `affectation_vehicule (id, intervention_id)` |
-| `pompier_id` | `bigint` | NOT NULL, FK | |
-| `statut` | `varchar(20)` | NOT NULL DEFAULT `'ENVOYEE'`, CHECK `statut_alerte` | |
-| `rang` | `smallint` | NOT NULL | Ordre d'appel dans la liste du véhicule (P5) |
-| `relance` | `smallint` | NOT NULL DEFAULT 0 | Copie de `affectation_vehicule.relance_alertes` à l'envoi |
-| `envoyee_le` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `expire_le` | `timestamptz` | NOT NULL | `envoyee_le + 2 min` (RG08) |
-| `repondue_le` | `timestamptz` | NULL | |
+| `vehicle_assignment_id` | `bigint` | NOT NULL | FK composée `(vehicle_assignment_id, intervention_id)` → `vehicle_assignment (id, intervention_id)` |
+| `firefighter_id` | `bigint` | NOT NULL, FK | |
+| `status` | `varchar(20)` | NOT NULL DEFAULT `'SENT'`, CHECK `alert_status` | |
+| `rank` | `smallint` | NOT NULL | Ordre d'appel dans la liste du véhicule (P5) |
+| `alert_round` | `smallint` | NOT NULL DEFAULT 0 | Copie de `vehicle_assignment.alert_round` à l'envoi |
+| `sent_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `expires_at` | `timestamptz` | NOT NULL | `sent_at + 2 min` (RG08) |
+| `responded_at` | `timestamptz` | NULL | |
 
 Contraintes et index :
-- `ux_alerte_en_attente (pompier_id) WHERE statut = 'ENVOYEE'` : une alerte en attente par pompier.
-- `uq_alerte_affectation_pompier UNIQUE (affectation_vehicule_id, pompier_id, relance)` : un pompier n'est alerté qu'une fois par véhicule et par relance. Il peut l'être de nouveau pour un véhicule de remplacement, ou si l'opérateur relance. Sans relance, un refus vaut pour toute l'intervention : c'est la requête de §12.8 qui l'applique.
-- `ix_alerte_expiration (expire_le) WHERE statut = 'ENVOYEE'` pour la tâche d'expiration.
+- `ux_alert_pending (firefighter_id) WHERE status = 'SENT'` : une alerte en attente par pompier.
+- `uq_alert_assignment_firefighter UNIQUE (vehicle_assignment_id, firefighter_id, alert_round)` : un pompier n'est alerté qu'une fois par véhicule et par relance. Il peut l'être de nouveau pour un véhicule de remplacement, ou si l'opérateur relance. Sans relance, un refus vaut pour toute l'intervention : c'est la requête de §12.8 qui l'applique.
+- `ix_alert_expiration (expires_at) WHERE status = 'SENT'` pour la tâche d'expiration.
 - Réponse **conditionnée au délai** : voir §12.8.
 
-### `equipier`
+### `crew_member`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `intervention_id` | `bigint` | NOT NULL, FK | |
-| `pompier_id` | `bigint` | NOT NULL, FK | |
-| `affectation_vehicule_id` | `bigint` | NULL | FK composée `(affectation_vehicule_id, intervention_id)`. Toujours renseigné si `origine = 'ALERTE'` ; à UC20, les inscrits sont répartis dans les véhicules réservés ; NULL seulement pour une mission sans véhicule (RG16) |
-| `caserne_id` | `bigint` | NOT NULL, FK | Caserne du pompier au moment de sa mobilisation (UC14) |
-| `origine` | `varchar(20)` | NOT NULL, CHECK `origine_equipier` | |
-| `alerte_id` | `bigint` | NULL, FK, UNIQUE | |
-| `disponible_avant` | `boolean` | NOT NULL | Le pompier était `DISPONIBLE` ou `ALERTE` avant sa mobilisation. `false` pour un volontaire hors astreinte (RG17) : il redevient `INDISPONIBLE` à sa libération, pas `DISPONIBLE` |
-| `mobilise_le` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `libere_le` | `timestamptz` | NULL | Fin de l'affectation de son véhicule (`TERMINE`, `ANNULE`, `INTERROMPU`), ou de l'intervention s'il n'a pas de véhicule |
+| `firefighter_id` | `bigint` | NOT NULL, FK | |
+| `vehicle_assignment_id` | `bigint` | NULL | FK composée `(vehicle_assignment_id, intervention_id)`. Toujours renseigné si `origin = 'ALERT'` ; à UC20, les inscrits sont répartis dans les véhicules réservés ; NULL seulement pour une mission sans véhicule (RG16) |
+| `station_id` | `bigint` | NOT NULL, FK | Caserne du pompier au moment de sa mobilisation (UC14) |
+| `origin` | `varchar(20)` | NOT NULL, CHECK `crew_member_origin` | |
+| `alert_id` | `bigint` | NULL, FK, UNIQUE | |
+| `was_available` | `boolean` | NOT NULL | Le pompier était `AVAILABLE` ou `ALERTED` avant sa mobilisation. `false` pour un volontaire hors astreinte (RG17) : il redevient `UNAVAILABLE` à sa libération, pas `AVAILABLE` |
+| `mobilized_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `released_at` | `timestamptz` | NULL | Fin de l'affectation de son véhicule (`COMPLETED`, `CANCELLED`, `INTERRUPTED`), ou de l'intervention s'il n'a pas de véhicule |
 
-Contraintes : `uq_equipier_affectation_pompier UNIQUE (affectation_vehicule_id, pompier_id)` (un pompier peut changer de véhicule sur la même intervention) ; `ux_equipier_actif (pompier_id) WHERE libere_le IS NULL` ; `ck_equipier_alerte CHECK (origine <> 'ALERTE' OR (alerte_id IS NOT NULL AND affectation_vehicule_id IS NOT NULL))`. RG09 compte les équipiers par `affectation_vehicule_id`.
+Contraintes : `uq_crew_member_assignment_firefighter UNIQUE (vehicle_assignment_id, firefighter_id)` (un pompier peut changer de véhicule sur la même intervention) ; `ux_crew_member_active (firefighter_id) WHERE released_at IS NULL` ; `ck_crew_member_alert CHECK (origin <> 'ALERT' OR (alert_id IS NOT NULL AND vehicle_assignment_id IS NOT NULL))`. RG09 compte les équipiers par `vehicle_assignment_id`.
 
-### `compte_rendu` (UC11)
+### `field_report` (UC11)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `intervention_id` | `bigint` | NOT NULL, FK | |
-| `pompier_id` | `bigint` | NOT NULL, FK → `pompier` | |
-| `texte` | `varchar(2000)` | NOT NULL | H19 |
-| `cree_le` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `firefighter_id` | `bigint` | NOT NULL, FK → `firefighter` | |
+| `content` | `varchar(2000)` | NOT NULL | H19 |
+| `created_at` | `timestamptz` | NOT NULL DEFAULT now() | |
 
 Le refus après clôture (UC11 1a) est contrôlé dans le service.
 
@@ -614,156 +620,156 @@ Le refus après clôture (UC11 1a) est contrôlé dans le service.
 
 ## 7. Tables : missions planifiées (UC17 à UC20, RG16 à RG22)
 
-### `mission_planifiee`
+### `planned_mission`
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `titre` | `varchar(150)` | NOT NULL | |
+| `title` | `varchar(150)` | NOT NULL | |
 | `description` | `text` | NULL | |
-| `debut` | `timestamptz` | NOT NULL | |
-| `fin` | `timestamptz` | NOT NULL, `ck_mission_creneau CHECK (fin > debut)` | RG16 |
-| `creneau` | `tstzrange` | GENERATED ALWAYS AS `(tstzrange(debut, fin, '[)'))` STORED | |
+| `starts_at` | `timestamptz` | NOT NULL | |
+| `ends_at` | `timestamptz` | NOT NULL, `ck_planned_mission_time_slot CHECK (ends_at > starts_at)` | RG16 |
+| `time_slot` | `tstzrange` | GENERATED ALWAYS AS `(tstzrange(starts_at, ends_at, '[)'))` STORED | |
 | `position` | `geography(Point,4326)` | NOT NULL | |
-| `adresse` | `varchar(255)` | NULL | |
-| `nb_pompiers_voulus` | `smallint` | NOT NULL, CHECK `>= 1` | RG16. Le service refuse avec un message clair de descendre sous `nb_inscrits` |
-| `nb_inscrits` | `smallint` | NOT NULL DEFAULT 0, `ck_mission_places CHECK (nb_inscrits <= nb_pompiers_voulus)` | Dernière place (§12.3) |
-| `statut` | `varchar(20)` | NOT NULL DEFAULT `'BROUILLON'`, CHECK `statut_mission` | |
-| `cree_par` | `bigint` | NOT NULL, FK → `utilisateur` | |
-| `derniere_notification_le` | `timestamptz` | NULL | UC18 |
-| `lancement_propose_le` | `timestamptz` | NULL | UC20 étape 1 : le planificateur ne repropose pas le lancement |
+| `address` | `varchar(255)` | NULL | |
+| `required_firefighter_count` | `smallint` | NOT NULL, CHECK `>= 1` | RG16. Le service refuse avec un message clair de descendre sous `registered_count` |
+| `registered_count` | `smallint` | NOT NULL DEFAULT 0, `ck_planned_mission_capacity CHECK (registered_count <= required_firefighter_count)` | Dernière place (§12.3) |
+| `status` | `varchar(20)` | NOT NULL DEFAULT `'DRAFT'`, CHECK `planned_mission_status` | |
+| `created_by` | `bigint` | NOT NULL, FK → `user_account` | |
+| `last_notified_at` | `timestamptz` | NULL | UC18 |
+| `launch_proposed_at` | `timestamptz` | NULL | UC20 étape 1 : le planificateur ne repropose pas le lancement |
 | `incident_id` | `bigint` | NULL, FK, UNIQUE | Renseigné au lancement (UC20) |
 | `version` | `integer` | NOT NULL DEFAULT 0 | |
 
-« Début dans le futur » (RG16) : contrôle côté service. L'annulation (`ANNULEE`) passe dans la même transaction les réservations à `active = false` et les inscriptions à `ANNULEE`.
+« Début dans le futur » (RG16) : contrôle côté service. L'annulation (`CANCELLED`) passe dans la même transaction les réservations à `active = false` et les inscriptions à `CANCELLED`.
 
-**Aucune mission ne reste ouverte après son créneau.** Une tâche planifiée passe à `ANNULEE` (`MISSION_NON_LANCEE`) toute mission `BROUILLON`, `OUVERTE` ou `COMPLETE` dont la `fin` est passée. Quand l'intervention d'une mission `EN_COURS` se termine ou est annulée, la mission passe `TERMINEE`, ses réservations à `active = false` et ses inscriptions à `HONOREE` : les ressources réintègrent le pool d'urgence même avant la fin du créneau (UC20).
+**Aucune mission ne reste ouverte après son créneau.** Une tâche planifiée passe à `CANCELLED` (`MISSION_NOT_LAUNCHED`) toute mission `DRAFT`, `OPEN` ou `FULL` dont la `ends_at` est passée. Quand l'intervention d'une mission `IN_PROGRESS` se termine ou est annulée, la mission passe `COMPLETED`, ses réservations à `active = false` et ses inscriptions à `FULFILLED` : les ressources réintègrent le pool d'urgence même avant la fin du créneau (UC20).
 
-Au lancement en sous-effectif (`OUVERTE` → `EN_COURS`), les inscriptions `INSCRIT` passent `VALIDEE`.
+Au lancement en sous-effectif (`OPEN` → `IN_PROGRESS`), les inscriptions `REGISTERED` passent `CONFIRMED`.
 
-### `reservation_vehicule` (RG18, RG19)
+### `vehicle_reservation` (RG18, RG19)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `mission_id` | `bigint` | NOT NULL, FK | |
-| `vehicule_id` | `bigint` | NOT NULL, FK | |
-| `creneau` | `tstzrange` | NOT NULL | Copie du créneau (§12.2) |
+| `vehicle_id` | `bigint` | NOT NULL, FK | |
+| `time_slot` | `tstzrange` | NOT NULL | Copie du créneau (§12.2) |
 | `active` | `boolean` | NOT NULL DEFAULT true | |
 
-`UNIQUE (mission_id, vehicule_id)` et contrainte d'exclusion RG19 (§12.1).
+`UNIQUE (mission_id, vehicle_id)` et contrainte d'exclusion RG19 (§12.1).
 
-### `inscription_mission` (UC19, RG20, RG21)
-
-| Colonne | Type | Contraintes | Remarque |
-|---|---|---|---|
-| `id` | `bigint` | PK, identity | |
-| `mission_id` | `bigint` | NOT NULL, FK | |
-| `pompier_id` | `bigint` | NOT NULL, FK | |
-| `creneau` | `tstzrange` | NOT NULL | Copie du créneau (§12.2) |
-| `statut` | `varchar(20)` | NOT NULL DEFAULT `'INSCRIT'`, CHECK `statut_inscription` | |
-| `inscrit_le` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `desinscrit_le` | `timestamptz` | NULL | |
-
-`ux_inscription_active (mission_id, pompier_id) WHERE statut IN ('INSCRIT','VALIDEE')` et contrainte d'exclusion RG20 (§12.2).
-
-### `evenement_mission` (revue §2.7)
-
-Même principe que `evenement_incident`, écrit par le backend seul.
+### `mission_registration` (UC19, RG20, RG21)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
 | `mission_id` | `bigint` | NOT NULL, FK | |
-| `type` | `varchar(40)` | NOT NULL | `type_evenement_mission` (§3), sans `CHECK` |
-| `auteur_id` | `bigint` | NULL, FK → `utilisateur` | NULL = le système |
-| `pompier_id` | `bigint` | NULL, FK | Inscription, désinscription |
-| `vehicule_id` | `bigint` | NULL, FK | Réservation |
-| `horodatage` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `detail` | `jsonb` | NOT NULL DEFAULT `'{}'` | Avec `"v"` et les libellés |
+| `firefighter_id` | `bigint` | NOT NULL, FK | |
+| `time_slot` | `tstzrange` | NOT NULL | Copie du créneau (§12.2) |
+| `status` | `varchar(20)` | NOT NULL DEFAULT `'REGISTERED'`, CHECK `mission_registration_status` | |
+| `registered_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `withdrawn_at` | `timestamptz` | NULL | |
 
-Index `(mission_id, horodatage)`.
+`ux_mission_registration_active (mission_id, firefighter_id) WHERE status IN ('REGISTERED','CONFIRMED')` et contrainte d'exclusion RG20 (§12.2).
+
+### `mission_event` (revue §2.7)
+
+Même principe que `incident_event`, écrit par le backend seul.
+
+| Colonne | Type | Contraintes | Remarque |
+|---|---|---|---|
+| `id` | `bigint` | PK, identity | |
+| `mission_id` | `bigint` | NOT NULL, FK | |
+| `type` | `varchar(40)` | NOT NULL | `mission_event_type` (§3), sans `CHECK` |
+| `author_id` | `bigint` | NULL, FK → `user_account` | NULL = le système |
+| `firefighter_id` | `bigint` | NULL, FK | Inscription, désinscription |
+| `vehicle_id` | `bigint` | NULL, FK | Réservation |
+| `recorded_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `details` | `jsonb` | NOT NULL DEFAULT `'{}'` | Avec `"v"` et les libellés |
+
+Index `(mission_id, recorded_at)`.
 
 ---
 
 ## 8. Tables : radio, suivi et technique
 
-### 8.1 `vehicule_etat_radio` (revue §1.1)
+### 8.1 `vehicle_radio_state` (revue §1.1)
 
 Une ligne par véhicule, créée avec lui. Mise à jour en SQL natif, **sans** `@Version`. Sert aussi de verrou pour traiter **en série** les trames d'un même véhicule (`SELECT … FOR UPDATE` au début du traitement d'une trame).
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
-| `vehicule_id` | `bigint` | PK, FK → `vehicule` | |
-| `derniere_position` | `geography(Point,4326)` | NULL, index GiST | Carte (W9) |
-| `derniere_position_le` | `timestamptz` | NULL | « Position ancienne » (UC02 3a) |
-| `derniere_vitesse_kmh` | `smallint` | NULL | |
-| `dernier_cap_deg` | `smallint` | NULL, CHECK `0..359` | |
-| `prochain_seq_descente` | `bigint` | NOT NULL DEFAULT 0 | Compteur des trames émises vers ce véhicule (H11) |
+| `vehicle_id` | `bigint` | PK, FK → `vehicle` | |
+| `last_position` | `geography(Point,4326)` | NULL, index GiST | Carte (W9) |
+| `last_position_at` | `timestamptz` | NULL | « Position ancienne » (UC02 3a) |
+| `last_speed_kmh` | `smallint` | NULL | |
+| `last_heading_deg` | `smallint` | NULL, CHECK `0..359` | |
+| `next_downlink_sequence` | `bigint` | NOT NULL DEFAULT 0 | Compteur des trames émises vers ce véhicule (H11) |
 
-La dernière position n'est remplacée que par une position **plus récente** (`WHERE derniere_position_le IS NULL OR derniere_position_le < :horodatage`) : les trames rejouées par le tampon de la passerelle ne la font pas reculer.
+La dernière position n'est remplacée que par une position **plus récente** (`WHERE last_position_at IS NULL OR last_position_at < :recorded_at`) : les trames rejouées par le tampon de la passerelle ne la font pas reculer.
 
-### 8.2 `position_vehicule` (W9 : table classique)
+### 8.2 `vehicle_position` (W9 : table classique)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
-| `vehicule_id` | `bigint` | PK, FK | |
-| `horodatage` | `timestamptz` | PK | Heure retenue de la trame POSITION (§8.5) |
-| `recue_le` | `timestamptz` | NOT NULL DEFAULT now() | RG13 |
+| `vehicle_id` | `bigint` | PK, FK | |
+| `recorded_at` | `timestamptz` | PK | Heure retenue de la trame POSITION (§8.5) |
+| `received_at` | `timestamptz` | NOT NULL DEFAULT now() | RG13 |
 | `position` | `geography(Point,4326)` | NOT NULL | |
-| `vitesse_kmh` | `smallint` | NULL, CHECK `0..255` | |
-| `cap_deg` | `smallint` | NULL, CHECK `0..359` | |
-| `en_intervention` | `boolean` | NOT NULL | Le véhicule avait une affectation active à la réception : décide de la rétention |
+| `speed_kmh` | `smallint` | NULL, CHECK `0..255` | |
+| `heading_deg` | `smallint` | NULL, CHECK `0..359` | |
+| `during_intervention` | `boolean` | NOT NULL | Le véhicule avait une affectation active à la réception : décide de la rétention |
 
-Clé primaire `(vehicule_id, horodatage)` : insertion par `INSERT … ON CONFLICT DO NOTHING`, donc une trame renvoyée par la passerelle n'est pas dupliquée. Rétention : positions `en_intervention` gardées (trajet d'UC14) ; les autres supprimées au bout de 7 jours par une purge quotidienne (§12.9). Le trajet d'une affectation se lit entre `depart_le` et `retour_caserne_le`.
+Clé primaire `(vehicle_id, recorded_at)` : insertion par `INSERT … ON CONFLICT DO NOTHING`, donc une trame renvoyée par la passerelle n'est pas dupliquée. Rétention : positions `during_intervention` gardées (trajet d'UC14) ; les autres supprimées au bout de 7 jours par une purge quotidienne (§12.9). Le trajet d'une affectation se lit entre `departed_at` et `returned_at`.
 
 **Pas de partitionnement** (H18) : environ 430 000 lignes par jour pour 50 véhicules, dont la plupart purgées à 7 jours, ne le justifient pas. Il ajouterait une tâche de création de partitions dont l'oubli bloque les insertions, ou, avec une partition de secours, la création des suivantes. À reconsidérer au-delà de quelques dizaines de millions de lignes.
 
-### 8.3 `mesure_capteur` (télémétrie)
+### 8.3 `sensor_measurement` (télémétrie)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
-| `vehicule_id` | `bigint` | PK, FK | |
-| `code_capteur` | `smallint` | PK, FK → `code_capteur` | Un code inconnu est d'abord créé dans `code_capteur` (`declare = false`, `ON CONFLICT DO NOTHING`), H12 |
-| `horodatage` | `timestamptz` | PK | Heure retenue de la trame (§8.5) |
-| `valeur_brute` | `smallint` | NOT NULL | Entier signé 2 octets (P6) |
+| `vehicle_id` | `bigint` | PK, FK | |
+| `sensor_code` | `smallint` | PK, FK → `sensor_code` | Un code inconnu est d'abord créé dans `sensor_code` (`declared = false`, `ON CONFLICT DO NOTHING`), H12 |
+| `recorded_at` | `timestamptz` | PK | Heure retenue de la trame (§8.5) |
+| `raw_value` | `smallint` | NOT NULL | Entier signé 2 octets (P6) |
 
-On n'enregistre une mesure que si la valeur **a changé** depuis `vehicule_capteur_courant`, ou au plus **une par minute** et par capteur. Rétention 7 jours (§12.9). Ordre de grandeur sans ce filtre : 2,6 millions de lignes par jour pour 50 véhicules (revue §1.7).
+On n'enregistre une mesure que si la valeur **a changé** depuis `current_sensor_value`, ou au plus **une par minute** et par capteur. Rétention 7 jours (§12.9). Ordre de grandeur sans ce filtre : 2,6 millions de lignes par jour pour 50 véhicules (revue §1.7).
 
-### 8.4 `vehicule_capteur_courant`
+### 8.4 `current_sensor_value`
 
 Dernière valeur de chaque capteur, pour UC02 et le WebSocket. Mise à jour par `UPSERT` à chaque trame TÉLÉMÉTRIE.
 
 | Colonne | Type | Contraintes |
 |---|---|---|
-| `vehicule_id` | `bigint` | PK, FK |
-| `code_capteur` | `smallint` | PK, FK |
-| `valeur_brute` | `smallint` | NOT NULL |
-| `horodatage` | `timestamptz` | NOT NULL |
+| `vehicle_id` | `bigint` | PK, FK |
+| `sensor_code` | `smallint` | PK, FK |
+| `raw_value` | `smallint` | NOT NULL |
+| `recorded_at` | `timestamptz` | NOT NULL |
 
-### 8.5 `trame_recue` (anti-doublon RG11)
+### 8.5 `received_frame` (anti-doublon RG11)
 
 Seules les trames acquittées (STATUT) y passent.
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `vehicule_id` | `bigint` | NOT NULL, FK | |
-| `numero_sequence` | `bigint` | NOT NULL | `bigint` sans borne tant que C26 n'est pas tranché |
-| `empreinte` | `bytea` | NOT NULL | SHA-256 de la trame en clair |
-| `type_trame` | `smallint` | NOT NULL | |
-| `recue_passerelle_le` | `timestamptz` | NOT NULL | `recueLe` : heure de réception radio, donnée par la passerelle (C18) |
-| `recue_le` | `timestamptz` | NOT NULL DEFAULT now() | Heure d'arrivée au backend |
-| `trame` | `bytea` | NULL | Trame brute, pour le débogage |
+| `vehicle_id` | `bigint` | NOT NULL, FK | |
+| `sequence_number` | `bigint` | NOT NULL | `bigint` sans borne tant que C26 n'est pas tranché |
+| `fingerprint` | `bytea` | NOT NULL | SHA-256 de la trame en clair |
+| `frame_type` | `smallint` | NOT NULL | |
+| `gateway_received_at` | `timestamptz` | NOT NULL | `receivedAt` : heure de réception radio, donnée par la passerelle (C18) |
+| `received_at` | `timestamptz` | NOT NULL DEFAULT now() | Heure d'arrivée au backend |
+| `frame` | `bytea` | NULL | Trame brute, pour le débogage |
 
-`ux_trame_recue (vehicule_id, numero_sequence, empreinte)` : un renvoi (mêmes octets) est reconnu ; une **nouvelle** trame qui reprend un numéro après redémarrage du terminal a un autre horodatage, donc une autre empreinte, et est appliquée. Purge des lignes de plus de 24 h.
+`ux_received_frame (vehicle_id, sequence_number, fingerprint)` : un renvoi (mêmes octets) est reconnu ; une **nouvelle** trame qui reprend un numéro après redémarrage du terminal a un autre horodatage, donc une autre empreinte, et est appliquée. Purge des lignes de plus de 24 h.
 
-**Heure retenue d'une trame (H29).** L'heure de la trame vient du terminal, qui peut être déréglé. Une seule trame STATUT datée du futur ferait paraître toutes les suivantes plus anciennes, donc ignorées. Pour les trames POSITION, TÉLÉMÉTRIE et STATUT, le backend compare donc l'horodatage à `recueLe` :
+**Heure retenue d'une trame (H29).** L'heure de la trame vient du terminal, qui peut être déréglé. Une seule trame STATUT datée du futur ferait paraître toutes les suivantes plus anciennes, donc ignorées. Pour les trames POSITION, TÉLÉMÉTRIE et STATUT, le backend compare donc l'horodatage à `receivedAt` :
 
 - écart d'une minute au plus : l'horodatage de la trame est retenu ;
-- au-delà, dans un sens ou dans l'autre : `recueLe` est retenu, et l'écart est noté au journal pour un STATUT (`HORODATAGE_CORRIGE`). L'information n'est pas perdue et la trame est acquittée normalement.
+- au-delà, dans un sens ou dans l'autre : `receivedAt` est retenu, et l'écart est noté au journal pour un STATUT (`TIMESTAMP_CORRECTED`). L'information n'est pas perdue et la trame est acquittée normalement.
 
-`recueLe` est l'heure de réception **radio**, pas celle de l'envoi au backend : une trame gardée dans le tampon de la passerelle conserve ainsi la bonne heure. L'horloge du PC passerelle doit être synchronisée (NTP).
+`receivedAt` est l'heure de réception **radio**, pas celle de l'envoi au backend : une trame gardée dans le tampon de la passerelle conserve ainsi la bonne heure. L'horloge du PC passerelle doit être synchronisée (NTP).
 
 **Renvoi légitime ou rejeu malveillant (retour du jalon, point 5).** La distinction se fait à deux niveaux :
 
@@ -774,57 +780,57 @@ Le choix C26 (décidé le 11/12) met dans le nonce l'ID radio, le sens, le **n°
 | N° de séquence (dans le nonce et dans la trame en clair) | **Le même** qu'au premier envoi | Le même que la trame captée |
 | Horodatage d'émission (dans le nonce) | **Nouveau** : la trame est rechiffrée, donc chiffré et étiquette changent | **Ancien** : l'attaquant ne peut pas le changer sans casser l'étiquette d'authentification |
 | Micro:bit serveur (anti-rejeu) | Accepte : couple (séquence, horodatage) jamais vu, horodatage récent | **Rejette** : couple déjà vu, ou horodatage hors de la fenêtre (ex. plus de 30 s). La trame n'atteint jamais la passerelle |
-| Backend (`trame_recue`, anti-doublon) | Reconnaît le doublon (même séquence, même trame en clair) : réacquitte sans réappliquer | — |
+| Backend (`received_frame`, anti-doublon) | Reconnaît le doublon (même séquence, même trame en clair) : réacquitte sans réappliquer | — |
 
 Autrement dit, l'**anti-rejeu** est fait par les micro:bit avec l'horodatage d'émission, et l'**anti-doublon** par le backend avec le n° de séquence. Le backend ne voit ni clés ni nonces (C23) : la trame en clair qu'il reçoit ne contient pas l'horodatage d'émission, donc un renvoi lui arrive identique au premier envoi. 🤝 Points pour Théo (C26), hors de cette base : le micro:bit n'a pas d'horloge, l'heure doit venir de l'App Terrain (GPS) à la montée et de la passerelle à la descente ; et la liste des couples déjà vus doit tenir dans la mémoire du micro:bit serveur (fenêtre courte par véhicule).
 
-### 8.6 `trame_emise` (descente : ORDRE DE MISSION, ANNULATION)
+### 8.6 `sent_frame` (descente : ORDRE DE MISSION, ANNULATION)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `vehicule_id` | `bigint` | NOT NULL, FK | |
-| `type_trame` | `smallint` | NOT NULL | `0x10`, `0x11` (les ACK sortants ne sont pas conservés) |
-| `numero_sequence` | `bigint` | NOT NULL | Tiré de `vehicule_etat_radio.prochain_seq_descente` |
+| `vehicle_id` | `bigint` | NOT NULL, FK | |
+| `frame_type` | `smallint` | NOT NULL | `0x10`, `0x11` (les ACK sortants ne sont pas conservés) |
+| `sequence_number` | `bigint` | NOT NULL | Tiré de `vehicle_radio_state.next_downlink_sequence` |
 | `intervention_id` | `bigint` | NULL, FK | |
-| `trame` | `bytea` | NOT NULL | Trame en clair envoyée à la passerelle (C19) |
-| `statut` | `varchar(20)` | NOT NULL, CHECK `statut_trame_emise` | |
-| `nb_essais` | `smallint` | NOT NULL DEFAULT 0 | Renseigné par le compte rendu de la passerelle |
-| `envoyee_le` | `timestamptz` | NULL | |
-| `echeance_le` | `timestamptz` | NULL | Au-delà, sans ACK → `ECHEC` (alerte QG) |
-| `acquittee_le` | `timestamptz` | NULL | |
+| `frame` | `bytea` | NOT NULL | Trame en clair envoyée à la passerelle (C19) |
+| `status` | `varchar(20)` | NOT NULL, CHECK `sent_frame_status` | |
+| `emission_count` | `smallint` | NOT NULL DEFAULT 0 | Renseigné par le compte rendu de la passerelle |
+| `sent_at` | `timestamptz` | NULL | |
+| `deadline_at` | `timestamptz` | NULL | Au-delà, sans ACK → `FAILED` (alerte QG) |
+| `acknowledged_at` | `timestamptz` | NULL | |
 
-`ux_trame_emise_attente (vehicule_id, numero_sequence) WHERE statut IN ('EN_ATTENTE','ENVOYEE')` : retrouver l'envoi à partir d'un ACK montant. 🤝 Proposition (H11) : les renvois au bout de 2 s sont faits par la passerelle, au plus près de la radio ; le backend suit le résultat final avec une échéance d'environ 15 s.
+`ux_sent_frame_pending (vehicle_id, sequence_number) WHERE status IN ('PENDING','SENT')` : retrouver l'envoi à partir d'un ACK montant. 🤝 Proposition (H11) : les renvois au bout de 2 s sont faits par la passerelle, au plus près de la radio ; le backend suit le résultat final avec une échéance d'environ 15 s.
 
-Depuis la décision du 11/12, les véhicules simulés sont joués par le **simulateur de camions** : un programme sur PC relié en série à un micro:bit dédié, qui émet par radio vers le micro:bit serveur (équipe IoT). Chaque véhicule simulé a son propre `id_radio` et sa propre clé, et ses trames passent par la même chaîne que celles d'un vrai véhicule : elles sont enregistrées ici comme les autres.
+Depuis la décision du 11/12, les véhicules simulés sont joués par le **simulateur de camions** : un programme sur PC relié en série à un micro:bit dédié, qui émet par radio vers le micro:bit serveur (équipe IoT). Chaque véhicule simulé a son propre `radio_id` et sa propre clé, et ses trames passent par la même chaîne que celles d'un vrai véhicule : elles sont enregistrées ici comme les autres.
 
-### 8.7 `cle_idempotence` (C16 : 24 h)
+### 8.7 `idempotency_key` (C16 : 24 h)
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
-| `utilisateur_id` | `bigint` | PK, FK | |
-| `cle` | `uuid` | PK | En-tête `Idempotency-Key` |
-| `empreinte_requete` | `bytea` | NOT NULL | SHA-256 de méthode + route + corps. Même clé, autre empreinte → 422 |
-| `methode_route` | `varchar(200)` | NOT NULL | |
-| `code_http` | `smallint` | NULL | NULL = requête en cours |
-| `corps_reponse` | `jsonb` | NULL | |
-| `cree_le` | `timestamptz` | NOT NULL DEFAULT now(), index | Purge horaire au-delà de 24 h |
+| `user_account_id` | `bigint` | PK, FK | |
+| `key` | `uuid` | PK | En-tête `Idempotency-Key` |
+| `request_fingerprint` | `bytea` | NOT NULL | SHA-256 de méthode + route + corps. Même clé, autre empreinte → 422 |
+| `method_route` | `varchar(200)` | NOT NULL | |
+| `http_status` | `smallint` | NULL | NULL = requête en cours |
+| `response_body` | `jsonb` | NULL | |
+| `created_at` | `timestamptz` | NOT NULL DEFAULT now(), index | Purge horaire au-delà de 24 h |
 
 La clé est écrite **dans la transaction métier** (§12.10).
 
-### 8.8 `notification_push` (H17)
+### 8.8 `push_notification` (H17)
 
 Trace des envois FCM, pour comprendre après coup pourquoi un pompier n'a rien reçu.
 
 | Colonne | Type | Contraintes | Remarque |
 |---|---|---|---|
 | `id` | `bigint` | PK, identity | |
-| `utilisateur_id` | `bigint` | NOT NULL, FK | |
-| `type` | `varchar(30)` | NOT NULL, CHECK `type_notification` | |
-| `objet_id` | `bigint` | NOT NULL | Id de l'alerte, de la mission ou de la demande de renfort |
-| `envoyee_le` | `timestamptz` | NOT NULL DEFAULT now() | |
-| `nb_jetons` | `smallint` | NOT NULL | 0 = pompier sans téléphone (pompier simulé, H21) |
-| `resultat` | `varchar(100)` | NULL | Code d'erreur FCM éventuel |
+| `user_account_id` | `bigint` | NOT NULL, FK | |
+| `type` | `varchar(30)` | NOT NULL, CHECK `notification_type` | |
+| `subject_id` | `bigint` | NOT NULL | Id de l'alerte, de la mission ou de la demande de renfort |
+| `sent_at` | `timestamptz` | NOT NULL DEFAULT now() | |
+| `token_count` | `smallint` | NOT NULL | 0 = pompier sans téléphone (pompier simulé, H21) |
+| `result` | `varchar(100)` | NULL | Code d'erreur FCM éventuel |
 
 Purge au-delà de 30 jours.
 
@@ -832,21 +838,21 @@ Purge au-delà de 30 jours.
 
 **Migrations.** Les scripts Flyway sont dans `java/backend/src/main/resources/db/migration` (dépôt unique `sdmis`, projet Maven parent : voir `java/README.md`). Le module `decision` les lit directement depuis ce dossier pour ses tests, sans publication. Les tests Testcontainers du service de décision appliquent ces scripts. Le service tourne avec `spring.flyway.enabled=false` ; `ddl-auto=validate` en CI seulement. Règle de déploiement en deux temps : on **ajoute** (colonne, valeur d'énumération), on déploie les deux services, puis on s'en sert ; on ne retire qu'après le déploiement des deux.
 
-**Rôle SQL `sdmis_decision`** (nom repris de `infra/AGENTS.md` et `docs/installation.md` du dépôt ; créé et doté de ses droits par une migration) :
+**Rôle SQL `sdmis_decision`** (nom repris de `infra/AGENTS.md` et `docs/installation.md` du dépôt ; créé par `infra/postgres/init-roles.sh`, doté de ses droits par une migration) :
 
 | Droit | Tables et colonnes |
 |---|---|
-| `SELECT` | référentiels, `vehicule`, `vehicule_etat_radio`, `pompier`, `incident`, `intervention`, `affectation_vehicule`, `demande_renfort`, `demande_renfort_moyen`, `reservation_vehicule`, `inscription_mission` |
-| `INSERT` (colonnes) | `intervention (incident_id, demande_renfort_id, statut, mode, motif, nb_pompiers_proposes, moyens_manquants)` ; `affectation_vehicule (intervention_id, vehicule_id, caserne_id, statut, distance_m, duree_trajet_s, rang_proposition)` |
-| `UPDATE` (colonnes) | `incident (statut, gravite_traitee, version)` |
+| `SELECT` | référentiels, `vehicle`, `vehicle_radio_state`, `firefighter`, `incident`, `intervention`, `vehicle_assignment`, `reinforcement_request`, `reinforcement_request_item`, `vehicle_reservation`, `mission_registration` |
+| `INSERT` (colonnes) | `intervention (incident_id, reinforcement_request_id, status, mode, reason, proposed_firefighter_count, missing_resources)` ; `vehicle_assignment (intervention_id, vehicle_id, station_id, status, distance_m, travel_time_s, proposal_rank)` |
+| `UPDATE` (colonnes) | `incident (status, processed_severity, version)` |
 
-Il n'a **aucun `UPDATE`** sur `intervention` ni sur `affectation_vehicule`, et ne peut écrire ni `valide_par` ni `numero_radio` : les contraintes `ck_intervention_validee` et `ck_affectation_numero` refusent alors toute intervention ou tout véhicule engagé venant de lui. RG06 est donc garantie par la base, pas seulement par le code. Reste une limite : un droit par colonne ne limite pas la **valeur** de `incident.statut` ; un test vérifie que le service n'écrit que `EN_ATTENTE_VALIDATION`.
+Il n'a **aucun `UPDATE`** sur `intervention` ni sur `vehicle_assignment`, et ne peut écrire ni `validated_by` ni `radio_number` : les contraintes `ck_intervention_validated` et `ck_vehicle_assignment_radio_number` refusent alors toute intervention ou tout véhicule engagé venant de lui. RG06 est donc garantie par la base, pas seulement par le code. Reste une limite : un droit par colonne ne limite pas la **valeur** de `incident.status` ; un test vérifie que le service n'écrit que `AWAITING_VALIDATION`.
 
 Le backend a son propre rôle, `sdmis_app`, propriétaire du schéma. Keycloak a sa base et son utilisateur (W24).
 
 **Comment fonctionne la « sonnerie » de la base (retour du jalon, point 8).** `LISTEN` / `NOTIFY` est une fonction **de PostgreSQL lui-même** (présente depuis la version 9.0), **pas de PostGIS**, qui n'ajoute que les types et fonctions géographiques. Le fonctionnement :
-1. Le service de décision ouvre une connexion et exécute `LISTEN incident_a_traiter` : il s'abonne au canal.
-2. Le backend, dans la transaction qui insère l'incident, exécute `SELECT pg_notify('incident_a_traiter', '{"v":1,"incidentId":123}')`.
+1. Le service de décision ouvre une connexion et exécute `LISTEN incident_to_process` : il s'abonne au canal.
+2. Le backend, dans la transaction qui insère l'incident, exécute `SELECT pg_notify('incident_to_process', '{"v":1,"incidentId":123}')`.
 3. Au **commit** de cette transaction (jamais avant, et jamais si elle est annulée), PostgreSQL remet le message à toutes les connexions abonnées. Le message ne contient qu'un identifiant : le service relit ensuite l'incident en base.
 4. Rien n'est stocké : un abonné déconnecté au moment du commit perd le message. D'où la **relecture toutes les 30 s** décrite plus bas, qui rattrape les oublis.
 
@@ -856,26 +862,26 @@ Pas de file de messages à héberger, et pas d'appel HTTP entre services (CDC §
 
 | Canal | Émis par | Charge utile |
 |---|---|---|
-| `incident_a_traiter` | Backend : incident déclaré (UC01), demande de renfort (UC05), gravité modifiée (UC15, H27) | `{"v":1,"incidentId":123,"demandeRenfortId":null}` |
-| `proposition_prete` | Service de décision, après écriture de l'intervention `PROPOSEE` | `{"v":1,"interventionId":456}` |
+| `incident_to_process` | Backend : incident déclaré (UC01), demande de renfort (UC05), gravité modifiée (UC15, H27) | `{"v":1,"incidentId":123,"reinforcementRequestId":null}` |
+| `proposal_ready` | Service de décision, après écriture de l'intervention `PROPOSED` | `{"v":1,"interventionId":456}` |
 
 **Relecture toutes les 30 s**, des deux côtés, car une notification émise pendant une coupure est perdue :
 
 - **service de décision** : ce qui reste à calculer (requête ci-dessous) ;
-- **backend** : les interventions `PROPOSEE` qui n'ont pas encore d'événement `PROPOSITION_CALCULEE`, pour les journaliser et les pousser au QG.
+- **backend** : les interventions `PROPOSED` qui n'ont pas encore d'événement `PROPOSAL_COMPUTED`, pour les journaliser et les pousser au QG.
 
 ```sql
 -- Incidents sans proposition, et incidents aggravés après leur engagement
-SELECT i.id AS incident_id, NULL::bigint AS demande_renfort_id FROM incident i
- WHERE (i.statut = 'SIGNALE'
-        OR (i.statut = 'EN_COURS_TRAITEMENT' AND i.gravite > i.gravite_traitee))
+SELECT i.id AS incident_id, NULL::bigint AS reinforcement_request_id FROM incident i
+ WHERE (i.status = 'REPORTED'
+        OR (i.status = 'IN_PROGRESS' AND i.severity > i.processed_severity))
    AND NOT EXISTS (SELECT 1 FROM intervention x
-                    WHERE x.incident_id = i.id AND x.demande_renfort_id IS NULL AND x.statut = 'PROPOSEE')
+                    WHERE x.incident_id = i.id AND x.reinforcement_request_id IS NULL AND x.status = 'PROPOSED')
 UNION ALL
 -- Demandes de renfort qui n'ont JAMAIS eu de proposition : une proposition rejetée n'est pas recalculée
-SELECT d.incident_id, d.id FROM demande_renfort d
- WHERE d.statut = 'EN_ATTENTE'
-   AND NOT EXISTS (SELECT 1 FROM intervention x WHERE x.demande_renfort_id = d.id);
+SELECT d.incident_id, d.id FROM reinforcement_request d
+ WHERE d.status = 'PENDING'
+   AND NOT EXISTS (SELECT 1 FROM intervention x WHERE x.reinforcement_request_id = d.id);
 ```
 
 Un calcul en double est sans effet grâce aux index de §12.5 (`ON CONFLICT DO NOTHING`).
@@ -886,7 +892,7 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 ### 8.11 Sauvegardes (W15)
 
-`pg_dump` quotidien des bases applicative **et** `keycloak` au même moment (sinon les `sub` peuvent se désaligner à la restauration). Les données de `position_vehicule` et `mesure_capteur` sont exclues du dump quotidien (`--exclude-table-data`) et sauvegardées à part, une fois par semaine.
+`pg_dump` quotidien des bases applicative **et** `keycloak` au même moment (sinon les `sub` peuvent se désaligner à la restauration). Les données de `vehicle_position` et `sensor_measurement` sont exclues du dump quotidien (`--exclude-table-data`) et sauvegardées à part, une fois par semaine.
 
 ---
 
@@ -906,7 +912,7 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 | | |
 |---|---|
-| **Proposition** | Mêmes tables avec statut + journaux `evenement_incident` et `evenement_mission`, écrits **par le backend seul** dans la transaction du changement. Libellés recopiés dans `detail`, caserne recopiée dans `affectation_vehicule` et `equipier`. |
+| **Proposition** | Mêmes tables avec statut + journaux `incident_event` et `mission_event`, écrits **par le backend seul** dans la transaction du changement. Libellés recopiés dans `details`, caserne recopiée dans `vehicle_assignment` et `crew_member`. |
 | **Pourquoi** | UC14 demande une chronologie complète (qui a fait quoi, opérateur humain ou simulé) qui ne change pas si un référentiel est renommé. |
 | **Écarté** | Tables d'historique (copie de chaque ligne) ; *event sourcing* ; horodatages seuls. |
 
@@ -914,47 +920,47 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 | | |
 |---|---|
-| **Proposition** | `utilisateur.keycloak_sub varchar(255)` UNIQUE. **Comptes humains** : créés par UC13 (§12.11, avec compensation). **Comptes simulés** : déclarés dans l'export du realm avec un identifiant fixe, recopiés par les migrations `db/demo`. **Comptes techniques** (passerelle, simulation) : pas de ligne `utilisateur`, reconnus par leur `azp` et leur rôle. Une requête d'un jeton à rôle `operateur`, `operateur_simule`, `administrateur` ou `pompier` dont le `sub` est inconnu → `403` (« compte non provisionné »). Identité rafraîchie depuis le jeton à chaque connexion ; `actif` vérifié à chaque requête. |
+| **Proposition** | `user_account.keycloak_sub varchar(255)` UNIQUE. **Comptes humains** : créés par UC13 (§12.11, avec compensation). **Comptes simulés** : déclarés dans l'export du realm avec un identifiant fixe, recopiés par les migrations `db/demo`. **Comptes techniques** (passerelle, simulation) : pas de ligne `user_account`, reconnus par leur `azp` et leur rôle. Une requête d'un jeton à rôle `operator`, `simulated_operator`, `administrator` ou `firefighter` dont le `sub` est inconnu → `403` (« compte non provisionné »). Identité rafraîchie depuis le jeton à chaque connexion ; `active` vérifié à chaque requête. |
 | **Écarté** | Création à la première connexion (pas de caserne connue) ; synchronisation périodique. |
 
 ### P4. Marge avant le créneau d'une mission (W28)
 
 | | |
 |---|---|
-| **Proposition** | Créneau stocké `[debut, fin)` sans marge. À la proposition, une ressource réservée n'est pas proposée si `now() + durée estimée de l'urgence + trajet retour > debut` de sa réservation. Durée estimée : `type_incident.duree_estimee_min` ; trajet retour : la durée OSRM déjà calculée pour l'aller (`affectation_vehicule.duree_trajet_s`), comptée une seconde fois. |
+| **Proposition** | Créneau stocké `[starts_at, ends_at)` sans marge. À la proposition, une ressource réservée n'est pas proposée si `now() + durée estimée de l'urgence + trajet retour > starts_at` de sa réservation. Durée estimée : `incident_type.estimated_duration_min` ; trajet retour : la durée OSRM déjà calculée pour l'aller (`vehicle_assignment.travel_time_s`), comptée une seconde fois. |
 | **Pourquoi** | Note du SFD §7.3 ; contraintes d'exclusion RG19 et RG20 simples ; missions consécutives possibles. |
-| **Requête** | `NOT EXISTS (SELECT 1 FROM reservation_vehicule r WHERE r.vehicule_id = v.id AND r.active AND r.creneau && tstzrange(now(), now() + :duree))`, et la même chose avec `inscription_mission` pour les pompiers. Le `&&` exclut aussi les ressources **pendant** le créneau (RG18). |
+| **Requête** | `NOT EXISTS (SELECT 1 FROM vehicle_reservation r WHERE r.vehicle_id = v.id AND r.active AND r.time_slot && tstzrange(now(), now() + :duration))`, et la même chose avec `mission_registration` pour les pompiers. Le `&&` exclut aussi les ressources **pendant** le créneau (RG18). |
 
 ### P5. Ordre des pompiers alertés (W29)
 
 | | |
 |---|---|
-| **Proposition** | Alertes **par véhicule**, **par vagues** : on alerte en même temps autant de pompiers qu'il manque pour l'équipage minimum (RG09), puis le suivant à chaque refus ou expiration. Ordre : 1) disponibles de la caserne du véhicule, du plus anciennement disponible au plus récent (`statut_modifie_le` ; un refus remet le compteur à zéro, celui qui refuse repasse donc en fin de file) ; 2) autres casernes, de la plus proche à la plus lointaine ; 3) liste épuisée → l'opérateur est prévenu (UC07 2c, `PLUS_DE_POMPIER_DISPONIBLE`) et choisit : **relancer** (`relance_alertes + 1`, `ALERTES_RELANCEES` : ceux qui avaient refusé ou pas répondu peuvent l'être de nouveau), **changer de véhicule** (l'affectation passe `ANNULE`, ses alertes en attente aussi, ses équipiers sont libérés), ou **accepter un équipage réduit** (`EQUIPAGE_REDUIT_ACCEPTE`). Sans relance, un refus vaut pour toute l'intervention. Sélection en `FOR UPDATE SKIP LOCKED` (§12.8). |
+| **Proposition** | Alertes **par véhicule**, **par vagues** : on alerte en même temps autant de pompiers qu'il manque pour l'équipage minimum (RG09), puis le suivant à chaque refus ou expiration. Ordre : 1) disponibles de la caserne du véhicule, du plus anciennement disponible au plus récent (`status_changed_at` ; un refus remet le compteur à zéro, celui qui refuse repasse donc en fin de file) ; 2) autres casernes, de la plus proche à la plus lointaine ; 3) liste épuisée → l'opérateur est prévenu (UC07 2c, `NO_FIREFIGHTER_AVAILABLE`) et choisit : **relancer** (`alert_round + 1`, `ALERTS_RESENT` : ceux qui avaient refusé ou pas répondu peuvent l'être de nouveau), **changer de véhicule** (l'affectation passe `CANCELLED`, ses alertes en attente aussi, ses équipiers sont libérés), ou **accepter un équipage réduit** (`REDUCED_CREW_ACCEPTED`). Sans relance, un refus vaut pour toute l'intervention. Sélection en `FOR UPDATE SKIP LOCKED` (§12.8). |
 | **Écarté** | Le plus proche d'abord (position inconnue) ; tous en même temps ; un par un. |
 
 ### P6. Codes capteurs (C29)
 
 | | |
 |---|---|
-| **Proposition** | Table `code_capteur` paramétrable, chargée avec les 4 codes du SFD. Valeur brute en entier signé sur 2 octets (`smallint`). FK gardée : un code inconnu est créé automatiquement avec `declare = false`, que l'administrateur complète ensuite. |
+| **Proposition** | Table `sensor_code` paramétrable, chargée avec les 4 codes du SFD. Valeur brute en entier signé sur 2 octets (`smallint`). FK gardée : un code inconnu est créé automatiquement avec `declared = false`, que l'administrateur complète ensuite. |
 | **À confirmer** 🤝 | Signe de la valeur dans la trame ; nombre de mesures par trame après l'ajout de l'étiquette d'authentification (C25), sans effet sur le schéma. |
 
 ### P7. Ordre des événements entre véhicule et pompiers (retour du jalon, points 1 et 4 ; H24)
 
 | | |
 |---|---|
-| **Proposition** | À la validation, **deux suivis indépendants** démarrent en même temps : 1) **engagement du véhicule** : l'affectation passe `ENGAGE` et l'ordre de mission part aussitôt par radio ; 2) **mobilisation des pompiers** : les alertes partent (P5). Aucun des deux n'attend l'autre. Le départ (STATUT 1) vient du véhicule : le backend l'enregistre toujours (la radio dit ce qui se passe dans la réalité). S'il arrive alors que l'équipage n'est pas constitué, le backend écrit `EQUIPAGE_INCOMPLET_AU_DEPART` dans le journal et le QG l'affiche en avertissement, sans demander de confirmation : quand la trame arrive, le véhicule est déjà parti. |
+| **Proposition** | À la validation, **deux suivis indépendants** démarrent en même temps : 1) **engagement du véhicule** : l'affectation passe `DISPATCHED` et l'ordre de mission part aussitôt par radio ; 2) **mobilisation des pompiers** : les alertes partent (P5). Aucun des deux n'attend l'autre. Le départ (STATUT 1) vient du véhicule : le backend l'enregistre toujours (la radio dit ce qui se passe dans la réalité). S'il arrive alors que l'équipage n'est pas constitué, le backend écrit `CREW_INCOMPLETE_AT_DEPARTURE` dans le journal et le QG l'affiche en avertissement, sans demander de confirmation : quand la trame arrive, le véhicule est déjà parti. |
 | **Pourquoi** | C'est ce que demande le retour : ne pas mélanger les deux. Le terminal du véhicule reçoit son ordre au plus tôt, comme dans une caserne où l'ordre de départ et le bip partent ensemble. Les pompiers rejoignent le véhicule, et RG09 reste visible sans bloquer un message radio qui décrit un fait accompli. Cela tranche aussi l'incohérence H24 du SFD (UC04 étape 5 contre §12.1). |
 | **Écarté** | Envoyer l'ordre de mission seulement une fois l'équipage constitué (SFD §12.1) : le véhicule dépend de l'App Pompier, ce qui contredit aussi la priorité POC (P8), et l'ordre peut attendre plusieurs minutes de refus. |
-| **Effet sur le schéma** | `affectation_vehicule.equipage_constitue_le` (nouveau) ; `intervention.statut` `MOBILISATION` renommé `ENGAGEE` ; `pompier.statut` `ENGAGE` renommé `MOBILISE` ; `equipier.engage_le` renommé `mobilise_le` ; nouveaux types de journal `EQUIPAGE_CONSTITUE` et `EQUIPAGE_INCOMPLET_AU_DEPART`. Repris dans le SFD v0.9 (§2, §7.2, §7.4 et §12.1). |
+| **Effet sur le schéma** | `vehicle_assignment.crew_complete_at` (nouveau) ; `intervention.status` `MOBILISATION` renommé `DISPATCHED` ; `firefighter.status` `DISPATCHED` renommé `MOBILIZED` ; `crew_member.engage_le` renommé `mobilized_at` ; nouveaux types de journal `CREW_COMPLETE` et `CREW_INCOMPLETE_AT_DEPARTURE`. Repris dans le SFD v0.9 (§2, §7.2, §7.4 et §12.1). |
 
 ### P8. POC sans App Pompier (retour du jalon, point 3)
 
 | | |
 |---|---|
-| **Proposition** | La mobilisation des pompiers est **désactivable par configuration** (`sdmis.mobilisation-pompiers.active=false` dans `application.yml`, pas en base). Désactivée : aucune alerte n'est envoyée, aucun `equipier` n'est créé, RG09 n'est pas contrôlé, `equipage_constitue_le` reste NULL et le QG affiche « équipage non suivi ». Le parcours d'un incident devient : déclaration → proposition → validation → **ordre de mission** → départ, arrivée, fin par radio → clôture. |
-| **Pourquoi** | Grâce à P7, le suivi du véhicule ne dépend pas des pompiers : il suffit de ne pas lancer le second suivi. Aucune table n'est à changer, `alerte` et `equipier` sont déjà facultatives. On active la mobilisation quand l'App Pompier et Firebase sont prêts, sans migration. |
-| **Effet sur le schéma** | Aucun. Ordre de développement conseillé des tables : référentiels, `incident`, `intervention`, `affectation_vehicule`, radio et suivi (§8) d'abord ; `pompier`, `alerte`, `equipier`, `jeton_fcm`, `notification_push`, puis les missions planifiées, ensuite. |
+| **Proposition** | La mobilisation des pompiers est **désactivable par configuration** (`sdmis.firefighter-mobilization.enabled=false` dans `application.yml`, pas en base). Désactivée : aucune alerte n'est envoyée, aucun `crew_member` n'est créé, RG09 n'est pas contrôlé, `crew_complete_at` reste NULL et le QG affiche « équipage non suivi ». Le parcours d'un incident devient : déclaration → proposition → validation → **ordre de mission** → départ, arrivée, fin par radio → clôture. |
+| **Pourquoi** | Grâce à P7, le suivi du véhicule ne dépend pas des pompiers : il suffit de ne pas lancer le second suivi. Aucune table n'est à changer, `alert` et `crew_member` sont déjà facultatives. On active la mobilisation quand l'App Pompier et Firebase sont prêts, sans migration. |
+| **Effet sur le schéma** | Aucun. Ordre de développement conseillé des tables : référentiels, `incident`, `intervention`, `vehicle_assignment`, radio et suivi (§8) d'abord ; `firefighter`, `alert`, `crew_member`, `fcm_token`, `push_notification`, puis les missions planifiées, ensuite. |
 
 ---
 
@@ -962,51 +968,51 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 ### 10.1 Cas d'usage → tables
 
-**É** = écrite, **L** = lue. `evenement_incident`, `evenement_mission` et `cle_idempotence` sont écrites par presque tous les cas d'usage métier ; elles sont indiquées quand elles jouent un rôle particulier.
+**É** = écrite, **L** = lue. `incident_event`, `mission_event` et `idempotency_key` sont écrites par presque tous les cas d'usage métier ; elles sont indiquées quand elles jouent un rôle particulier.
 
 | UC | Acteur (réel ou simulé) | Tables écrites (É) | Tables lues (L) |
 |---|---|---|---|
-| UC01 Déclarer un incident | Opérateur QG, **opérateur simulé** (rôle `operateur_simule`) | `incident`, `evenement_incident` ; `NOTIFY incident_a_traiter` | `type_incident`, `utilisateur`, `incident` (doublon proche, 2b) |
-| UC02 Superviser | Opérateur QG | — | `incident`, `intervention`, `affectation_vehicule`, `vehicule`, `vehicule_etat_radio`, `vehicule_capteur_courant`, `caserne`, `pompier`, `mission_planifiee`, `demande_renfort` |
-| UC03 Valider la proposition | Opérateur QG ; service de décision | `intervention` (`PROPOSEE` → `ENGAGEE`, `numero_radio`), `affectation_vehicule`, `vehicule.statut`, `incident.statut`, `alerte`, `trame_emise`, `notification_push` | `moyen_requis`, `type_vehicule`, `reservation_vehicule`, `inscription_mission`, `vehicule_etat_radio` |
-| UC04 Intervention manuelle | Opérateur QG | comme UC03, `mode = 'MANUELLE'` | `vehicule`, `reservation_vehicule` (3b) |
-| UC05 Renfort | Pompier, **pompier simulé** ; Opérateur QG | `demande_renfort`, `demande_renfort_moyen` ; `NOTIFY incident_a_traiter` ; `intervention` (`motif = 'RENFORT'`, `demande_renfort_id`) ; `notification_push` (réponse) | `intervention`, `equipier` |
-| UC06 Clôturer | Opérateur QG | `incident` (`CLOS` / `ANNULE`) ; à l'annulation, `intervention` et `affectation_vehicule` de la proposition ouverte | `intervention`, `affectation_vehicule`, `compte_rendu`, `evenement_incident` |
-| UC07 Accepter une alerte | Pompier, **pompier simulé** | `alerte`, `equipier`, `pompier.statut` | `jeton_fcm`, `intervention`, `incident`, `vehicule`, `caserne` |
-| UC08 Disponibilité | Pompier, **pompier simulé** | `pompier.statut` | `inscription_mission`, `alerte`, `equipier` |
-| UC09 Départ / arrivée | Équipe véhicule, **véhicule simulé** | `trame_recue`, `affectation_vehicule`, `vehicule.statut`, `intervention.statut`, `vehicule_etat_radio`, `position_vehicule`, `mesure_capteur`, `vehicule_capteur_courant` | `vehicule` (par `id_radio`), affectation active du véhicule |
-| UC10 Fin d'intervention | Équipe véhicule, **véhicule simulé** | `trame_recue`, `affectation_vehicule`, `vehicule.statut`, `intervention.statut` (verrou du parent), `incident.statut` (`RESOLU`), `equipier.libere_le`, `pompier.statut` | `affectation_vehicule` |
-| UC11 Compte rendu | Pompier, **pompier simulé** | `compte_rendu` | `equipier`, `incident.statut` |
-| UC12 Référentiels | Administrateur | `caserne`, `type_vehicule`, `type_incident`, `moyen_requis`, `vehicule` (+ `vehicule_etat_radio`), `code_capteur` | — |
-| UC13 Comptes | Administrateur | `utilisateur`, `pompier` (+ Keycloak, avec compensation) | `caserne` |
-| UC14 Historique | Opérateur, Administrateur | — | `incident`, `evenement_incident`, `intervention`, `affectation_vehicule` (caserne recopiée), `equipier`, `compte_rendu`, `position_vehicule` |
-| UC15 Générer des incidents | Simulation | via UC01 ; évolution : `incident.gravite`, `gravite_traitee` + `evenement_incident` (`GRAVITE_MODIFIEE`) par l'opérateur simulé sur ses incidents (H20) | — |
-| UC16 Simuler les véhicules | **Simulateur de camions** : programme sur PC relié en série à un micro:bit dédié (équipe IoT, décision du 11/12) ; ne fait plus partie du module de simulation | via la radio, comme un vrai véhicule (UC09, UC10) | `vehicule.simule` (affichage) |
-| UC17 Créer une mission | Opérateur QG | `mission_planifiee`, `reservation_vehicule`, `evenement_mission` | `vehicule`, `reservation_vehicule` |
-| UC18 Notifier les volontaires | Opérateur QG | `mission_planifiee`, `notification_push`, `evenement_mission` | `jeton_fcm` |
-| UC19 S'inscrire | Pompier, **pompier simulé** | `inscription_mission`, `mission_planifiee`, `evenement_mission` | `mission_planifiee` |
-| UC20 Lancer la mission | Opérateur QG (proposé par le système) | `mission_planifiee` (`lancement_propose_le`, `EN_COURS`, `incident_id`), `incident`, `intervention` (`motif = 'MISSION_PLANIFIEE'`), `affectation_vehicule`, `equipier`, `trame_emise` | `reservation_vehicule`, `inscription_mission` |
+| UC01 Déclarer un incident | Opérateur QG, **opérateur simulé** (rôle `simulated_operator`) | `incident`, `incident_event` ; `NOTIFY incident_to_process` | `incident_type`, `user_account`, `incident` (doublon proche, 2b) |
+| UC02 Superviser | Opérateur QG | — | `incident`, `intervention`, `vehicle_assignment`, `vehicle`, `vehicle_radio_state`, `current_sensor_value`, `station`, `firefighter`, `planned_mission`, `reinforcement_request` |
+| UC03 Valider la proposition | Opérateur QG ; service de décision | `intervention` (`PROPOSED` → `DISPATCHED`, `radio_number`), `vehicle_assignment`, `vehicle.status`, `incident.status`, `alert`, `sent_frame`, `push_notification` | `required_resource`, `vehicle_type`, `vehicle_reservation`, `mission_registration`, `vehicle_radio_state` |
+| UC04 Intervention manuelle | Opérateur QG | comme UC03, `mode = 'MANUAL'` | `vehicle`, `vehicle_reservation` (3b) |
+| UC05 Renfort | Pompier, **pompier simulé** ; Opérateur QG | `reinforcement_request`, `reinforcement_request_item` ; `NOTIFY incident_to_process` ; `intervention` (`reason = 'REINFORCEMENT'`, `reinforcement_request_id`) ; `push_notification` (réponse) | `intervention`, `crew_member` |
+| UC06 Clôturer | Opérateur QG | `incident` (`CLOSED` / `CANCELLED`) ; à l'annulation, `intervention` et `vehicle_assignment` de la proposition ouverte | `intervention`, `vehicle_assignment`, `field_report`, `incident_event` |
+| UC07 Accepter une alerte | Pompier, **pompier simulé** | `alert`, `crew_member`, `firefighter.status` | `fcm_token`, `intervention`, `incident`, `vehicle`, `station` |
+| UC08 Disponibilité | Pompier, **pompier simulé** | `firefighter.status` | `mission_registration`, `alert`, `crew_member` |
+| UC09 Départ / arrivée | Équipe véhicule, **véhicule simulé** | `received_frame`, `vehicle_assignment`, `vehicle.status`, `intervention.status`, `vehicle_radio_state`, `vehicle_position`, `sensor_measurement`, `current_sensor_value` | `vehicle` (par `radio_id`), affectation active du véhicule |
+| UC10 Fin d'intervention | Équipe véhicule, **véhicule simulé** | `received_frame`, `vehicle_assignment`, `vehicle.status`, `intervention.status` (verrou du parent), `incident.status` (`RESOLVED`), `crew_member.released_at`, `firefighter.status` | `vehicle_assignment` |
+| UC11 Compte rendu | Pompier, **pompier simulé** | `field_report` | `crew_member`, `incident.status` |
+| UC12 Référentiels | Administrateur | `station`, `vehicle_type`, `incident_type`, `required_resource`, `vehicle` (+ `vehicle_radio_state`), `sensor_code` | — |
+| UC13 Comptes | Administrateur | `user_account`, `firefighter` (+ Keycloak, avec compensation) | `station` |
+| UC14 Historique | Opérateur, Administrateur | — | `incident`, `incident_event`, `intervention`, `vehicle_assignment` (caserne recopiée), `crew_member`, `field_report`, `vehicle_position` |
+| UC15 Générer des incidents | Simulation | via UC01 ; évolution : `incident.severity`, `processed_severity` + `incident_event` (`SEVERITY_CHANGED`) par l'opérateur simulé sur ses incidents (H20) | — |
+| UC16 Simuler les véhicules | **Simulateur de camions** : programme sur PC relié en série à un micro:bit dédié (équipe IoT, décision du 11/12) ; ne fait plus partie du module de simulation | via la radio, comme un vrai véhicule (UC09, UC10) | `vehicle.simulated` (affichage) |
+| UC17 Créer une mission | Opérateur QG | `planned_mission`, `vehicle_reservation`, `mission_event` | `vehicle`, `vehicle_reservation` |
+| UC18 Notifier les volontaires | Opérateur QG | `planned_mission`, `push_notification`, `mission_event` | `fcm_token` |
+| UC19 S'inscrire | Pompier, **pompier simulé** | `mission_registration`, `planned_mission`, `mission_event` | `planned_mission` |
+| UC20 Lancer la mission | Opérateur QG (proposé par le système) | `planned_mission` (`launch_proposed_at`, `IN_PROGRESS`, `incident_id`), `incident`, `intervention` (`reason = 'PLANNED_MISSION'`), `vehicle_assignment`, `crew_member`, `sent_frame` | `vehicle_reservation`, `mission_registration` |
 | UC21 Simuler les pompiers | Simulation | via l'API de l'App Pompier (UC05, UC07, UC08, UC11, UC19) | mêmes lectures qu'un vrai pompier (H21) |
 
 ### 10.2 Tables → cas d'usage
 
 | Table | Domaine | Créée / modifiée par | Lue par |
 |---|---|---|---|
-| `caserne`, `type_vehicule`, `type_incident`, `moyen_requis`, `code_capteur` | Référentiels | UC12 (`code_capteur` aussi par la télémétrie) | UC01 à UC04, UC07, UC09, UC17, service de décision |
-| `vehicule` | Référentiels + état | UC12 ; statut : UC03, UC04, UC09, UC10, UC20 | UC02, UC03, UC04, UC17 |
-| `vehicule_etat_radio`, `vehicule_capteur_courant` | Suivi radio | trames POSITION et TÉLÉMÉTRIE | UC02, service de décision |
-| `utilisateur`, `pompier` | Comptes | UC13, connexion ; `pompier.statut` : UC07, UC08, UC10, UC20 | partout |
-| `jeton_fcm`, `notification_push` | Comptes, notifications | App Pompier (C17) ; envois FCM | UC05, UC07, UC18, UC19 |
+| `station`, `vehicle_type`, `incident_type`, `required_resource`, `sensor_code` | Référentiels | UC12 (`sensor_code` aussi par la télémétrie) | UC01 à UC04, UC07, UC09, UC17, service de décision |
+| `vehicle` | Référentiels + état | UC12 ; statut : UC03, UC04, UC09, UC10, UC20 | UC02, UC03, UC04, UC17 |
+| `vehicle_radio_state`, `current_sensor_value` | Suivi radio | trames POSITION et TÉLÉMÉTRIE | UC02, service de décision |
+| `user_account`, `firefighter` | Comptes | UC13, connexion ; `firefighter.status` : UC07, UC08, UC10, UC20 | partout |
+| `fcm_token`, `push_notification` | Comptes, notifications | App Pompier (C17) ; envois FCM | UC05, UC07, UC18, UC19 |
 | `incident` | Incidents | UC01, UC06, UC15, UC20, service de décision (statut) | UC02, UC14 |
-| `evenement_incident`, `evenement_mission` | Historique | backend seul | UC06, UC14 |
-| `intervention`, `affectation_vehicule` | Interventions | UC03, UC04, UC05, UC09, UC10, UC20, service de décision | UC02, UC06, UC14 |
-| `alerte`, `equipier` | Personnel engagé | UC03, UC04, UC07, UC10, UC20 | UC02, UC05, UC08, UC11 |
-| `demande_renfort`, `demande_renfort_moyen` | Renforts | UC05 | UC02, service de décision |
-| `compte_rendu` | Terrain | UC11 | UC06, UC14 |
-| `mission_planifiee`, `reservation_vehicule`, `inscription_mission` | Missions | UC17 à UC20 | UC02, UC04, UC08, service de décision |
-| `position_vehicule`, `mesure_capteur` | Suivi radio | UC09, UC10, UC16 | UC14 |
-| `trame_recue`, `trame_emise` | Technique radio | réception et émission des trames | — |
-| `cle_idempotence` | Technique API | requêtes de l'App Pompier | — |
+| `incident_event`, `mission_event` | Historique | backend seul | UC06, UC14 |
+| `intervention`, `vehicle_assignment` | Interventions | UC03, UC04, UC05, UC09, UC10, UC20, service de décision | UC02, UC06, UC14 |
+| `alert`, `crew_member` | Personnel engagé | UC03, UC04, UC07, UC10, UC20 | UC02, UC05, UC08, UC11 |
+| `reinforcement_request`, `reinforcement_request_item` | Renforts | UC05 | UC02, service de décision |
+| `field_report` | Terrain | UC11 | UC06, UC14 |
+| `planned_mission`, `vehicle_reservation`, `mission_registration` | Missions | UC17 à UC20 | UC02, UC04, UC08, service de décision |
+| `vehicle_position`, `sensor_measurement` | Suivi radio | UC09, UC10, UC16 | UC14 |
+| `received_frame`, `sent_frame` | Technique radio | réception et émission des trames | — |
+| `idempotency_key` | Technique API | requêtes de l'App Pompier | — |
 
 ### 10.3 Ce que la simulation laisse en base
 
@@ -1014,10 +1020,10 @@ La simulation n'écrit jamais directement en base (CDC §3.1) et ne tourne que s
 
 | Simulation | Trace en base | Comment la reconnaître |
 |---|---|---|
-| Opérateurs simulés (UC15 → UC01) | `incident`, `evenement_incident` | `declare_par` / `auteur_id` → `utilisateur.type_compte = 'OPERATEUR_SIMULE'` |
-| Incidents transmis à l'opérateur humain (UC15, 2e mode) | `incident` saisi par un compte `HUMAIN` | **Indiscernable** d'un vrai appel : c'est pourquoi la simulation ne tourne que sur une base de démonstration |
-| Véhicules simulés (UC16, simulateur de camions) | `position_vehicule`, `mesure_capteur`, `trame_recue`, `affectation_vehicule`… | `vehicule.simule = true` ; leurs trames sont identiques à celles d'un vrai véhicule |
-| Pompiers simulés (UC21) | `alerte`, `equipier`, `inscription_mission`, `compte_rendu`, `demande_renfort` | `utilisateur.type_compte = 'POMPIER_SIMULE'` |
+| Opérateurs simulés (UC15 → UC01) | `incident`, `incident_event` | `reported_by` / `author_id` → `user_account.account_type = 'SIMULATED_OPERATOR'` |
+| Incidents transmis à l'opérateur humain (UC15, 2e mode) | `incident` saisi par un compte `HUMAN` | **Indiscernable** d'un vrai appel : c'est pourquoi la simulation ne tourne que sur une base de démonstration |
+| Véhicules simulés (UC16, simulateur de camions) | `vehicle_position`, `sensor_measurement`, `received_frame`, `vehicle_assignment`… | `vehicle.simulated = true` ; leurs trames sont identiques à celles d'un vrai véhicule |
+| Pompiers simulés (UC21) | `alert`, `crew_member`, `mission_registration`, `field_report`, `reinforcement_request` | `user_account.account_type = 'SIMULATED_FIREFIGHTER'` |
 
 ---
 
@@ -1025,27 +1031,27 @@ La simulation n'écrit jamais directement en base (CDC §3.1) et ne tourne que s
 
 | # | Hypothèse | Statut |
 |---|---|---|
-| H8 | « Événement planifié » est un `type_incident` avec `systeme = true`, créé par migration, non modifiable (code radio compris). | À valider |
+| H8 | « Événement planifié » est un `incident_type` avec `system_managed = true`, créé par migration, non modifiable (code radio compris). | À valider |
 | H9 | « Réservé » **n'est pas stocké** : il se déduit du créneau de la mission (§12.13). La version 0.4 le stockait pour l'affichage et le blocage d'UC08, avec une tâche planifiée ; le service de décision ne s'y fiait déjà pas. | Revu (v0.5) |
-| H10 | `numero_radio` distinct de `id`, attribué à la validation par une séquence qui reboucle ; l'intervention d'une trame est retrouvée par le véhicule. | Corrigé (v0.3) |
-| H11 | 🤝 Les renvois au bout de 2 s sont faits par la passerelle ; le backend suit le résultat final (`echeance_le` ≈ 15 s). Numéros de séquence en `bigint` en attendant C26. | À valider avec l'équipe Mobile |
-| H12 | Un code capteur inconnu est créé automatiquement (`declare = false`) ; la FK est gardée. | Corrigé (v0.3) |
-| H13 | `en_service` (administrateur) séparé du statut opérationnel ; `INDISPONIBLE` = code radio 5 seulement. | Corrigé (v0.3) |
-| H15 | Un renfort accepté est une **nouvelle intervention** (`motif = 'RENFORT'`) sur le même incident. | À valider |
-| H16 | Comptes simulés dans `utilisateur` (`type_compte`), véhicules simulés `simule = true`, simulation sur base de démonstration seulement. | À valider |
-| H17 | Table `notification_push` ajoutée. | Ajouté (v0.3), facultatif |
-| H18 | `position_vehicule` et `mesure_capteur` sont des tables classiques, comme décidé en W9 ; positions en intervention gardées, le reste purgé chaque jour au-delà de 7 jours. | Revu (v0.5) |
+| H10 | `radio_number` distinct de `id`, attribué à la validation par une séquence qui reboucle ; l'intervention d'une trame est retrouvée par le véhicule. | Corrigé (v0.3) |
+| H11 | 🤝 Les renvois au bout de 2 s sont faits par la passerelle ; le backend suit le résultat final (`deadline_at` ≈ 15 s). Numéros de séquence en `bigint` en attendant C26. | À valider avec l'équipe Mobile |
+| H12 | Un code capteur inconnu est créé automatiquement (`declared = false`) ; la FK est gardée. | Corrigé (v0.3) |
+| H13 | `in_service` (administrateur) séparé du statut opérationnel ; `UNAVAILABLE` = code radio 5 seulement. | Corrigé (v0.3) |
+| H15 | Un renfort accepté est une **nouvelle intervention** (`reason = 'REINFORCEMENT'`) sur le même incident. | À valider |
+| H16 | Comptes simulés dans `user_account` (`account_type`), véhicules simulés `simulated = true`, simulation sur base de démonstration seulement. | À valider |
+| H17 | Table `push_notification` ajoutée. | Ajouté (v0.3), facultatif |
+| H18 | `vehicle_position` et `sensor_measurement` sont des tables classiques, comme décidé en W9 ; positions en intervention gardées, le reste purgé chaque jour au-delà de 7 jours. | Revu (v0.5) |
 | H19 | Longueurs de texte arbitraires (2 000, 500). | À valider |
-| H20 | Un **opérateur simulé** (rôle Keycloak `operateur_simule`) peut déclarer un incident et modifier la gravité des incidents qu'il a déclarés, sauf s'ils sont clos ou annulés. Effet d'un changement de gravité : H27. | SFD corrigé (v0.9, UC13 2a) |
-| H21 | Les **pompiers simulés n'ont pas de jeton FCM**. La simulation interroge l'API de l'App Pompier (`GET /api/v1/moi/alertes?statut=ENVOYEE`, `GET /api/v1/missions?statut=OUVERTE`) toutes les 5 s environ. Le client « mot de passe direct » de la simulation est désactivé dans le realm de production. | À valider |
+| H20 | Un **opérateur simulé** (rôle Keycloak `simulated_operator`) peut déclarer un incident et modifier la gravité des incidents qu'il a déclarés, sauf s'ils sont clos ou annulés. Effet d'un changement de gravité : H27. | SFD corrigé (v0.9, UC13 2a) |
+| H21 | Les **pompiers simulés n'ont pas de jeton FCM**. La simulation interroge l'API de l'App Pompier (`GET /api/v1/me/alerts?status=SENT`, `GET /api/v1/missions?status=OPEN`) toutes les 5 s environ. Le client « mot de passe direct » de la simulation est désactivé dans le realm de production. | À valider |
 | H22 | La durée estimée dépend du type seulement, pas de la gravité. | À valider, peut attendre |
-| H23 | 🤝 ID radio non attribuable : `0` (serveur). L'exclusion de `65535` pour la simulation **n'est plus utile** depuis que les véhicules simulés sont sur un micro:bit dédié avec leurs propres ID ; `id_radio` peut revenir à `1..65535`. | Revu (v0.4), à valider avec l'équipe Radio |
+| H23 | 🤝 ID radio non attribuable : `0` (serveur). L'exclusion de `65535` pour la simulation **n'est plus utile** depuis que les véhicules simulés sont sur un micro:bit dédié avec leurs propres ID ; `radio_id` peut revenir à `1..65535`. | Revu (v0.4), à valider avec l'équipe Radio |
 | H24 | Incohérence du SFD sur le moment de l'ORDRE DE MISSION (UC04 étape 5 contre RG09 et §12.1). | Réponse proposée par P7 (v0.4) : à la validation, en parallèle des alertes. SFD corrigé (v0.9, §12.1 et RG09) |
-| H25 | Les véhicules simulés du micro:bit dédié sont déclarés dans `vehicule` comme des véhicules réels (`simule = true` pour l'affichage seulement) ; leurs clés sont dérivées de la clé principale comme celles des vrais véhicules, sur les micro:bit. | Nouveau (v0.4), à valider avec l'équipe Radio |
-| H26 | Les noms de P7 (`ENGAGEE`, `MOBILISE`) sont repris dans le SFD v0.9 ; ils le seront dans le code partagé (énumérations) et l'App QG. | SFD aligné (v0.5) |
-| H27 | Un changement de gravité avant l'engagement annule la proposition ouverte et la recalcule ; une hausse après l'engagement donne une proposition complémentaire (`motif = 'AGGRAVATION'`). | Nouveau (v0.5), à valider |
-| H28 | Un incident dont **toutes** les interventions ont été annulées ou interrompues, sans qu'aucune n'ait abouti, revient `EN_ATTENTE_VALIDATION` : l'opérateur engage d'autres moyens ou annule l'incident. | Nouveau (v0.5), à valider |
-| H29 | 🤝 L'heure d'une trame est corrigée par `recueLe` au-delà d'une minute d'écart ; l'horloge du PC passerelle est synchronisée. | Nouveau (v0.5), à valider avec l'équipe Mobile |
+| H25 | Les véhicules simulés du micro:bit dédié sont déclarés dans `vehicle` comme des véhicules réels (`simulated = true` pour l'affichage seulement) ; leurs clés sont dérivées de la clé principale comme celles des vrais véhicules, sur les micro:bit. | Nouveau (v0.4), à valider avec l'équipe Radio |
+| H26 | Les noms de P7 (`DISPATCHED`, `MOBILIZED`) sont repris dans le SFD v0.9 ; ils le seront dans le code partagé (énumérations) et l'App QG. | SFD aligné (v0.5) |
+| H27 | Un changement de gravité avant l'engagement annule la proposition ouverte et la recalcule ; une hausse après l'engagement donne une proposition complémentaire (`reason = 'ESCALATION'`). | Nouveau (v0.5), à valider |
+| H28 | Un incident dont **toutes** les interventions ont été annulées ou interrompues, sans qu'aucune n'ait abouti, revient `AWAITING_VALIDATION` : l'opérateur engage d'autres moyens ou annule l'incident. | Nouveau (v0.5), à valider |
+| H29 | 🤝 L'heure d'une trame est corrigée par `receivedAt` au-delà d'une minute d'écart ; l'horloge du PC passerelle est synchronisée. | Nouveau (v0.5), à valider avec l'équipe Mobile |
 | H30 | Après la panne d'un véhicule, le remplaçant est choisi par l'opérateur (UC04) parmi les véhicules disponibles du même type, du plus proche au plus loin ; pas de calcul automatique. | Nouveau (v0.5), à valider |
 
 ---
@@ -1059,30 +1065,30 @@ La simulation n'écrit jamais directement en base (CDC §3.1) et ne tourne que s
 ```sql
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
-ALTER TABLE reservation_vehicule
-  ADD CONSTRAINT ex_reservation_vehicule_chevauchement
-  EXCLUDE USING gist (vehicule_id WITH =, creneau WITH &&)
+ALTER TABLE vehicle_reservation
+  ADD CONSTRAINT ex_vehicle_reservation_overlap
+  EXCLUDE USING gist (vehicle_id WITH =, time_slot WITH &&)
   WHERE (active);
 ```
 
 ### 12.2 RG20 : un pompier, pas deux missions qui se chevauchent
 
 ```sql
-ALTER TABLE inscription_mission
-  ADD CONSTRAINT ex_inscription_chevauchement
-  EXCLUDE USING gist (pompier_id WITH =, creneau WITH &&)
-  WHERE (statut IN ('INSCRIT', 'VALIDEE'));
+ALTER TABLE mission_registration
+  ADD CONSTRAINT ex_mission_registration_overlap
+  EXCLUDE USING gist (firefighter_id WITH =, time_slot WITH &&)
+  WHERE (status IN ('REGISTERED', 'CONFIRMED'));
 
-CREATE FUNCTION propager_creneau_mission() RETURNS trigger AS $$
+CREATE FUNCTION propagate_mission_time_slot() RETURNS trigger AS $$
 BEGIN
-  UPDATE reservation_vehicule SET creneau = NEW.creneau WHERE mission_id = NEW.id;
-  UPDATE inscription_mission  SET creneau = NEW.creneau WHERE mission_id = NEW.id;
+  UPDATE vehicle_reservation SET time_slot = NEW.time_slot WHERE mission_id = NEW.id;
+  UPDATE mission_registration  SET time_slot = NEW.time_slot WHERE mission_id = NEW.id;
   RETURN NEW;
 END $$ LANGUAGE plpgsql;
 
-CREATE TRIGGER trg_mission_creneau
-  AFTER UPDATE OF debut, fin ON mission_planifiee
-  FOR EACH ROW EXECUTE FUNCTION propager_creneau_mission();
+CREATE TRIGGER trg_planned_mission_time_slot
+  AFTER UPDATE OF starts_at, ends_at ON planned_mission
+  FOR EACH ROW EXECUTE FUNCTION propagate_mission_time_slot();
 ```
 
 Un nouveau créneau qui crée un chevauchement fait échouer toute la mise à jour : comportement voulu.
@@ -1090,121 +1096,121 @@ Un nouveau créneau qui crée un chevauchement fait échouer toute la mise à jo
 ### 12.3 UC19 2b : la dernière place
 
 ```sql
-UPDATE mission_planifiee
-   SET nb_inscrits = nb_inscrits + 1, version = version + 1
- WHERE id = :missionId AND statut = 'OUVERTE'
-RETURNING nb_inscrits, nb_pompiers_voulus;
--- 0 ligne : mission plus ouverte → refus. Violation de ck_mission_places → refus (2b).
--- nb_inscrits = nb_pompiers_voulus : COMPLETE + inscriptions VALIDEE (RG21), même transaction.
+UPDATE planned_mission
+   SET registered_count = registered_count + 1, version = version + 1
+ WHERE id = :missionId AND status = 'OPEN'
+RETURNING registered_count, required_firefighter_count;
+-- 0 ligne : mission plus ouverte → refus. Violation de ck_planned_mission_capacity → refus (2b).
+-- registered_count = required_firefighter_count : FULL + inscriptions CONFIRMED (RG21), même transaction.
 
-INSERT INTO inscription_mission (mission_id, pompier_id, creneau)
-SELECT id, :pompierId, creneau FROM mission_planifiee WHERE id = :missionId;
--- Violation de ex_inscription_chevauchement : RG20.
+INSERT INTO mission_registration (mission_id, firefighter_id, time_slot)
+SELECT id, :firefighterId, time_slot FROM planned_mission WHERE id = :missionId;
+-- Violation de ex_mission_registration_overlap : RG20.
 ```
 
 ### 12.4 UC04 5a : un véhicule engagé une seule fois
 
 ```sql
-CREATE UNIQUE INDEX ux_affectation_vehicule_active
-  ON affectation_vehicule (vehicule_id)
-  WHERE statut IN ('ENGAGE', 'EN_ROUTE', 'SUR_PLACE', 'RETOUR');
+CREATE UNIQUE INDEX ux_vehicle_assignment_active
+  ON vehicle_assignment (vehicle_id)
+  WHERE status IN ('DISPATCHED', 'EN_ROUTE', 'ON_SITE', 'RETURNING');
 ```
 
 ### 12.5 Idempotence du service de décision
 
 ```sql
-CREATE UNIQUE INDEX ux_intervention_proposee_incident
+CREATE UNIQUE INDEX ux_intervention_proposed_incident
   ON intervention (incident_id)
-  WHERE statut = 'PROPOSEE' AND demande_renfort_id IS NULL;
+  WHERE status = 'PROPOSED' AND reinforcement_request_id IS NULL;
 
-CREATE UNIQUE INDEX ux_intervention_proposee_renfort
-  ON intervention (demande_renfort_id)
-  WHERE statut = 'PROPOSEE';
+CREATE UNIQUE INDEX ux_intervention_proposed_reinforcement
+  ON intervention (reinforcement_request_id)
+  WHERE status = 'PROPOSED';
 
-CREATE UNIQUE INDEX ux_intervention_numero_radio_actif
-  ON intervention (numero_radio)
-  WHERE statut IN ('ENGAGEE', 'EN_COURS', 'SUR_PLACE');
+CREATE UNIQUE INDEX ux_intervention_active_radio_number
+  ON intervention (radio_number)
+  WHERE status IN ('DISPATCHED', 'IN_PROGRESS', 'ON_SITE');
 ```
 
 Le service insère sa proposition avec `ON CONFLICT DO NOTHING` ; aucune ligne insérée → un autre calcul l'a déjà fait, il s'arrête.
 
 ### 12.6 Transitions qui dépendent des lignes sœurs (UC06, UC09, UC10)
 
-Ordre des verrous, le même pour tous : véhicules (par `vehicule_id` croissant), intervention, incident, pompiers.
+Ordre des verrous, le même pour tous : véhicules (par `vehicle_id` croissant), intervention, incident, pompiers.
 
 ```sql
 -- Traitement d'une trame STATUT 3 « fin » ; :t est l'heure retenue (§8.5)
-SELECT 1 FROM vehicule_etat_radio WHERE vehicule_id = :vehiculeId FOR UPDATE;  -- 1. trames du véhicule en série
+SELECT 1 FROM vehicle_radio_state WHERE vehicle_id = :vehicleId FOR UPDATE;    -- 1. trames du véhicule en série
 SELECT 1 FROM intervention WHERE id = :interventionId FOR UPDATE;              -- 2. véhicules de l'intervention en série
 
-UPDATE affectation_vehicule
-   SET statut = 'RETOUR', fin_le = :t, derniere_trame_le = :t
- WHERE id = :affectationId
-   AND statut IN ('ENGAGE', 'EN_ROUTE', 'SUR_PLACE')           -- jamais en arrière
-   AND (derniere_trame_le IS NULL OR derniere_trame_le <= :t); -- trame plus ancienne ignorée
+UPDATE vehicle_assignment
+   SET status = 'RETURNING', work_completed_at = :t, last_status_frame_at = :t
+ WHERE id = :assignmentId
+   AND status IN ('DISPATCHED', 'EN_ROUTE', 'ON_SITE')         -- jamais en arrière
+   AND (last_status_frame_at IS NULL OR last_status_frame_at <= :t); -- trame plus ancienne ignorée
 -- « <= » : deux statuts peuvent porter la même seconde ; la progression suffit à les ordonner.
-UPDATE vehicule SET statut = 'RETOUR', version = version + 1 WHERE id = :vehiculeId;
+UPDATE vehicle SET status = 'RETURNING', version = version + 1 WHERE id = :vehicleId;
 -- puis réévaluation de l'intervention et de l'incident, ci-dessous.
 ```
 
 **Réévaluation**, par une méthode unique appelée après **chaque** fin, annulation ou panne, et après chaque rejet de proposition ou refus de renfort. L'oublier à un seul endroit laisse un incident ouvert pour toujours.
 
 ```sql
--- Intervention : plus aucun véhicule au travail → TERMINEE si l'un d'eux a fini, sinon ANNULEE
+-- Intervention : plus aucun véhicule au travail → COMPLETED si l'un d'eux a fini, sinon CANCELLED
 UPDATE intervention i
-   SET statut     = CASE WHEN f.finie THEN 'TERMINEE' ELSE 'ANNULEE' END,
-       termine_le = CASE WHEN f.finie THEN :t::timestamptz END,
-       annule_le  = CASE WHEN f.finie THEN NULL ELSE :t::timestamptz END,
+   SET status     = CASE WHEN f.completed THEN 'COMPLETED' ELSE 'CANCELLED' END,
+       completed_at = CASE WHEN f.completed THEN :t::timestamptz END,
+       cancelled_at  = CASE WHEN f.completed THEN NULL ELSE :t::timestamptz END,
        version    = i.version + 1
-  FROM (SELECT EXISTS (SELECT 1 FROM affectation_vehicule
-                        WHERE intervention_id = :interventionId AND fin_le IS NOT NULL) AS finie) f
+  FROM (SELECT EXISTS (SELECT 1 FROM vehicle_assignment
+                        WHERE intervention_id = :interventionId AND work_completed_at IS NOT NULL) AS completed) f
  WHERE i.id = :interventionId
-   AND i.statut IN ('ENGAGEE', 'EN_COURS', 'SUR_PLACE')
-   AND NOT EXISTS (SELECT 1 FROM affectation_vehicule
+   AND i.status IN ('DISPATCHED', 'IN_PROGRESS', 'ON_SITE')
+   AND NOT EXISTS (SELECT 1 FROM vehicle_assignment
                     WHERE intervention_id = :interventionId
-                      AND statut IN ('ENGAGE', 'EN_ROUTE', 'SUR_PLACE'));
+                      AND status IN ('DISPATCHED', 'EN_ROUTE', 'ON_SITE'));
 
 -- Incident : rien en cours, rien à valider, aucun renfort ni aggravation en attente
 SELECT 1 FROM incident WHERE id = :incidentId FOR UPDATE;                      -- 3. incident
 UPDATE incident i
-   SET statut  = CASE WHEN EXISTS (SELECT 1 FROM intervention
-                                    WHERE incident_id = i.id AND statut = 'TERMINEE')
-                      THEN 'RESOLU' ELSE 'EN_ATTENTE_VALIDATION' END,          -- H28
+   SET status  = CASE WHEN EXISTS (SELECT 1 FROM intervention
+                                    WHERE incident_id = i.id AND status = 'COMPLETED')
+                      THEN 'RESOLVED' ELSE 'AWAITING_VALIDATION' END,          -- H28
        version = version + 1
- WHERE i.id = :incidentId AND i.statut = 'EN_COURS_TRAITEMENT'
-   AND i.gravite <= i.gravite_traitee
+ WHERE i.id = :incidentId AND i.status = 'IN_PROGRESS'
+   AND i.severity <= i.processed_severity
    AND NOT EXISTS (SELECT 1 FROM intervention
                     WHERE incident_id = i.id
-                      AND statut IN ('PROPOSEE', 'ENGAGEE', 'EN_COURS', 'SUR_PLACE'))
-   AND NOT EXISTS (SELECT 1 FROM demande_renfort
-                    WHERE incident_id = i.id AND statut = 'EN_ATTENTE');
+                      AND status IN ('PROPOSED', 'DISPATCHED', 'IN_PROGRESS', 'ON_SITE'))
+   AND NOT EXISTS (SELECT 1 FROM reinforcement_request
+                    WHERE incident_id = i.id AND status = 'PENDING');
 ```
 
 Une intervention **sans véhicule** (mission planifiée, RG16) n'a pas de trame de fin : l'opérateur la termine lui-même, puis l'incident est réévalué.
 
-**Annulation d'une intervention par l'opérateur** (`ENGAGEE` ou `EN_COURS`), avec les mêmes verrous, pris **avant** de numéroter la trame ANNULATION :
+**Annulation d'une intervention par l'opérateur** (`DISPATCHED` ou `IN_PROGRESS`), avec les mêmes verrous, pris **avant** de numéroter la trame ANNULATION :
 
 | Véhicule | Affectation | Véhicule | Équipiers |
 |---|---|---|---|
-| Pas encore parti (`ENGAGE`) | `ANNULE` | `DISPONIBLE` | Libérés aussitôt, alertes en attente `ANNULEE` |
-| Déjà parti (`EN_ROUTE`) | `RETOUR`, sans `fin_le` | `RETOUR`, puis `DISPONIBLE` à la trame STATUT 4 | Libérés au retour en caserne |
+| Pas encore parti (`DISPATCHED`) | `CANCELLED` | `AVAILABLE` | Libérés aussitôt, alertes en attente `CANCELLED` |
+| Déjà parti (`EN_ROUTE`) | `RETURNING`, sans `work_completed_at` | `RETURNING`, puis `AVAILABLE` à la trame STATUT 4 | Libérés au retour en caserne |
 
 Le véhicule en route garde ainsi une affectation active : la trame « disponible en caserne » s'y rattache, et il ne peut pas être engagé ailleurs entre-temps.
 
-**Panne en intervention** (STATUT 5) : l'affectation passe `INTERROMPU`, le véhicule `INDISPONIBLE`, les alertes en attente `ANNULEE` ; les équipiers sont libérés, donc de nouveau alertables ; le journal reçoit `VEHICULE_EN_PANNE` et le QG est prévenu pour choisir un remplaçant (H30). L'intervention est ensuite réévaluée.
+**Panne en intervention** (STATUT 5) : l'affectation passe `INTERRUPTED`, le véhicule `UNAVAILABLE`, les alertes en attente `CANCELLED` ; les équipiers sont libérés, donc de nouveau alertables ; le journal reçoit `VEHICLE_BROKEN_DOWN` et le QG est prévenu pour choisir un remplaçant (H30). L'intervention est ensuite réévaluée.
 
 ### 12.7 Numéro radio d'intervention
 
 ```sql
-CREATE SEQUENCE seq_numero_radio MINVALUE 1 MAXVALUE 65535 CYCLE;
+CREATE SEQUENCE intervention_radio_number_seq MINVALUE 1 MAXVALUE 65535 CYCLE;
 
 -- À la validation (UC03, UC04, UC20) :
--- après le verrou des vehicule_etat_radio concernés (§12.6)
+-- après le verrou des vehicle_radio_state concernés (§12.6)
 UPDATE intervention
-   SET statut = 'ENGAGEE', numero_radio = nextval('seq_numero_radio'),
-       valide_par = :operateur, valide_le = now(), version = version + 1
- WHERE id = :id AND version = :version AND statut = 'PROPOSEE';
--- Violation de ux_intervention_numero_radio_actif (après 65 535 validations,
+   SET status = 'DISPATCHED', radio_number = nextval('intervention_radio_number_seq'),
+       validated_by = :operatorId, validated_at = now(), version = version + 1
+ WHERE id = :id AND version = :version AND status = 'PROPOSED';
+-- Violation de ux_intervention_active_radio_number (après 65 535 validations,
 -- si une intervention très ancienne est encore active) : réessayer avec la valeur suivante.
 ```
 
@@ -1212,74 +1218,74 @@ UPDATE intervention
 
 ```sql
 -- Choix des candidats pour un véhicule (P5) :
-SELECT p.utilisateur_id
-  FROM pompier p
-  JOIN caserne c ON c.id = p.caserne_id
- WHERE p.actif AND p.statut = 'DISPONIBLE'
-   AND NOT EXISTS (SELECT 1 FROM alerte a
-                    WHERE a.pompier_id = p.utilisateur_id
-                      AND ((a.affectation_vehicule_id = :affectationId AND a.relance = :relance)
+SELECT p.user_account_id
+  FROM firefighter p
+  JOIN station c ON c.id = p.station_id
+ WHERE p.active AND p.status = 'AVAILABLE'
+   AND NOT EXISTS (SELECT 1 FROM alert a
+                    WHERE a.firefighter_id = p.user_account_id
+                      AND ((a.vehicle_assignment_id = :assignmentId AND a.alert_round = :alert_round)
                            -- sans relance, un refus vaut pour toute l'intervention
-                           OR (:relance = 0 AND a.intervention_id = :interventionId
-                               AND a.statut IN ('REFUSEE', 'EXPIREE'))))
-   AND NOT EXISTS (SELECT 1 FROM inscription_mission i
-                    WHERE i.pompier_id = p.utilisateur_id AND i.statut IN ('INSCRIT','VALIDEE')
-                      AND i.creneau && tstzrange(now(), now() + :duree))
+                           OR (:alert_round = 0 AND a.intervention_id = :interventionId
+                               AND a.status IN ('DECLINED', 'EXPIRED'))))
+   AND NOT EXISTS (SELECT 1 FROM mission_registration i
+                    WHERE i.firefighter_id = p.user_account_id AND i.status IN ('REGISTERED','CONFIRMED')
+                      AND i.time_slot && tstzrange(now(), now() + :duration))
  -- La caserne du véhicule est à distance 0 : elle passe en premier.
- ORDER BY ST_Distance(c.position, (SELECT position FROM caserne WHERE id = :caserneVehicule)),
-          p.statut_modifie_le
- LIMIT :nbManquants
+ ORDER BY ST_Distance(c.position, (SELECT position FROM station WHERE id = :vehicleStationId)),
+          p.status_changed_at
+ LIMIT :missingCount
  FOR UPDATE OF p SKIP LOCKED;
--- puis, même transaction : pompier.statut = 'ALERTE' et INSERT INTO alerte.
+-- puis, même transaction : firefighter.status = 'ALERTED' et INSERT INTO alert.
 
 -- Réponse du pompier :
-UPDATE alerte SET statut = 'ACCEPTEE', repondue_le = now()
- WHERE id = :alerteId AND pompier_id = :moi
-   AND statut = 'ENVOYEE' AND expire_le > now();
+UPDATE alert SET status = 'ACCEPTED', responded_at = now()
+ WHERE id = :alertId AND firefighter_id = :currentUserId
+   AND status = 'SENT' AND expires_at > now();
 -- 0 ligne → 409 « alerte expirée ou déjà traitée ».
 ```
 
 ### 12.9 Tables de suivi et purge
 
 ```sql
-CREATE TABLE position_vehicule (
-  vehicule_id     bigint      NOT NULL REFERENCES vehicule(id),
-  horodatage      timestamptz NOT NULL,
-  recue_le        timestamptz NOT NULL DEFAULT now(),
+CREATE TABLE vehicle_position (
+  vehicle_id     bigint      NOT NULL REFERENCES vehicle(id),
+  recorded_at      timestamptz NOT NULL,
+  received_at        timestamptz NOT NULL DEFAULT now(),
   position        geography(Point,4326) NOT NULL,
-  vitesse_kmh     smallint CHECK (vitesse_kmh BETWEEN 0 AND 255),
-  cap_deg         smallint CHECK (cap_deg BETWEEN 0 AND 359),
-  en_intervention boolean     NOT NULL,
-  CONSTRAINT pk_position_vehicule PRIMARY KEY (vehicule_id, horodatage)
+  speed_kmh     smallint CHECK (speed_kmh BETWEEN 0 AND 255),
+  heading_deg         smallint CHECK (heading_deg BETWEEN 0 AND 359),
+  during_intervention boolean     NOT NULL,
+  CONSTRAINT pk_vehicle_position PRIMARY KEY (vehicle_id, recorded_at)
 );
-CREATE INDEX ix_position_vehicule_purge ON position_vehicule (horodatage) WHERE NOT en_intervention;
+CREATE INDEX ix_vehicle_position_purge ON vehicle_position (recorded_at) WHERE NOT during_intervention;
 
-CREATE TABLE mesure_capteur (
-  vehicule_id  bigint      NOT NULL REFERENCES vehicule(id),
-  code_capteur smallint    NOT NULL REFERENCES code_capteur(code),
-  horodatage   timestamptz NOT NULL,
-  valeur_brute smallint    NOT NULL,
-  CONSTRAINT pk_mesure_capteur PRIMARY KEY (vehicule_id, code_capteur, horodatage)
+CREATE TABLE sensor_measurement (
+  vehicle_id  bigint      NOT NULL REFERENCES vehicle(id),
+  sensor_code smallint    NOT NULL REFERENCES sensor_code(code),
+  recorded_at   timestamptz NOT NULL,
+  raw_value smallint    NOT NULL,
+  CONSTRAINT pk_sensor_measurement PRIMARY KEY (vehicle_id, sensor_code, recorded_at)
 );
-CREATE INDEX ix_mesure_capteur_horodatage ON mesure_capteur (horodatage);
+CREATE INDEX ix_sensor_measurement_recorded_at ON sensor_measurement (recorded_at);
 
 -- Purge quotidienne (tâche planifiée du backend) :
-DELETE FROM position_vehicule WHERE NOT en_intervention AND horodatage < now() - interval '7 days';
-DELETE FROM mesure_capteur    WHERE horodatage < now() - interval '7 days';
+DELETE FROM vehicle_position WHERE NOT during_intervention AND recorded_at < now() - interval '7 days';
+DELETE FROM sensor_measurement    WHERE recorded_at < now() - interval '7 days';
 ```
 
 ### 12.10 Clé d'idempotence dans la transaction métier
 
 ```sql
 BEGIN;
-INSERT INTO cle_idempotence (utilisateur_id, cle, empreinte_requete, methode_route)
-VALUES (:u, :cle, :empreinte, :route)
+INSERT INTO idempotency_key (user_account_id, key, request_fingerprint, method_route)
+VALUES (:u, :key, :fingerprint, :route)
 ON CONFLICT DO NOTHING;
 -- 0 ligne insérée : relire la ligne (une requête concurrente attend ici le commit de la première).
---   empreinte différente → 422 ; code_http renseigné → rejouer la réponse.
+--   empreinte différente → 422 ; http_status renseigné → rejouer la réponse.
 -- 1 ligne insérée : traitement métier, puis
-UPDATE cle_idempotence SET code_http = :code, corps_reponse = :corps
- WHERE utilisateur_id = :u AND cle = :cle;
+UPDATE idempotency_key SET http_status = :code, response_body = :corps
+ WHERE user_account_id = :u AND key = :key;
 COMMIT;
 ```
 
@@ -1287,9 +1293,9 @@ COMMIT;
 
 `keycloak_sub` est obligatoire : le compte Keycloak est donc créé **avant** l'insertion en base.
 
-1. Vérifier en base que l'`identifiant` est libre et que la caserne existe.
-2. Chercher le compte Keycloak par `username` : s'il existe sans ligne `utilisateur` (tentative précédente interrompue), reprendre son `sub` et réappliquer le rôle demandé ; sinon, le créer (API d'administration) et récupérer son `sub`.
-3. Insérer `utilisateur` (et `pompier`) avec ce `sub`, dans une seule transaction.
+1. Vérifier en base que l'`username` est libre et que la caserne existe.
+2. Chercher le compte Keycloak par `username` : s'il existe sans ligne `user_account` (tentative précédente interrompue), reprendre son `sub` et réappliquer le rôle demandé ; sinon, le créer (API d'administration) et récupérer son `sub`.
+3. Insérer `user_account` (et `firefighter`) avec ce `sub`, dans une seule transaction.
 4. Si cette transaction échoue, supprimer le compte Keycloak créé à l'étape 2 (compensation) et renvoyer l'erreur.
 
 Si le backend s'arrête entre les étapes 2 et 3, le compte existe dans Keycloak seulement : il ne donne accès à rien (`403`, P3), et une nouvelle tentative le reprend à l'étape 2.
@@ -1298,14 +1304,14 @@ Si le backend s'arrête entre les étapes 2 et 3, le compte existe dans Keycloak
 
 ```sql
 CREATE INDEX ix_incident_position       ON incident            USING gist (position);
-CREATE INDEX ix_vehicule_etat_position  ON vehicule_etat_radio USING gist (derniere_position);
-CREATE INDEX ix_caserne_position        ON caserne             USING gist (position);
-CREATE INDEX ix_mission_position        ON mission_planifiee   USING gist (position);
-CREATE INDEX ix_incident_date           ON incident (date_survenance);
-CREATE INDEX ix_pompier_caserne_statut  ON pompier (caserne_id, statut) WHERE actif;
-CREATE UNIQUE INDEX ux_trame_recue      ON trame_recue (vehicule_id, numero_sequence, empreinte);
-CREATE UNIQUE INDEX ux_trame_emise_attente ON trame_emise (vehicule_id, numero_sequence)
-  WHERE statut IN ('EN_ATTENTE', 'ENVOYEE');
+CREATE INDEX ix_vehicle_radio_state_position  ON vehicle_radio_state USING gist (last_position);
+CREATE INDEX ix_station_position        ON station             USING gist (position);
+CREATE INDEX ix_planned_mission_position        ON planned_mission   USING gist (position);
+CREATE INDEX ix_incident_occurred_at           ON incident (occurred_at);
+CREATE INDEX ix_firefighter_station_status  ON firefighter (station_id, status) WHERE active;
+CREATE UNIQUE INDEX ux_received_frame      ON received_frame (vehicle_id, sequence_number, fingerprint);
+CREATE UNIQUE INDEX ux_sent_frame_pending ON sent_frame (vehicle_id, sequence_number)
+  WHERE status IN ('PENDING', 'SENT');
 -- + un index par clé étrangère (§1), vérifié en CI.
 ```
 
@@ -1313,12 +1319,12 @@ CREATE UNIQUE INDEX ux_trame_emise_attente ON trame_emise (vehicule_id, numero_s
 
 ```sql
 -- Véhicule réservé en ce moment (affichage QG)
-SELECT EXISTS (SELECT 1 FROM reservation_vehicule r
-                WHERE r.vehicule_id = :vehiculeId AND r.active AND r.creneau @> now());
+SELECT EXISTS (SELECT 1 FROM vehicle_reservation r
+                WHERE r.vehicle_id = :vehicleId AND r.active AND r.time_slot @> now());
 
 -- Pompier retenu par une mission en ce moment (affichage, et refus d'un changement de disponibilité, UC08 2a)
-SELECT EXISTS (SELECT 1 FROM inscription_mission i
-                WHERE i.pompier_id = :pompierId AND i.statut IN ('INSCRIT', 'VALIDEE') AND i.creneau @> now());
+SELECT EXISTS (SELECT 1 FROM mission_registration i
+                WHERE i.firefighter_id = :firefighterId AND i.status IN ('REGISTERED', 'CONFIRMED') AND i.time_slot @> now());
 ```
 
-L'API renvoie ce résultat dans un champ `reserve`, à côté du `statut` ; le QG affiche « Réservé » quand il est vrai et que le statut est `DISPONIBLE` (ou `INDISPONIBLE` pour un pompier). Pour **proposer** une ressource, on n'utilise pas cette requête mais celle de P4, qui tient aussi compte des créneaux à venir.
+L'API renvoie ce résultat dans un champ `reserved`, à côté du `status` ; le QG affiche « Réservé » quand il est vrai et que le statut est `AVAILABLE` (ou `UNAVAILABLE` pour un pompier). Pour **proposer** une ressource, on n'utilise pas cette requête mais celle de P4, qui tient aussi compte des créneaux à venir.

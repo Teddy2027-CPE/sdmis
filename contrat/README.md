@@ -6,9 +6,9 @@ Ce dossier contient ce que les deux équipes partagent. Il n'appartient à aucun
 | --- | --- |
 | [`openapi.yaml`](openapi.yaml) | Routes utilisées par l'équipe Mobile (App Pompier, passerelle), écrites **avant** le code. Les routes internes à l'App QG sont générées par springdoc et ne sont pas ici. |
 | [`messages.md`](messages.md) | Messages hors API REST : WebSocket de la passerelle, notifications des téléphones. |
-| [`statuts.md`](statuts.md) | Statuts et codes partagés entre l'API et les trames radio. |
+| [`statuses.md`](statuses.md) | Statuts et codes partagés entre l'API et les trames radio. |
 | [`radio.md`](radio.md) | Encodage des trames, CRC, liaison série, paramètres radio, acquittement. |
-| [`trames.json`](trames.json) | Vecteurs de test des trames radio (SFD §10.2). |
+| [`frames.json`](frames.json) | Vecteurs de test des trames radio (SFD §10.2). |
 
 ## Lire et valider `openapi.yaml`
 
@@ -27,24 +27,24 @@ Forme d'une entrée :
 
 ```json
 {
-  "nom": "position_simple",
+  "name": "simple_position",
   "hex": "01…",
-  "attendu": {
+  "expected": {
     "type": "POSITION",
-    "idRadio": 12,
+    "radioId": 12,
     "sequence": 1,
-    "donnees": { "lat": 45.7640, "lon": 4.8357 }
+    "data": { "lat": 45.7640, "lon": 4.8357 }
   }
 }
 ```
 
-Un codec doit aussi **refuser** les trames abîmées. Ces entrées ont un champ `erreur` à la place de `attendu` :
+Un codec doit aussi **refuser** les trames abîmées. Ces entrées ont un champ `error` à la place de `expected` :
 
 ```json
 {
-  "nom": "erreur_crc",
+  "name": "error_crc",
   "hex": "03…",
-  "erreur": "CRC_INVALIDE"
+  "error": "INVALID_CRC"
 }
 ```
 

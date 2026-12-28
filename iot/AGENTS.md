@@ -1,6 +1,6 @@
 # Consignes : `iot/`
 
-- **Format des trames** : voir `contrat/AGENTS.md` et SFD §10.2. Le codec se teste avec les vecteurs de `contrat/trames.json`. Liaison série, paramètres radio et acquittement : `contrat/radio.md`.
+- **Format des trames** : voir `contrat/AGENTS.md` et SFD §10.2. Le codec se teste avec les vecteurs de `contrat/frames.json`. Liaison série, paramètres radio et acquittement : `contrat/radio.md`.
 - **Le chiffrement se fait ici**, sur les micro:bit. Ni l'App Terrain, ni la passerelle, ni le backend ne détiennent les clés radio.
 - **Chiffrement décidé le 11/12** (`docs/choix-techniques.md`, C22 à C27, et `docs/STG.md` §4.3) :
   - paquet radio configuré à **40 octets** sur tous les micro:bit : 18 octets d'en-tête et d'étiquette, **22 octets de données au plus** ;

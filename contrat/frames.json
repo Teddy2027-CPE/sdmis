@@ -1,427 +1,427 @@
 [
   {
-    "nom": "position_simple",
+    "name": "simple_position",
     "description": "Véhicule 12, à Lyon, 50 km/h, cap à l'est",
     "hex": "01000C00010E6B1965E81B47084002E1DE88322D3DE7",
-    "attendu": {
+    "expected": {
       "type": "POSITION",
-      "idRadio": 12,
+      "radioId": 12,
       "sequence": 1,
-      "donnees": {
-        "horodatage": 1796826600,
+      "data": {
+        "timestamp": 1796826600,
         "lat": 45.764,
         "lon": 4.8357,
-        "vitesseKmh": 50,
-        "capDeg": 90
+        "speedKmh": 50,
+        "headingDeg": 90
       }
     }
   },
   {
-    "nom": "position_a_l_arret",
+    "name": "stationary_position",
     "description": "Vitesse et cap à zéro",
     "hex": "01000C00020E6B1965F21B47084002E1DE8800001492",
-    "attendu": {
+    "expected": {
       "type": "POSITION",
-      "idRadio": 12,
+      "radioId": 12,
       "sequence": 2,
-      "donnees": {
-        "horodatage": 1796826610,
+      "data": {
+        "timestamp": 1796826610,
         "lat": 45.764,
         "lon": 4.8357,
-        "vitesseKmh": 0,
-        "capDeg": 0
+        "speedKmh": 0,
+        "headingDeg": 0
       }
     }
   },
   {
-    "nom": "position_precision_complete",
+    "name": "full_precision_position",
     "description": "Sept décimales : ni arrondi ni perte",
     "hex": "01002A00030E6B1965E81B4822D902EA2C7525891DE8",
-    "attendu": {
+    "expected": {
       "type": "POSITION",
-      "idRadio": 42,
+      "radioId": 42,
       "sequence": 3,
-      "donnees": {
-        "horodatage": 1796826600,
+      "data": {
+        "timestamp": 1796826600,
         "lat": 45.7712345,
         "lon": 4.8901237,
-        "vitesseKmh": 37,
-        "capDeg": 274
+        "speedKmh": 37,
+        "headingDeg": 274
       }
     }
   },
   {
-    "nom": "position_coordonnees_negatives",
+    "name": "negative_coordinates_position",
     "description": "Latitude et longitude négatives : les entiers sont signés",
     "hex": "01002A00040E6B1965E8EBD0073BD5E0B9D1505AFDC8",
-    "attendu": {
+    "expected": {
       "type": "POSITION",
-      "idRadio": 42,
+      "radioId": 42,
       "sequence": 4,
-      "donnees": {
-        "horodatage": 1796826600,
+      "data": {
+        "timestamp": 1796826600,
         "lat": -33.8688197,
         "lon": -70.6692655,
-        "vitesseKmh": 80,
-        "capDeg": 180
+        "speedKmh": 80,
+        "headingDeg": 180
       }
     }
   },
   {
-    "nom": "position_valeurs_maximales",
+    "name": "maximum_values_position",
     "description": "Plus grand ID radio, plus grand numéro de séquence, vitesse et cap maximaux",
     "hex": "01FFFEFFFF0EFFFFFFFF35A4E9006B49D200FFB3ADF2",
-    "attendu": {
+    "expected": {
       "type": "POSITION",
-      "idRadio": 65534,
+      "radioId": 65534,
       "sequence": 65535,
-      "donnees": {
-        "horodatage": 4294967295,
+      "data": {
+        "timestamp": 4294967295,
         "lat": 90.0,
         "lon": 180.0,
-        "vitesseKmh": 255,
-        "capDeg": 358
+        "speedKmh": 255,
+        "headingDeg": 358
       }
     }
   },
   {
-    "nom": "telemetrie_une_mesure",
+    "name": "telemetry_one_measurement",
     "description": "Niveau d'eau à 80 %",
     "hex": "02000C000A076B1965E801005085B7",
-    "attendu": {
-      "type": "TELEMETRIE",
-      "idRadio": 12,
+    "expected": {
+      "type": "TELEMETRY",
+      "radioId": 12,
       "sequence": 10,
-      "donnees": {
-        "horodatage": 1796826600,
-        "mesures": [
+      "data": {
+        "timestamp": 1796826600,
+        "measurements": [
           {
-            "codeCapteur": 1,
-            "valeurBrute": 80
+            "sensorCode": 1,
+            "rawValue": 80
           }
         ]
       }
     }
   },
   {
-    "nom": "telemetrie_quatre_capteurs",
+    "name": "telemetry_four_sensors",
     "description": "Eau 75 %, carburant 60 %, température 92 °C, batterie 12,64 V (valeur brute 1264)",
     "hex": "02002A000B106B1965E801004B02003C03005C0404F0EAC8",
-    "attendu": {
-      "type": "TELEMETRIE",
-      "idRadio": 42,
+    "expected": {
+      "type": "TELEMETRY",
+      "radioId": 42,
       "sequence": 11,
-      "donnees": {
-        "horodatage": 1796826600,
-        "mesures": [
+      "data": {
+        "timestamp": 1796826600,
+        "measurements": [
           {
-            "codeCapteur": 1,
-            "valeurBrute": 75
+            "sensorCode": 1,
+            "rawValue": 75
           },
           {
-            "codeCapteur": 2,
-            "valeurBrute": 60
+            "sensorCode": 2,
+            "rawValue": 60
           },
           {
-            "codeCapteur": 3,
-            "valeurBrute": 92
+            "sensorCode": 3,
+            "rawValue": 92
           },
           {
-            "codeCapteur": 4,
-            "valeurBrute": 1264
+            "sensorCode": 4,
+            "rawValue": 1264
           }
         ]
       }
     }
   },
   {
-    "nom": "telemetrie_valeur_negative",
+    "name": "telemetry_negative_value",
     "description": "Température de -5 °C : la valeur est signée",
     "hex": "02002A000C076B1965E803FFFBEDAF",
-    "attendu": {
-      "type": "TELEMETRIE",
-      "idRadio": 42,
+    "expected": {
+      "type": "TELEMETRY",
+      "radioId": 42,
       "sequence": 12,
-      "donnees": {
-        "horodatage": 1796826600,
-        "mesures": [
+      "data": {
+        "timestamp": 1796826600,
+        "measurements": [
           {
-            "codeCapteur": 3,
-            "valeurBrute": -5
+            "sensorCode": 3,
+            "rawValue": -5
           }
         ]
       }
     }
   },
   {
-    "nom": "telemetrie_six_mesures",
+    "name": "telemetry_six_measurements",
     "description": "Trame la plus longue possible : 30 octets",
     "hex": "02002A000D166B1965E8010064020000037FFF048000C80001FFFFFF5C12",
-    "attendu": {
-      "type": "TELEMETRIE",
-      "idRadio": 42,
+    "expected": {
+      "type": "TELEMETRY",
+      "radioId": 42,
       "sequence": 13,
-      "donnees": {
-        "horodatage": 1796826600,
-        "mesures": [
+      "data": {
+        "timestamp": 1796826600,
+        "measurements": [
           {
-            "codeCapteur": 1,
-            "valeurBrute": 100
+            "sensorCode": 1,
+            "rawValue": 100
           },
           {
-            "codeCapteur": 2,
-            "valeurBrute": 0
+            "sensorCode": 2,
+            "rawValue": 0
           },
           {
-            "codeCapteur": 3,
-            "valeurBrute": 32767
+            "sensorCode": 3,
+            "rawValue": 32767
           },
           {
-            "codeCapteur": 4,
-            "valeurBrute": -32768
+            "sensorCode": 4,
+            "rawValue": -32768
           },
           {
-            "codeCapteur": 200,
-            "valeurBrute": 1
+            "sensorCode": 200,
+            "rawValue": 1
           },
           {
-            "codeCapteur": 255,
-            "valeurBrute": -1
+            "sensorCode": 255,
+            "rawValue": -1
           }
         ]
       }
     }
   },
   {
-    "nom": "statut_en_route",
+    "name": "status_en_route",
     "description": "Code 1 : départ",
     "hex": "03002A03F8076B19639004D20120C9",
-    "attendu": {
-      "type": "STATUT",
-      "idRadio": 42,
+    "expected": {
+      "type": "STATUS",
+      "radioId": 42,
       "sequence": 1016,
-      "donnees": {
-        "horodatage": 1796826000,
-        "numeroRadio": 1234,
-        "codeStatut": 1
+      "data": {
+        "timestamp": 1796826000,
+        "interventionRadioNumber": 1234,
+        "statusCode": 1
       }
     }
   },
   {
-    "nom": "statut_sur_place",
+    "name": "status_on_site",
     "description": "Exemple du SFD §10.2 : véhicule 42 sur place",
     "hex": "03002A03F9076B1965E804D202F1BA",
-    "attendu": {
-      "type": "STATUT",
-      "idRadio": 42,
+    "expected": {
+      "type": "STATUS",
+      "radioId": 42,
       "sequence": 1017,
-      "donnees": {
-        "horodatage": 1796826600,
-        "numeroRadio": 1234,
-        "codeStatut": 2
+      "data": {
+        "timestamp": 1796826600,
+        "interventionRadioNumber": 1234,
+        "statusCode": 2
       }
     }
   },
   {
-    "nom": "statut_fin_intervention",
+    "name": "status_work_completed",
     "description": "Code 3 : fin d'intervention, le véhicule rentre",
     "hex": "03002A03FA076B1973F804D2031EA7",
-    "attendu": {
-      "type": "STATUT",
-      "idRadio": 42,
+    "expected": {
+      "type": "STATUS",
+      "radioId": 42,
       "sequence": 1018,
-      "donnees": {
-        "horodatage": 1796830200,
-        "numeroRadio": 1234,
-        "codeStatut": 3
+      "data": {
+        "timestamp": 1796830200,
+        "interventionRadioNumber": 1234,
+        "statusCode": 3
       }
     }
   },
   {
-    "nom": "statut_disponible_en_caserne",
+    "name": "status_available_at_station",
     "description": "Code 4 : de retour à la caserne",
     "hex": "03002A03FB076B19777C04D2041BAC",
-    "attendu": {
-      "type": "STATUT",
-      "idRadio": 42,
+    "expected": {
+      "type": "STATUS",
+      "radioId": 42,
       "sequence": 1019,
-      "donnees": {
-        "horodatage": 1796831100,
-        "numeroRadio": 1234,
-        "codeStatut": 4
+      "data": {
+        "timestamp": 1796831100,
+        "interventionRadioNumber": 1234,
+        "statusCode": 4
       }
     }
   },
   {
-    "nom": "statut_indisponible_sans_intervention",
+    "name": "status_unavailable_without_intervention",
     "description": "Code 5, sans intervention en cours : numéro radio à 0",
     "hex": "03002A03FC076B1979700000059539",
-    "attendu": {
-      "type": "STATUT",
-      "idRadio": 42,
+    "expected": {
+      "type": "STATUS",
+      "radioId": 42,
       "sequence": 1020,
-      "donnees": {
-        "horodatage": 1796831600,
-        "numeroRadio": 0,
-        "codeStatut": 5
+      "data": {
+        "timestamp": 1796831600,
+        "interventionRadioNumber": 0,
+        "statusCode": 5
       }
     }
   },
   {
-    "nom": "ordre_mission",
+    "name": "mission_order",
     "description": "Incendie d'habitation, gravité 2, place Bellecour",
     "hex": "10002A00070C04D201021B46169902E14E72C664",
-    "attendu": {
-      "type": "ORDRE_MISSION",
-      "idRadio": 42,
+    "expected": {
+      "type": "MISSION_ORDER",
+      "radioId": 42,
       "sequence": 7,
-      "donnees": {
-        "numeroRadio": 1234,
-        "codeTypeIncident": 1,
-        "gravite": 2,
+      "data": {
+        "interventionRadioNumber": 1234,
+        "incidentTypeCode": 1,
+        "severity": 2,
         "lat": 45.7578137,
         "lon": 4.8320114
       }
     }
   },
   {
-    "nom": "ordre_mission_valeurs_maximales",
+    "name": "mission_order_maximum_values",
     "description": "Plus grand numéro radio d'intervention, plus grand code de type d'incident",
     "hex": "10FFFEFFFF0CFFFFFF03CA5B170094B62E00D099",
-    "attendu": {
-      "type": "ORDRE_MISSION",
-      "idRadio": 65534,
+    "expected": {
+      "type": "MISSION_ORDER",
+      "radioId": 65534,
       "sequence": 65535,
-      "donnees": {
-        "numeroRadio": 65535,
-        "codeTypeIncident": 255,
-        "gravite": 3,
+      "data": {
+        "interventionRadioNumber": 65535,
+        "incidentTypeCode": 255,
+        "severity": 3,
         "lat": -90.0,
         "lon": -180.0
       }
     }
   },
   {
-    "nom": "annulation",
+    "name": "cancellation",
     "description": "Annulation de l'intervention 1234",
     "hex": "11002A00080204D2340B",
-    "attendu": {
-      "type": "ANNULATION",
-      "idRadio": 42,
+    "expected": {
+      "type": "CANCELLATION",
+      "radioId": 42,
       "sequence": 8,
-      "donnees": {
-        "numeroRadio": 1234
+      "data": {
+        "interventionRadioNumber": 1234
       }
     }
   },
   {
-    "nom": "ack_descendant",
+    "name": "downlink_ack",
     "description": "Le système acquitte le STATUT n° 1017 du véhicule 42",
     "hex": "7F002A00090203F95D88",
-    "attendu": {
+    "expected": {
       "type": "ACK",
-      "idRadio": 42,
+      "radioId": 42,
       "sequence": 9,
-      "donnees": {
-        "sequenceAcquittee": 1017
+      "data": {
+        "acknowledgedSequence": 1017
       }
     }
   },
   {
-    "nom": "ack_montant",
+    "name": "uplink_ack",
     "description": "Le véhicule 42 acquitte l'ORDRE DE MISSION n° 7",
     "hex": "7F002A03FD020007BD64",
-    "attendu": {
+    "expected": {
       "type": "ACK",
-      "idRadio": 42,
+      "radioId": 42,
       "sequence": 1021,
-      "donnees": {
-        "sequenceAcquittee": 7
+      "data": {
+        "acknowledgedSequence": 7
       }
     }
   },
   {
-    "nom": "erreur_trame_vide",
+    "name": "error_empty_frame",
     "description": "Aucun octet",
     "hex": "",
-    "erreur": "TAILLE_INVALIDE"
+    "error": "INVALID_SIZE"
   },
   {
-    "nom": "erreur_trame_trop_courte",
+    "name": "error_frame_too_short",
     "description": "7 octets, alors que le minimum est de 8",
     "hex": "03002A03F9076B",
-    "erreur": "TAILLE_INVALIDE"
+    "error": "INVALID_SIZE"
   },
   {
-    "nom": "erreur_trame_trop_longue",
+    "name": "error_frame_too_long",
     "description": "31 octets, alors que le maximum est de 30",
     "hex": "02002A0014176B1965E8000000000000000000000000000000000000004FBC",
-    "erreur": "TAILLE_INVALIDE"
+    "error": "INVALID_SIZE"
   },
   {
-    "nom": "erreur_longueur_incoherente",
+    "name": "error_inconsistent_length",
     "description": "La longueur annonce 8 octets de données, la trame en contient 7 ; CRC correct",
     "hex": "03002A03F9086B1965E804D2022878",
-    "erreur": "LONGUEUR_INVALIDE"
+    "error": "INVALID_LENGTH"
   },
   {
-    "nom": "erreur_crc",
+    "name": "error_crc",
     "description": "Un bit modifié dans le code statut, CRC d'origine",
     "hex": "03002A03F9076B1965E804D203F1BA",
-    "erreur": "CRC_INVALIDE"
+    "error": "INVALID_CRC"
   },
   {
-    "nom": "erreur_type_inconnu",
+    "name": "error_unknown_type",
     "description": "Type 0x04, qui n'existe pas ; CRC correct",
     "hex": "04002A001502000154FA",
-    "erreur": "TYPE_INCONNU"
+    "error": "UNKNOWN_TYPE"
   },
   {
-    "nom": "erreur_longueur_du_type",
+    "name": "error_length_for_type",
     "description": "POSITION de 13 octets au lieu de 14 ; CRC correct",
     "hex": "01002A00160D6B1965E80000000000000000001CE5",
-    "erreur": "LONGUEUR_INVALIDE"
+    "error": "INVALID_LENGTH"
   },
   {
-    "nom": "erreur_telemetrie_incomplete",
+    "name": "error_truncated_telemetry",
     "description": "La seconde mesure n'a que 2 octets sur 3 ; CRC correct",
     "hex": "02002A0017096B1965E80100500200B079",
-    "erreur": "LONGUEUR_INVALIDE"
+    "error": "INVALID_LENGTH"
   },
   {
-    "nom": "erreur_telemetrie_sans_mesure",
+    "name": "error_telemetry_without_measurement",
     "description": "Horodatage seul ; CRC correct",
     "hex": "02002A0018046B1965E859A1",
-    "erreur": "LONGUEUR_INVALIDE"
+    "error": "INVALID_LENGTH"
   },
   {
-    "nom": "erreur_code_statut",
+    "name": "error_status_code",
     "description": "Code statut 6, hors de 1 à 5 ; CRC correct",
     "hex": "03002A0019076B1965E804D2064766",
-    "erreur": "VALEUR_INVALIDE"
+    "error": "INVALID_VALUE"
   },
   {
-    "nom": "erreur_gravite",
+    "name": "error_severity",
     "description": "Gravité 4, hors de 1 à 3 ; CRC correct",
     "hex": "10002A001A0C04D201040000000000000000B38A",
-    "erreur": "VALEUR_INVALIDE"
+    "error": "INVALID_VALUE"
   },
   {
-    "nom": "erreur_latitude",
+    "name": "error_latitude",
     "description": "Latitude de 91°, hors de -90 à 90 ; CRC correct",
     "hex": "01002A001B0E6B1965E8363D7F800000000000005AC9",
-    "erreur": "VALEUR_INVALIDE"
+    "error": "INVALID_VALUE"
   },
   {
-    "nom": "erreur_cap",
+    "name": "error_heading",
     "description": "Octet de cap à 180, soit 360° : hors de 0 à 179 ; CRC correct",
     "hex": "01002A001C0E6B1965E8000000000000000000B4632B",
-    "erreur": "VALEUR_INVALIDE"
+    "error": "INVALID_VALUE"
   },
   {
-    "nom": "erreur_id_radio_zero",
+    "name": "error_radio_id_zero",
     "description": "ID radio 0, non attribuable ; CRC correct",
     "hex": "030000001D076B1965E804D202334A",
-    "erreur": "VALEUR_INVALIDE"
+    "error": "INVALID_VALUE"
   }
 ]
