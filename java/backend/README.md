@@ -14,7 +14,9 @@ cd ../java && ./mvnw -pl common,backend install -DskipTests
 - Swagger : `http://localhost:8080/swagger-ui.html` (profil `local` seulement)
 - État : `http://localhost:8080/actuator/health`
 
-Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage.
+Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage. Le profil `local` active aussi `demo`, qui ajoute 5 casernes et 14 véhicules simulés (`db/demo`). **Jamais sur une base réelle.**
+
+Pour faire bouger ces véhicules sans micro:bit : la fausse passerelle, [`tools/README.md`](../../tools/README.md).
 
 Première fois : installer la clé des secrets, [`docs/secrets.md`](../../docs/secrets.md) §2.
 
