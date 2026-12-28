@@ -73,6 +73,11 @@ public class ReceiveFrameUseCase {
         if (!receivedFrame.isTimestampReliable(status.timestamp())) {
             LOGGER.warn("Status timestamp {} corrected for vehicle {}", status.timestamp(), vehicle.radioId());
         }
+        Instant recordedAt = receivedFrame.recordedAt(status.timestamp());
+        if (!radioVehicleRepository.saveLastStatusTimeUnlessOlder(vehicle.id(), recordedAt)) {
+            LOGGER.info("Late status {} ignored for vehicle {}", status.statusCode(), vehicle.radioId());
+            return;
+        }
         switch (status.statusCode()) {
             case AVAILABLE_AT_STATION -> radioVehicleRepository.updateStatus(vehicle.id(), VehicleStatus.AVAILABLE);
             case UNAVAILABLE -> radioVehicleRepository.updateStatus(vehicle.id(), VehicleStatus.UNAVAILABLE);

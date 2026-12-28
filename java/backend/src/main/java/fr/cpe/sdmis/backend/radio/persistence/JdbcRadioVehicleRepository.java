@@ -31,6 +31,21 @@ class JdbcRadioVehicleRepository implements RadioVehicleRepository {
     }
 
     @Override
+    public boolean saveLastStatusTimeUnlessOlder(long vehicleId, Instant recordedAt) {
+        int updatedRowCount = jdbcClient
+                .sql("""
+                        UPDATE vehicle_radio_state
+                           SET last_status_at = :recordedAt
+                         WHERE vehicle_id = :vehicleId
+                           AND (last_status_at IS NULL OR last_status_at <= :recordedAt)
+                        """)
+                .param("recordedAt", Timestamp.from(recordedAt))
+                .param("vehicleId", vehicleId)
+                .update();
+        return updatedRowCount == 1;
+    }
+
+    @Override
     public void updateStatus(long vehicleId, VehicleStatus status) {
         jdbcClient
                 .sql("""

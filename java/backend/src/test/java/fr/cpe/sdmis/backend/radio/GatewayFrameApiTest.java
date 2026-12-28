@@ -134,6 +134,32 @@ class GatewayFrameApiTest {
     }
 
     @Test
+    void aLateStatusDoesNotReplaceANewerOne() throws Exception {
+        submit(2, new StatusData(NOW.plusSeconds(3), 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW.plusSeconds(3));
+        submit(1, new StatusData(NOW, 0, VehicleStatusCode.UNAVAILABLE), NOW.plusSeconds(4))
+                .andExpect(status().isNoContent());
+
+        assertThat(count("received_frame")).isEqualTo(2);
+        assertThat(vehicle()).isEqualTo(Map.of("status", "AVAILABLE", "version", 0));
+    }
+
+    @Test
+    void twoStatusesOfTheSameSecondAreBothApplied() throws Exception {
+        submit(1, new StatusData(NOW, 0, VehicleStatusCode.UNAVAILABLE), NOW);
+        submit(2, new StatusData(NOW, 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW);
+
+        assertThat(vehicle()).isEqualTo(Map.of("status", "AVAILABLE", "version", 2));
+    }
+
+    @Test
+    void aStatusDatedInTheFutureDoesNotBlockTheNextOnes() throws Exception {
+        submit(1, new StatusData(NOW.plusSeconds(3600), 0, VehicleStatusCode.UNAVAILABLE), NOW);
+        submit(2, new StatusData(NOW.plusSeconds(10), 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW.plusSeconds(10));
+
+        assertThat(vehicle()).isEqualTo(Map.of("status", "AVAILABLE", "version", 2));
+    }
+
+    @Test
     void aNewStatusMayReuseASequenceNumber() throws Exception {
         submit(1, new StatusData(NOW, 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW);
         submit(1, new StatusData(NOW.plusSeconds(30), 0, VehicleStatusCode.UNAVAILABLE), NOW.plusSeconds(30));

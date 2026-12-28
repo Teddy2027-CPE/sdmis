@@ -705,9 +705,12 @@ Une ligne par véhicule, créée avec lui. Mise à jour en SQL natif, **sans** `
 | `last_position_at` | `timestamptz` | NULL | « Position ancienne » (UC02 3a) |
 | `last_speed_kmh` | `smallint` | NULL | |
 | `last_heading_deg` | `smallint` | NULL, CHECK `0..359` | |
+| `last_status_at` | `timestamptz` | NULL | Heure retenue (§8.5) du dernier STATUT appliqué |
 | `next_downlink_sequence` | `bigint` | NOT NULL DEFAULT 0 | Compteur des trames émises vers ce véhicule (H11) |
 
 La dernière position n'est remplacée que par une position **plus récente** (`WHERE last_position_at IS NULL OR last_position_at < :recorded_at`) : les trames rejouées par le tampon de la passerelle ne la font pas reculer.
+
+De même, un STATUT **plus ancien** que `last_status_at` est enregistré dans `received_frame` mais n'est pas appliqué : le renvoi tardif d'une trame perdue n'écrase pas un statut plus récent. À la même seconde, le dernier reçu est appliqué.
 
 ### 8.2 `vehicle_position` (W9 : table classique)
 
@@ -1000,7 +1003,7 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 |---|---|---|---|
 | `station`, `vehicle_type`, `incident_type`, `required_resource`, `sensor_code` | Référentiels | UC12 (`sensor_code` aussi par la télémétrie) | UC01 à UC04, UC07, UC09, UC17, service de décision |
 | `vehicle` | Référentiels + état | UC12 ; statut : UC03, UC04, UC09, UC10, UC20 | UC02, UC03, UC04, UC17 |
-| `vehicle_radio_state`, `current_sensor_value` | Suivi radio | trames POSITION et TÉLÉMÉTRIE | UC02, service de décision |
+| `vehicle_radio_state`, `current_sensor_value` | Suivi radio | trames POSITION, TÉLÉMÉTRIE et STATUT | UC02, service de décision |
 | `user_account`, `firefighter` | Comptes | UC13, connexion ; `firefighter.status` : UC07, UC08, UC10, UC20 | partout |
 | `fcm_token`, `push_notification` | Comptes, notifications | App Pompier (C17) ; envois FCM | UC05, UC07, UC18, UC19 |
 | `incident` | Incidents | UC01, UC06, UC15, UC20, service de décision (statut) | UC02, UC14 |

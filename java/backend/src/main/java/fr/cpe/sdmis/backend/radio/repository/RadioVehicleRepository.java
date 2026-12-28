@@ -12,5 +12,7 @@ public interface RadioVehicleRepository {
 
     void savePosition(RadioVehicle vehicle, PositionData position, Instant recordedAt);
 
+    boolean saveLastStatusTimeUnlessOlder(long vehicleId, Instant recordedAt);
+
     void updateStatus(long vehicleId, VehicleStatus status);
 }
