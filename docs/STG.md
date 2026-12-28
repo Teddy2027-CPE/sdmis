@@ -79,7 +79,7 @@ En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (cli
 | Sens | Moyen | Contenu |
 | --- | --- | --- |
 | Montée | `POST /api/v1/passerelle/trames` | `{ "trame": "<base64>", "recueLe": "…" }`, trame en clair (C18). `recueLe` : heure de réception radio, sur une horloge synchronisée (NTP) |
-| Descente | WebSocket ouvert par la passerelle (`/ws/passerelle`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19) |
+| Descente | WebSocket ouvert par la passerelle (`/ws/passerelle`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
 
 Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
 
@@ -91,7 +91,9 @@ App Terrain → (série, en clair) → micro:bit embarqué → (radio, chiffré)
 
 ### 4.2 Trames
 
-Format fonctionnel : SFD §10.2. Paquet radio de **40 octets** configuré sur tous les micro:bit : 18 octets d'en-tête et d'étiquette, **22 octets de données au plus** (C22). Le maintien du CRC-16 dans la trame en clair est à définir (inutile sur la radio avec AES-CCM, C24).
+Format fonctionnel : SFD §10.2. Paquet radio de **40 octets** configuré sur tous les micro:bit : 18 octets d'en-tête et d'étiquette, **22 octets de données au plus** (C22). Le CRC-16 reste dans la trame en clair, pour la liaison série ; il ne passe pas par la radio (C24).
+
+Encodage exact, liaison série (M8) et paramètres radio (M7) : `contrat/radio.md`. *Proposition du 28/12, à valider par l'équipe IoT.*
 
 ### 4.3 Chiffrement et clés
 

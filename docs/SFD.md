@@ -397,7 +397,7 @@ flowchart LR
 |---|---|
 | **Acteur** | Administrateur |
 | **Préconditions** | L'utilisateur est authentifié avec le rôle *administrateur*. |
-| **Scénario nominal** | 1. L'administrateur ouvre « Référentiels » : casernes, véhicules, types de véhicules, types d'incidents.<br/>2. Il crée, modifie ou désactive un élément :<br/>– **caserne** : nom, adresse, position ;<br/>– **véhicule** : ID radio (0 à 65 535), immatriculation, type, caserne, état (en service / indisponible), véhicule réel ou simulé ;<br/>– **type de véhicule** : code, libellé, équipage minimum (RG09) ;<br/>– **type d'incident** : libellé, pictogramme, moyens par gravité (§9.2).<br/>3. Le système contrôle la saisie (champs obligatoires, ID radio unique).<br/>4. Le système enregistre ; le changement est pris en compte aussitôt, y compris par le service de décision, sans modifier le code (RG14). |
+| **Scénario nominal** | 1. L'administrateur ouvre « Référentiels » : casernes, véhicules, types de véhicules, types d'incidents.<br/>2. Il crée, modifie ou désactive un élément :<br/>– **caserne** : nom, adresse, position ;<br/>– **véhicule** : ID radio (1 à 65 534), immatriculation, type, caserne, état (en service / indisponible), véhicule réel ou simulé ;<br/>– **type de véhicule** : code, libellé, équipage minimum (RG09) ;<br/>– **type d'incident** : libellé, pictogramme, moyens par gravité (§9.2).<br/>3. Le système contrôle la saisie (champs obligatoires, ID radio unique).<br/>4. Le système enregistre ; le changement est pris en compte aussitôt, y compris par le service de décision, sans modifier le code (RG14). |
 | **Scénarios alternatifs** | 2a. Suppression d'un élément utilisé (véhicule engagé, type ayant des incidents) : refusée ; le système propose de le désactiver.<br/>3a. ID radio déjà attribué : refusé. |
 | **Postconditions** | Les référentiels sont à jour. |
 | **Règles** | RG09, RG14 |
@@ -616,7 +616,7 @@ stateDiagram-v2
 | RG08 | Une alerte sans réponse au bout de **2 minutes** est considérée comme refusée ; le pompier disponible suivant est alerté. | ajout équipe |
 | RG09 | Un véhicule doit partir avec son **équipage minimum**, défini par type de véhicule dans le référentiel (§9.1). S'il part sans, le départ est enregistré (la radio décrit un fait) et le QG affiche un **avertissement**. *Hypothèse à valider :* FPT 4, EPA 2, VSAV 3, VSR 3, CCF 4, VTU 2. | ajout équipe |
 | RG10 | Le **suivi** (position, capteurs, télémétrie) de chaque véhicule engagé est transmis **par radio toutes les 10 secondes**. Les **statuts du véhicule** sont transmis **par radio, à la demande**. Les **interactions** des pompiers (acceptation, renfort, compte rendu, inscription) sont transmises **en HTTPS par l'App Pompier, à la demande**. | §4.2.2 |
-| RG11 | Toute trame radio non acquittée est **renvoyée** (3 essais, voir §10.2) ; toute requête HTTPS en échec est **réessayée** par l'App Pompier. Un message reçu en double (même véhicule, même numéro de séquence) n'est traité qu'une fois. | §4.2.2 |
+| RG11 | Toute trame radio non acquittée est **renvoyée** (3 renvois au plus, voir §10.2) ; toute requête HTTPS en échec est **réessayée** par l'App Pompier. Un message reçu en double (même véhicule, même numéro de séquence) n'est traité qu'une fois. | §4.2.2 |
 | RG12 | Chaque utilisateur n'accède qu'aux fonctions de son **rôle** (opérateur, pompier, administrateur). | §5.2 |
 | RG13 | La carte du QG se met à jour en **temps réel** : **2,5 secondes maximum** entre la réception d'une information et son affichage. | §2.1.1 |
 | RG14 | Les types d'incidents et de véhicules sont **paramétrables** sans modifier le code. | §3.2 |
@@ -698,13 +698,13 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | Octets | Champ | Taille | Description |
 |---|---|---|---|
 | 0 | Type | 1 | Type de trame (tableau ci-dessous) |
-| 1–2 | ID radio | 2 | Identifiant du véhicule sur la radio (0 à 65 535) |
+| 1–2 | ID radio | 2 | Identifiant du véhicule sur la radio (1 à 65 534 ; 0 et 65 535 ne sont pas attribuables) |
 | 3–4 | N° de séquence | 2 | Incrémenté à chaque nouvelle trame par véhicule ; sert à l'acquittement et à l'élimination des doublons (RG11) |
 | 5 | Longueur | 1 | Nombre d'octets de données qui suivent |
 | 6 … 6+L−1 | Données | L ≤ 22 | Selon le type |
-| 2 derniers | Checksum | 2 | CRC-16 sur tous les octets précédents ; trame rejetée si invalide |
+| 2 derniers | Checksum | 2 | CRC-16/CCITT-FALSE sur tous les octets précédents ; trame rejetée si invalide |
 
-*En-tête 6 octets + données 22 octets maximum + CRC 2 octets = 30 octets. Le chiffrement est fait **par les micro:bit** (le micro:bit embarqué chiffre avant d'émettre, le micro:bit serveur déchiffre) : l'App Terrain, la passerelle et le backend ne voient que des trames en clair. Sur la radio, le paquet fait 40 octets : 18 octets d'en-tête et d'étiquette d'authentification, et 22 octets de données au plus. Le maintien du CRC-16 dans la trame en clair reste à confirmer (inutile sur la radio avec AES-CCM, STG §4.2).*
+*En-tête 6 octets + données 22 octets maximum + CRC 2 octets = 30 octets. Le chiffrement est fait **par les micro:bit** (le micro:bit embarqué chiffre avant d'émettre, le micro:bit serveur déchiffre) : l'App Terrain, la passerelle et le backend ne voient que des trames en clair. Sur la radio, le paquet fait 40 octets : 18 octets d'en-tête et d'étiquette d'authentification, et 22 octets de données au plus. Le CRC-16 protège la liaison série : il ne passe pas par la radio, où l'étiquette AES-CCM le remplace. Encodage exact et liaison série : `contrat/radio.md`.*
 
 #### Types de trames
 
@@ -715,7 +715,7 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | 0x03 | STATUT | Véhicule → Système | Bouton sur le terminal | Horodatage (4) · Numéro radio d'intervention (2) · code statut (1) → **7 octets** |
 | 0x10 | ORDRE DE MISSION | Système → Véhicule | Intervention validée | Numéro radio d'intervention (2) · code type d'incident (1) · gravité (1) · latitude (4) · longitude (4) → **12 octets** |
 | 0x11 | ANNULATION | Système → Véhicule | Intervention annulée | Numéro radio d'intervention (2) → **2 octets** |
-| 0x7F | ACK | Dans les deux sens | À chaque trame reçue (sauf ACK) | N° de séquence acquitté (2) → **2 octets** |
+| 0x7F | ACK | Dans les deux sens | À chaque STATUT, ORDRE DE MISSION ou ANNULATION reçu | N° de séquence acquitté (2) → **2 octets** |
 
 **Codes statut (trame 0x03) :** 1 = en route, 2 = sur place, 3 = fin d'intervention (retour), 4 = disponible en caserne, 5 = indisponible.
 
@@ -738,7 +738,7 @@ Le boîtier GPS et les capteurs sont reliés à l'App Terrain, qui envoie les tr
 | Horodatage | 09/12/2026 14:30:00 UTC | `6B 19 65 E8` |
 | Numéro radio d'intervention | 1 234 | `04 D2` |
 | Code statut | 2 (sur place) | `02` |
-| CRC-16 | calculé | `xx xx` |
+| CRC-16 | calculé | `F1 BA` |
 
 Soit **15 octets** au total. Le système répond par une trame ACK (`7F` · `00 2A` · nouveau n° · `02` · `03 F9` · CRC).
 

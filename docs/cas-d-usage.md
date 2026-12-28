@@ -23,7 +23,7 @@ Priorités MoSCoW : **Must** = obligatoire, **Should** = important, **Could** = 
 
 | UC | Cas d'usage | Ce que fait le système | Priorité |
 | --- | --- | --- | --- |
-| UC12 | Gérer les référentiels | Casernes, véhicules (ID radio unique de 0 à 65 535, réel ou simulé), types de véhicules (équipage minimum), types d'incidents (moyens par gravité). Pris en compte aussitôt, sans modifier le code (RG14). Un élément utilisé ne se supprime pas : il se désactive. | Must |
+| UC12 | Gérer les référentiels | Casernes, véhicules (ID radio unique de 1 à 65 534, réel ou simulé), types de véhicules (équipage minimum), types d'incidents (moyens par gravité). Pris en compte aussitôt, sans modifier le code (RG14). Un élément utilisé ne se supprime pas : il se désactive. | Must |
 | UC13 | Gérer les comptes | Création dans Keycloak, mot de passe initial à changer. Comptes désactivés, jamais supprimés. Comptes techniques aux droits limités (passerelle, opérateurs et pompiers simulés). | Should |
 | UC14 | Consulter l'historique | Comme pour l'opérateur. | Could |
 
@@ -69,7 +69,7 @@ Ajouts de l'équipe par rapport au cahier des charges : l'App Pompier (UC07, UC0
 | RG07 | Nombre de véhicules selon la gravité. |
 | RG08 | Alerte sans réponse en 2 minutes = refus. |
 | RG09 | Un véhicule doit partir avec son équipage minimum ; sinon, avertissement au QG. |
-| RG11 | Renvoi des trames non acquittées (3 essais), doublons traités une seule fois. |
+| RG11 | Renvoi des trames non acquittées (3 renvois au plus), doublons traités une seule fois. |
 | RG13 | 2,5 s maximum entre la réception d'une information et son affichage. |
 | RG18 | Ressources d'une mission planifiée retirées du pool d'urgence sur tout le créneau. |
 
