@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.shared.error;
 
+import fr.cpe.sdmis.common.frame.InvalidFrameException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,6 +37,17 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     ProblemDetail handleAccessDenied(HttpServletRequest request) {
         return problemFactory.create(ProblemCode.ACCESS_DENIED, request);
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleBusinessFailure(BusinessException exception, HttpServletRequest request) {
+        return problemFactory.create(exception.problemCode(), request, exception.detailArguments());
+    }
+
+    @ExceptionHandler
+    ProblemDetail handleInvalidFrame(InvalidFrameException exception, HttpServletRequest request) {
+        return problemFactory.create(
+                ProblemCode.INVALID_FRAME, request, exception.error().name());
     }
 
     @ExceptionHandler

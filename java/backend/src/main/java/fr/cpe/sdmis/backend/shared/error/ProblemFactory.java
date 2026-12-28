@@ -23,14 +23,15 @@ class ProblemFactory {
         this.localeResolver = localeResolver;
     }
 
-    ProblemDetail create(ProblemCode problemCode, HttpServletRequest request) {
-        return create(problemCode, problemCode.status(), request);
+    ProblemDetail create(ProblemCode problemCode, HttpServletRequest request, String... detailArguments) {
+        return create(problemCode, problemCode.status(), request, detailArguments);
     }
 
-    ProblemDetail create(ProblemCode problemCode, HttpStatusCode status, HttpServletRequest request) {
+    ProblemDetail create(
+            ProblemCode problemCode, HttpStatusCode status, HttpServletRequest request, String... detailArguments) {
         Locale language = localeResolver.resolveLocale(request);
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
-                status, messageSource.getMessage(problemCode.detailKey(), null, language));
+                status, messageSource.getMessage(problemCode.detailKey(), detailArguments, language));
         problemDetail.setType(UNSPECIFIED_TYPE);
         problemDetail.setTitle(messageSource.getMessage(problemCode.titleKey(), null, language));
         problemDetail.setProperty(CODE_PROPERTY, problemCode.name());
