@@ -4,9 +4,20 @@ Ce dossier contient ce que les deux équipes partagent. Il n'appartient à aucun
 
 | Fichier | Contenu |
 | --- | --- |
-| `openapi.yaml` | Routes utilisées par l'équipe Mobile (App Pompier, passerelle), écrites **avant** le code. Les routes internes à l'App QG sont générées par springdoc et ne sont pas ici. |
-| `statuts.md` | Codes statut des véhicules et des incidents, partagés entre l'API et les trames radio. |
-| `trames.json` | Vecteurs de test des trames radio (SFD §10.2). |
+| [`openapi.yaml`](openapi.yaml) | Routes utilisées par l'équipe Mobile (App Pompier, passerelle), écrites **avant** le code. Les routes internes à l'App QG sont générées par springdoc et ne sont pas ici. |
+| [`messages.md`](messages.md) | Messages hors API REST : WebSocket de la passerelle, notifications des téléphones. |
+| [`statuts.md`](statuts.md) | Statuts et codes partagés entre l'API et les trames radio. |
+| [`radio.md`](radio.md) | Encodage des trames, CRC, liaison série, paramètres radio, acquittement. |
+| [`trames.json`](trames.json) | Vecteurs de test des trames radio (SFD §10.2). |
+
+## Lire et valider `openapi.yaml`
+
+```bash
+npx @redocly/cli lint contrat/openapi.yaml              # validation
+npx @redocly/cli build-docs contrat/openapi.yaml -o /tmp/api-sdmis.html   # page lisible
+```
+
+Deux avertissements sont normaux : pas de licence, et une adresse `localhost`.
 
 ## Vecteurs de test des trames
 
@@ -26,3 +37,15 @@ Forme d'une entrée :
   }
 }
 ```
+
+Un codec doit aussi **refuser** les trames abîmées. Ces entrées ont un champ `erreur` à la place de `attendu` :
+
+```json
+{
+  "nom": "erreur_crc",
+  "hex": "03…",
+  "erreur": "CRC_INVALIDE"
+}
+```
+
+L'ordre des contrôles et la liste des erreurs sont dans [`radio.md`](radio.md) §2. Le champ `description` dit ce que l'entrée vérifie.
