@@ -217,6 +217,14 @@ class IncidentApiTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"HOUSE_FIRE", "Place Bellecour", "Fumée"})
+    void refusesACharacterTheDatabaseCannotStore(String replacedText) throws Exception {
+        report(HOUSE_FIRE.replace(replacedText, "\\u0000"), "operator")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
     @Test
     void refusesAnUnknownAccount() throws Exception {
         jdbcClient.sql("UPDATE user_account SET keycloak_sub = 'someone-else'").update();
