@@ -10,7 +10,8 @@
   "passwordPolicy": "length(12) and notUsername",
   "internationalizationEnabled": true,
   "supportedLocales": [
-    "fr"
+    "fr",
+    "en"
   ],
   "defaultLocale": "fr",
   "roles": {

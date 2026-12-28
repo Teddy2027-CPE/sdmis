@@ -8,6 +8,7 @@
 | `jalon-validation.md` | Retours du jury au jalon de validation (11/12/2026) et points à reprendre |
 | `STG.md` | Spécification technique : architecture, interfaces, données, sécurité, infrastructure |
 | `choix-techniques.md` | Choix techniques et leur justification |
+| `architecture.md` | Règles du code : couches, noms, API, composants, contrôles de la CI |
 | `STG-points-a-definir.md` | Annexe des choix techniques : le détail de chaque point (numéros C, W, M) |
 | `schema-base-de-donnees.md` | Schéma de la base : vocabulaire, modèle conceptuel, tables, contraintes, correspondance avec les cas d'usage |
 | `modele-conceptuel-donnees.png` | Image du modèle conceptuel de données |

@@ -1,7 +1,7 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.17, 28/12/2026 (code et base en anglais, textes en français et en anglais)
+**Version :** 1.17, 28/12/2026 (code et base en anglais, textes en français et en anglais, architecture du code : [`architecture.md`](architecture.md))
 **Version 1.16 :** 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_to_process`, dernière position dans `vehicle_radio_state`, rôle `operateur_simule`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
 **Version 1.14 :** 11/12/2026 (firmware : MicroPython + module C pour AES-CCM matériel)
@@ -30,7 +30,7 @@
 | Exécution de la CI [C8] | Runners hébergés par GitHub ; runners auto-hébergés (sur un PC ou le VPS) | **Runners GitHub** | Décidé |
 | Branches et revues [C6] | Branches de fonctionnalité + pull requests ; trunk-based ; Git Flow | **Branches de fonctionnalité + pull request**, 1 approbation, que l'auteur peut contourner pour fusionner sa propre pull request (22/12), CI verte obligatoire (protection de `main` et `develop`) | ✅ Décidé (Web), à appliquer aussi côté Mobile |
 | Gestion des secrets [C9] | GitHub Actions Secrets ; fichier `.env` hors dépôt ; fichier chiffré dans le dépôt (dotenvx, SOPS) ; coffre (Vault) | **dotenvx** : `.env.development` et `.env.production` chiffrés dans le dépôt, clés hors dépôt et connues des cinq membres de l'équipe. GitHub Actions Secrets pour la CI. Chez un client : `.env` classique hors dépôt. Vault écarté : un serveur de plus à exploiter pour une dizaine de secrets | Décidé |
-| Code partagé entre services [C3] | Module partagé (ex. codec radio, codes de statut) ; copie du code ; aucun partage | **Module Maven `java/commun`** (codec radio **sans chiffrement**, codes statut, DTO), utilisé directement par les autres modules du projet Maven parent, **sans publication**. Les codecs des autres langages (Kotlin, firmware) ne partagent pas de code : ils se testent avec les vecteurs de `contrat/frames.json`. Le chiffrement est dans le firmware des micro:bit (C23) | ✅ Décidé (11/12, remplace la publication sur GitHub Packages) |
+| Code partagé entre services [C3] | Module partagé (ex. codec radio, codes de statut) ; copie du code ; aucun partage | **Module Maven `java/common`** (codec radio **sans chiffrement**, codes statut, DTO), utilisé directement par les autres modules du projet Maven parent, **sans publication**. Les codecs des autres langages (Kotlin, firmware) ne partagent pas de code : ils se testent avec les vecteurs de `contrat/frames.json`. Le chiffrement est dans le firmware des micro:bit (C23) | ✅ Décidé (11/12, remplace la publication sur GitHub Packages) |
 
 ### Langages communs
 
@@ -99,6 +99,7 @@
 |---|---|---|---|
 | Backend + API [W1] | Spring Boot (Java) ; Flask, FastAPI ou Django (Python) ; Laravel ou Symfony (PHP) ; Express ou NestJS (Node.js) | **Spring Boot** (Java 25) : réutilise le module partagé (codec radio, DTO), intégration Keycloak native (`spring-boot-starter-oauth2-resource-server`) | ✅ Décidé |
 | Front App QG [W2] | Vue ; React ; Angular ; rendu serveur (Thymeleaf, Jinja, Twig) | **Angular** (dernière version stable) | ✅ Décidé |
+| Traduction de l'App QG | Transloco ; ngx-translate ; `@angular/localize` | **Transloco** : change de langue sans recharger la page (`@angular/localize` demande une version compilée par langue). Français et anglais. Un test échoue si une clé manque dans une langue, et les textes sont chargés avant le premier affichage | ✅ Décidé (28/12) |
 | Bibliothèque de carte [W3] | Leaflet ; MapLibre GL ; OpenLayers ; Google Maps ; Mapbox | **Leaflet** (+ `leaflet.markercluster` si beaucoup de marqueurs) | ✅ Décidé (conseillé par le CDC §4.4) |
 | Fond de carte [W4] | Tuiles OpenStreetMap ; MapTiler ; Stadia ; Mapbox ; serveur de tuiles hébergé | **Tuiles OpenStreetMap** (gratuit, suffisant pour une démo ; MapTiler en secours si la politique d'usage d'OSM pose problème) | ✅ Décidé |
 | Géocodage des adresses [W5] | API Adresse (BAN) ; Nominatim ; Google Geocoding | **API Adresse (BAN)** : gratuite, sans clé, précise sur la France, autocomplétion | ✅ Décidé |

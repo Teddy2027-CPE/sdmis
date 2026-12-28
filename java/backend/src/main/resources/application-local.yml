@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    password: ${DATABASE_PASSWORD:local}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
