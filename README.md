@@ -18,6 +18,7 @@ Ce dépôt contient tout le projet, avec un dossier par service. Chaque service 
 | [`mobile/`](mobile/) | App Pompier et App Terrain (Kotlin Multiplatform) | Mobile |
 | [`iot/`](iot/) | Firmware des micro:bit et simulateur de camions | Mobile |
 | [`infra/`](infra/) | Docker Compose, Traefik, Keycloak, OSRM, sauvegardes | Web |
+| [`tools/`](tools/) | Outils de test : fausse passerelle | Web |
 | [`docs/`](docs/) | SFD, STG, choix techniques, schéma de la base | Les deux |
 
 ## Règles d'équipe

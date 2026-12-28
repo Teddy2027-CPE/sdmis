@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: sdmis-backend
+  profiles:
+    group:
+      local: demo
   messages:
     fallback-to-system-locale: false
   datasource:

@@ -117,7 +117,7 @@ GitHub Actions, workflows dans `.github/workflows/`. Chaque workflow arrive avec
 
 | Déclencheur | Ce qui tourne |
 | --- | --- |
-| Pull request vers `develop` ou `main` | Compilation et tests des **seuls dossiers modifiés** : Maven (`java/`), npm (`frontend/`), Gradle (`mobile/`), Python (`passerelle/`), validation de `contrat/openapi.yaml` |
+| Pull request vers `develop` ou `main` | Compilation et tests des **seuls dossiers modifiés** : Maven (`java/`), npm (`frontend/`), Gradle (`mobile/`), Python (`passerelle/`, `tools/`), validation de `contrat/openapi.yaml` |
 | Fusion dans `develop` | La même chose, plus la construction des images Docker, sans publication |
 | Tag `v*` sur `main` | Construction des images, publication sur ghcr.io avec le numéro de version, déploiement sur le VPS par SSH |
 
@@ -139,7 +139,7 @@ Format [Conventional Commits](https://www.conventionalcommits.org/fr/) : type en
 ```
 
 - **Description en forme nominale**, sans majuscule ni point final, 72 caractères au plus : « ajout de la route de déclaration d'incident », pas « ajouter… » ni « ajouté… ».
-- **Portée** : le dossier ou le service concerné (`backend`, `decision`, `simulation`, `passerelle`, `common`, `frontend`, `mobile`, `iot`, `infra`, `contrat`, `docs`). Facultative si le commit touche plusieurs dossiers.
+- **Portée** : le dossier ou le service concerné (`backend`, `decision`, `simulation`, `passerelle`, `common`, `frontend`, `mobile`, `iot`, `infra`, `contrat`, `tools`, `docs`). Facultative si le commit touche plusieurs dossiers.
 - **Corps** : facultatif, séparé par une ligne vide ; explique le pourquoi plutôt que le quoi. `Refs #12` pour lier une issue.
 
 | Type | Usage |
