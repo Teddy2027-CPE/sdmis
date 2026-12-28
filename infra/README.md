@@ -6,7 +6,7 @@ Ce qui assemble et déploie tous les services :
 - `docker-compose.local.yml` : le poste de développement. PostgreSQL et Keycloak seulement.
 - `postgres/` : création des bases et des rôles SQL. Les tables viennent des migrations du backend.
 - `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console.
-- `page-provisoire/` : tient la place de l'App QG et de l'API jusqu'à leur première image.
+- `placeholder-page/` : tient la place de l'App QG et de l'API jusqu'à leur première image.
 
 À venir : backend, service de décision, App QG, ainsi que :
 

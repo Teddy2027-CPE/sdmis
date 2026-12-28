@@ -1,7 +1,7 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.16, 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_a_traiter`, dernière position dans `vehicule_etat_radio`, rôle `operateur_simule`, ordre des verrous)
+**Version :** 1.16, 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_a_traiter`, dernière position dans `vehicule_etat_radio`, rôle `simulated_operator`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
 **Version 1.14 :** 11/12/2026 (firmware : MicroPython + module C pour AES-CCM matériel)
 **Sources :** cahier des charges du 10/11/2026 (CDC), SFD v0.5, schéma d'architecture v5
@@ -74,7 +74,7 @@
 | Bonnes pratiques de sécurité | — | 🔒 **OWASP Top 10**, échanges chiffrés | Imposé (CDC §5.2) |
 | Organisation Keycloak [C31] | Un realm ; un realm par environnement | **Un realm `sdmis`**, exporté en JSON dans le dépôt ; une instance Keycloak par environnement (local, VPS) | ✅ Décidé |
 | Flux d'authentification [C32] | Code d'autorisation + PKCE ; client credentials ; mot de passe direct | **App QG** : code d'autorisation + PKCE (client public). **App Pompier** : code d'autorisation + PKCE. **Passerelle** : client credentials. **Backend** : client credentials (`backend-admin`), pour créer les comptes par l'API d'administration (UC13). **Simulation** (pompiers simulés) : client dédié avec mot de passe direct sur des comptes de test, activé uniquement hors production. | ✅ Décidé (validé le 10/12 : sans impact côté Web) |
-| Rôles [C33] | Liste à définir (ex. opérateur, administrateur, pompier, comptes techniques) | `operateur`, `administrateur`, `pompier`, `operateur_simule` (déclarer un incident et modifier la gravité des siens) ; comptes techniques : `passerelle`, `simulation` | ✅ Décidé |
+| Rôles [C33] | Liste à définir (ex. opérateur, administrateur, pompier, comptes techniques) | `operator`, `administrator`, `firefighter`, `simulated_operator` (déclarer un incident et modifier la gravité des siens) ; comptes techniques : `gateway`, `simulation` | ✅ Décidé |
 | Analyse statique [C35] | SonarQube ; SonarCloud ; GitHub CodeQL ; SpotBugs ; aucune | **SonarCloud** (gratuit pour les dépôts publics, intégré à GitHub Actions) | ✅ Décidé (bonus, CDC §5.2) |
 
 ### Qualité et documentation

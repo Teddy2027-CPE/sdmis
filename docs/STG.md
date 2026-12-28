@@ -74,7 +74,7 @@ Le service écrit la proposition puis notifie `proposition_prete` ; le backend l
 
 ### 3.6 Passerelle ↔ backend
 
-En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (client `passerelle`, C32).
+En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (client `gateway`, C32).
 
 | Sens | Moyen | Contenu |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 
 ## 6. Sécurité
 
-Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operateur`, `administrateur`, `pompier`, `operateur_simule`, et comptes techniques `passerelle`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
+Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
 
 ## 7. Qualité
 

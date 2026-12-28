@@ -7,10 +7,10 @@ services:
   postgres:
     build: ./postgres
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
-      SDMIS_APP_MOT_DE_PASSE: ${SDMIS_APP_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
-      SDMIS_DECISION_MOT_DE_PASSE: ${SDMIS_DECISION_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
-      KEYCLOAK_DB_MOT_DE_PASSE: ${KEYCLOAK_DB_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancer avec ./compose.sh dev}
+      SDMIS_APP_PASSWORD: ${SDMIS_APP_PASSWORD:?lancer avec ./compose.sh dev}
+      SDMIS_DECISION_PASSWORD: ${SDMIS_DECISION_PASSWORD:?lancer avec ./compose.sh dev}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?lancer avec ./compose.sh dev}
     ports:
       - "127.0.0.1:${PORT_LOCAL_POSTGRES:-5432}:5432"
     volumes:
@@ -28,16 +28,16 @@ services:
     environment:
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?lancer avec ./compose.sh dev}
       KC_HOSTNAME: http://localhost:${PORT_LOCAL_KEYCLOAK:-8081}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_MOT_DE_PASSE:?lancer avec ./compose.sh dev}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?lancer avec ./compose.sh dev}
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
       # Serveur de développement d'Angular
-      URL_APP_QG: ${URL_LOCALE_APP_QG:-http://localhost:4200}
-      KEYCLOAK_SECRET_PASSERELLE: ${KEYCLOAK_SECRET_PASSERELLE:?lancer avec ./compose.sh dev}
-      KEYCLOAK_SECRET_BACKEND_ADMIN: ${KEYCLOAK_SECRET_BACKEND_ADMIN:?lancer avec ./compose.sh dev}
+      CONTROL_ROOM_URL: ${LOCAL_CONTROL_ROOM_URL:-http://localhost:4200}
+      KEYCLOAK_GATEWAY_SECRET: ${KEYCLOAK_GATEWAY_SECRET:?lancer avec ./compose.sh dev}
+      KEYCLOAK_BACKEND_ADMIN_SECRET: ${KEYCLOAK_BACKEND_ADMIN_SECRET:?lancer avec ./compose.sh dev}
     ports:
       - "127.0.0.1:${PORT_LOCAL_KEYCLOAK:-8081}:8080"
     depends_on:

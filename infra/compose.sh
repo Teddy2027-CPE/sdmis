@@ -7,8 +7,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 case "${1:-}" in
-  dev)  variables=.env.development; fichier=docker-compose.local.yml ;;
-  prod) variables=.env.production; fichier=docker-compose.yml ;;
+  dev)  environment_file=.env.development; compose_file=docker-compose.local.yml ;;
+  prod) environment_file=.env.production; compose_file=docker-compose.yml ;;
   *) echo "Usage : ./compose.sh dev|prod <commande docker compose>" >&2; exit 2 ;;
 esac
 shift
@@ -19,4 +19,4 @@ fi
 
 # --strict : sans lui, dotenvx lance la commande même sans la clé, avec le texte chiffré comme mot de passe.
 # --no-armor et --no-native : la clé vient de .env.keys, jamais d'un service en ligne ni du système.
-exec dotenvx run --quiet --strict --no-armor --no-native -f "$variables" -- docker compose -f "$fichier" "$@"
+exec dotenvx run --quiet --strict --no-armor --no-native -f "$environment_file" -- docker compose -f "$compose_file" "$@"

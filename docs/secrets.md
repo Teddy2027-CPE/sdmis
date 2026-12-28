@@ -50,7 +50,7 @@ Depuis `infra/` :
 
 ```bash
 # Un seul secret
-dotenvx get KEYCLOAK_ADMIN_MOT_DE_PASSE --no-armor --no-native -f .env.development
+dotenvx get KEYCLOAK_ADMIN_PASSWORD --no-armor --no-native -f .env.development
 
 # Tout le fichier, affiché à l'écran seulement
 dotenvx decrypt --stdout --no-armor --no-native -f .env.development
@@ -64,42 +64,42 @@ Remplacer `.env.development` par `.env.production` pour la production.
 
 ## 5. Ajouter ou changer un secret
 
-Exemple avec un secret nommé `CLE_RADIO`, depuis `infra/`.
+Exemple avec un secret nommé `RADIO_KEY`, depuis `infra/`.
 
 1. **Donner la valeur.** Elle est chiffrée tout de suite, et `read -rs` évite de la laisser dans l'historique du terminal (rien ne s'affiche pendant la saisie) :
    ```bash
-   read -rs VALEUR
-   dotenvx set CLE_RADIO "$VALEUR" --no-armor --no-native -f .env.development
-   unset VALEUR
+   read -rs SECRET_VALUE
+   dotenvx set RADIO_KEY "$SECRET_VALUE" --no-armor --no-native -f .env.development
+   unset SECRET_VALUE
    ```
    Recommencer avec `.env.production`, avec une **autre** valeur.
 2. **Pour un nouveau secret seulement :**
-   - ajouter `CLE_RADIO=`, vide, dans `.env.example` ;
+   - ajouter `RADIO_KEY=`, vide, dans `.env.example` ;
    - le donner au service qui en a besoin, dans `docker-compose.yml` et `docker-compose.local.yml` :
      ```yaml
      environment:
-       CLE_RADIO: ${CLE_RADIO:?à renseigner}
+       RADIO_KEY: ${RADIO_KEY:?à renseigner}
      ```
 3. **Contrôler**, puis committer et ouvrir une pull request :
    ```bash
    git add -A
-   ./verifier-secrets.sh
+   ./check-secrets.sh
    ```
 
 | Cas particulier | Quoi faire |
 | --- | --- |
 | Fabriquer un mot de passe | `openssl rand -hex 32` |
 | La valeur contient un `$` | dotenvx le prend pour une variable et **déforme la valeur sans prévenir**. Choisir une valeur sans `$`, ou l'encoder en base64 |
-| Fichier entier (compte de service Firebase) | `dotenvx set FIREBASE_COMPTE_BASE64 "$(base64 < fichier.json \| tr -d '\n')"` avec les mêmes options, à décoder dans le service |
-| Variable qui n'est pas secrète | Ajouter `--plain`, et son nom à la liste `en_clair` de `verifier-secrets.sh` |
+| Fichier entier (compte de service Firebase) | `dotenvx set FIREBASE_ACCOUNT_BASE64 "$(base64 < fichier.json \| tr -d '\n')"` avec les mêmes options, à décoder dans le service |
+| Variable qui n'est pas secrète | Ajouter `--plain`, et son nom à la liste `plain_text_variables` de `check-secrets.sh` |
 
 ### Modifier plusieurs valeurs à la main
 
 On peut aussi écrire les nouvelles valeurs en clair dans le fichier, puis chiffrer **aussitôt**, un fichier à la fois (avec deux fichiers dans la même commande, seul le premier est chiffré) :
 
 ```bash
-dotenvx encrypt --no-armor --no-native -f .env.development -k '*_MOT_DE_PASSE' '*SECRET*' 'CLE_RADIO'
-./verifier-secrets.sh
+dotenvx encrypt --no-armor --no-native -f .env.development -k '*_PASSWORD' '*SECRET*' 'RADIO_KEY'
+./check-secrets.sh
 ```
 
 Après `-k`, donner le nom de chaque secret ajouté. Les valeurs déjà chiffrées ne changent pas.

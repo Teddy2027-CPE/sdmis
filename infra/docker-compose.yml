@@ -8,21 +8,21 @@ name: sdmis
 services:
   traefik:
     image: traefik:v3.8.3
-    profiles: [frontal]
+    profiles: [edge]
     restart: unless-stopped
     command:
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=sdmis_frontal
+      - --providers.docker.network=sdmis_edge
       - --entrypoints.http.address=:80
       - --entrypoints.http.http.redirections.entrypoint.to=https
       - --entrypoints.http.http.redirections.entrypoint.scheme=https
       - --entrypoints.https.address=:443
       - --entrypoints.https.http.tls.certresolver=letsencrypt
-      - --entrypoints.https.http.middlewares=entetes@docker
+      - --entrypoints.https.http.middlewares=security-headers@docker
       - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=http
-      - --certificatesresolvers.letsencrypt.acme.storage=/certificats/acme.json
-      - --certificatesresolvers.letsencrypt.acme.caserver=${LETSENCRYPT_SERVEUR:-https://acme-v02.api.letsencrypt.org/directory}
+      - --certificatesresolvers.letsencrypt.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.letsencrypt.acme.caserver=${LETSENCRYPT_SERVER:-https://acme-v02.api.letsencrypt.org/directory}
       - --ping=true
       - --accesslog=true
       - --log.format=json
@@ -32,8 +32,8 @@ services:
       - "${PORT_HTTPS:-443}:443"
     volumes:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock:ro
-      - certificats:/certificats
-    networks: [frontal]
+      - certificates:/certificates
+    networks: [edge]
     mem_limit: 128m
     healthcheck:
       test: [CMD, traefik, healthcheck, --ping]
@@ -46,24 +46,24 @@ services:
     labels:
       traefik.enable: "true"
       # En-têtes de sécurité, appliqués à toutes les adresses.
-      traefik.http.middlewares.entetes.headers.stsseconds: "31536000"
-      traefik.http.middlewares.entetes.headers.contenttypenosniff: "true"
-      traefik.http.middlewares.entetes.headers.referrerpolicy: strict-origin-when-cross-origin
+      traefik.http.middlewares.security-headers.headers.stsseconds: "31536000"
+      traefik.http.middlewares.security-headers.headers.contenttypenosniff: "true"
+      traefik.http.middlewares.security-headers.headers.referrerpolicy: strict-origin-when-cross-origin
       # Le domaine seul renvoie vers l'App QG.
-      traefik.http.routers.racine.rule: Host(`${DOMAINE:?à renseigner dans .env}`)
-      traefik.http.routers.racine.entrypoints: https
-      traefik.http.routers.racine.service: noop@internal
-      traefik.http.routers.racine.middlewares: vers-qg
-      traefik.http.middlewares.vers-qg.redirectregex.regex: ^https://[^/]+/(.*)
-      traefik.http.middlewares.vers-qg.redirectregex.replacement: https://${ADRESSE_QG:-qg.${DOMAINE}}/$${1}
+      traefik.http.routers.root.rule: Host(`${DOMAIN:?à renseigner dans .env}`)
+      traefik.http.routers.root.entrypoints: https
+      traefik.http.routers.root.service: noop@internal
+      traefik.http.routers.root.middlewares: to-control-room
+      traefik.http.middlewares.to-control-room.redirectregex.regex: ^https://[^/]+/(.*)
+      traefik.http.middlewares.to-control-room.redirectregex.replacement: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}/$${1}
 
   # Tient la place de l'App QG et de l'API jusqu'à leur première image.
-  page-provisoire:
-    image: ghcr.io/teddy2027-cpe/sdmis-page-provisoire:${VERSION:-latest}
-    build: ./page-provisoire
-    profiles: [frontal]
+  placeholder-page:
+    image: ghcr.io/teddy2027-cpe/sdmis-placeholder-page:${VERSION:-latest}
+    build: ./placeholder-page
+    profiles: [edge]
     restart: unless-stopped
-    networks: [frontal]
+    networks: [edge]
     mem_limit: 64m
     healthcheck:
       test: [CMD, wget, -q, --spider, "http://127.0.0.1/"]
@@ -72,39 +72,39 @@ services:
       retries: 5
     labels:
       traefik.enable: "true"
-      traefik.http.routers.qg.rule: Host(`${ADRESSE_QG:-qg.${DOMAINE}}`)
-      traefik.http.routers.qg.entrypoints: https
-      traefik.http.routers.api.rule: Host(`${ADRESSE_API:-api.${DOMAINE}}`)
+      traefik.http.routers.control-room.rule: Host(`${CONTROL_ROOM_HOST:-qg.${DOMAIN}}`)
+      traefik.http.routers.control-room.entrypoints: https
+      traefik.http.routers.api.rule: Host(`${API_HOST:-api.${DOMAIN}}`)
       traefik.http.routers.api.entrypoints: https
-      traefik.http.services.page-provisoire.loadbalancer.server.port: "80"
+      traefik.http.services.placeholder-page.loadbalancer.server.port: "80"
 
   keycloak:
     image: ghcr.io/teddy2027-cpe/sdmis-keycloak:${VERSION:-latest}
     build: ./keycloak
-    profiles: [frontal]
+    profiles: [edge]
     restart: unless-stopped
     command: [start, --optimized, --import-realm]
     environment:
-      KC_DB_URL: jdbc:postgresql://${POSTGRES_HOTE:-postgres}:5432/keycloak
+      KC_DB_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/keycloak
       KC_DB_USERNAME: keycloak
-      KC_DB_PASSWORD: ${KEYCLOAK_DB_MOT_DE_PASSE:?à renseigner dans .env}
-      KC_HOSTNAME: https://${ADRESSE_AUTH:-auth.${DOMAINE}}
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?à renseigner dans .env}
+      KC_HOSTNAME: https://${AUTH_HOST:-auth.${DOMAIN}}
       # Console d'administration : jamais par Traefik, seulement par un tunnel SSH.
       KC_HOSTNAME_ADMIN: http://localhost:${KEYCLOAK_PORT_ADMIN:-20081}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_MOT_DE_PASSE:?à renseigner dans .env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?à renseigner dans .env}
       # Bornée ici aussi : Docker rootless n'applique pas toujours mem_limit.
       JAVA_OPTS_KC_HEAP: -Xms128m -Xmx448m
       # Lus à l'import du realm (keycloak/realm-sdmis.json).
-      URL_APP_QG: https://${ADRESSE_QG:-qg.${DOMAINE}}
-      KEYCLOAK_SECRET_PASSERELLE: ${KEYCLOAK_SECRET_PASSERELLE:?à renseigner dans .env}
-      KEYCLOAK_SECRET_BACKEND_ADMIN: ${KEYCLOAK_SECRET_BACKEND_ADMIN:?à renseigner dans .env}
+      CONTROL_ROOM_URL: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}
+      KEYCLOAK_GATEWAY_SECRET: ${KEYCLOAK_GATEWAY_SECRET:?à renseigner dans .env}
+      KEYCLOAK_BACKEND_ADMIN_SECRET: ${KEYCLOAK_BACKEND_ADMIN_SECRET:?à renseigner dans .env}
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT_ADMIN:-20081}:8080"
-    networks: [frontal, donnees]
+    networks: [edge, data]
     mem_limit: 768m
     depends_on:
       postgres:
@@ -120,23 +120,23 @@ services:
     labels:
       traefik.enable: "true"
       # Seulement le realm sdmis et ses pages de connexion : ni /admin, ni le realm master des administrateurs.
-      traefik.http.routers.auth.rule: Host(`${ADRESSE_AUTH:-auth.${DOMAINE}}`) && (PathPrefix(`/realms/sdmis/`) || PathPrefix(`/resources/`))
+      traefik.http.routers.auth.rule: Host(`${AUTH_HOST:-auth.${DOMAIN}}`) && (PathPrefix(`/realms/sdmis/`) || PathPrefix(`/resources/`))
       traefik.http.routers.auth.entrypoints: https
       traefik.http.services.keycloak.loadbalancer.server.port: "8080"
 
   postgres:
     image: ghcr.io/teddy2027-cpe/sdmis-postgres:${VERSION:-latest}
     build: ./postgres
-    profiles: [donnees]
+    profiles: [data]
     restart: unless-stopped
     environment:
-      POSTGRES_PASSWORD: ${POSTGRES_MOT_DE_PASSE:?à renseigner dans .env}
-      SDMIS_APP_MOT_DE_PASSE: ${SDMIS_APP_MOT_DE_PASSE:?à renseigner dans .env}
-      SDMIS_DECISION_MOT_DE_PASSE: ${SDMIS_DECISION_MOT_DE_PASSE:?à renseigner dans .env}
-      KEYCLOAK_DB_MOT_DE_PASSE: ${KEYCLOAK_DB_MOT_DE_PASSE:?à renseigner dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à renseigner dans .env}
+      SDMIS_APP_PASSWORD: ${SDMIS_APP_PASSWORD:?à renseigner dans .env}
+      SDMIS_DECISION_PASSWORD: ${SDMIS_DECISION_PASSWORD:?à renseigner dans .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?à renseigner dans .env}
     volumes:
       - postgres:/var/lib/postgresql/data
-    networks: [donnees]
+    networks: [data]
     mem_limit: 1g
     shm_size: 128m
     healthcheck:
@@ -149,11 +149,11 @@ services:
       start_period: 30s
 
 networks:
-  frontal:
+  edge:
   # Pas d'accès à Internet, aucun port publié.
-  donnees:
+  data:
     internal: true
 
 volumes:
-  certificats:
+  certificates:
   postgres:

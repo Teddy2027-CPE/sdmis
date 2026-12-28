@@ -303,7 +303,7 @@ Valeurs reprises des cycles de vie du SFD (§7). Les noms en base sont en majusc
 | `type_evenement_mission` | `MISSION_CREEE`, `MISSION_MODIFIEE`, `VEHICULE_RESERVE`, `VEHICULE_LIBERE`, `NOTIFICATION_ENVOYEE`, `INSCRIPTION`, `DESINSCRIPTION`, `MISSION_COMPLETE`, `LANCEMENT_PROPOSE`, `MISSION_LANCEE`, `MISSION_TERMINEE`, `MISSION_ANNULEE`, `MISSION_NON_LANCEE` | Journal des missions (revue §2.7), pas de `CHECK` |
 | `type_notification` | `ALERTE`, `MISSION_OUVERTE`, `MISSION_CONFIRMEE`, `MISSION_MODIFIEE`, `MISSION_ANNULEE`, `REPONSE_RENFORT` | H17 |
 
-Les **rôles** restent dans Keycloak, seule source des droits : `operateur`, `operateur_simule` (nouveau : déclarer un incident et modifier la gravité des siens, H20), `administrateur`, `pompier` ; comptes techniques `passerelle`, `simulation` (C33, à mettre à jour). Ils ne sont pas copiés en base.
+Les **rôles** restent dans Keycloak, seule source des droits : `operator`, `simulated_operator` (nouveau : déclarer un incident et modifier la gravité des siens, H20), `administrator`, `firefighter` ; comptes techniques `gateway`, `simulation` (C33, à mettre à jour). Ils ne sont pas copiés en base.
 
 Codes numériques de la radio (SFD §10.2), gardés en `smallint` : type de trame (`0x01` à `0x7F`), code statut véhicule (1 = en route … 5 = indisponible), code capteur (table `code_capteur`), code type d'incident (`type_incident.code_radio`). **Valeurs d'ID radio non attribuables** 🤝 : `0` (serveur) et `65535` (canal de la simulation, revue §2.4).
 
@@ -408,7 +408,7 @@ Copie locale des comptes Keycloak **de personnes** (humaines ou simulées), pour
 | `caserne_id` | `bigint` | NOT NULL, FK | UC13 étape 2 |
 | `statut` | `varchar(30)` | NOT NULL DEFAULT `'INDISPONIBLE'`, CHECK `statut_pompier` | SFD §7.4 |
 | `statut_modifie_le` | `timestamptz` | NOT NULL DEFAULT now() | Ordre des alertes (P5) |
-| `actif` | `boolean` | NOT NULL DEFAULT true | `false` si le rôle `pompier` est retiré (UC13 étape 4) : plus alertable |
+| `actif` | `boolean` | NOT NULL DEFAULT true | `false` si le rôle `firefighter` est retiré (UC13 étape 4) : plus alertable |
 | `version` | `integer` | NOT NULL DEFAULT 0 | |
 
 Index `(caserne_id, statut) WHERE actif` : effectifs par caserne (UC02) et choix des pompiers à alerter (P5).
@@ -914,7 +914,7 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 | | |
 |---|---|
-| **Proposition** | `utilisateur.keycloak_sub varchar(255)` UNIQUE. **Comptes humains** : créés par UC13 (§12.11, avec compensation). **Comptes simulés** : déclarés dans l'export du realm avec un identifiant fixe, recopiés par les migrations `db/demo`. **Comptes techniques** (passerelle, simulation) : pas de ligne `utilisateur`, reconnus par leur `azp` et leur rôle. Une requête d'un jeton à rôle `operateur`, `operateur_simule`, `administrateur` ou `pompier` dont le `sub` est inconnu → `403` (« compte non provisionné »). Identité rafraîchie depuis le jeton à chaque connexion ; `actif` vérifié à chaque requête. |
+| **Proposition** | `utilisateur.keycloak_sub varchar(255)` UNIQUE. **Comptes humains** : créés par UC13 (§12.11, avec compensation). **Comptes simulés** : déclarés dans l'export du realm avec un identifiant fixe, recopiés par les migrations `db/demo`. **Comptes techniques** (passerelle, simulation) : pas de ligne `utilisateur`, reconnus par leur `azp` et leur rôle. Une requête d'un jeton à rôle `operator`, `simulated_operator`, `administrator` ou `firefighter` dont le `sub` est inconnu → `403` (« compte non provisionné »). Identité rafraîchie depuis le jeton à chaque connexion ; `actif` vérifié à chaque requête. |
 | **Écarté** | Création à la première connexion (pas de caserne connue) ; synchronisation périodique. |
 
 ### P4. Marge avant le créneau d'une mission (W28)
@@ -966,7 +966,7 @@ La simulation ne tourne que sur une base de **démonstration** (profil Spring `d
 
 | UC | Acteur (réel ou simulé) | Tables écrites (É) | Tables lues (L) |
 |---|---|---|---|
-| UC01 Déclarer un incident | Opérateur QG, **opérateur simulé** (rôle `operateur_simule`) | `incident`, `evenement_incident` ; `NOTIFY incident_a_traiter` | `type_incident`, `utilisateur`, `incident` (doublon proche, 2b) |
+| UC01 Déclarer un incident | Opérateur QG, **opérateur simulé** (rôle `simulated_operator`) | `incident`, `evenement_incident` ; `NOTIFY incident_a_traiter` | `type_incident`, `utilisateur`, `incident` (doublon proche, 2b) |
 | UC02 Superviser | Opérateur QG | — | `incident`, `intervention`, `affectation_vehicule`, `vehicule`, `vehicule_etat_radio`, `vehicule_capteur_courant`, `caserne`, `pompier`, `mission_planifiee`, `demande_renfort` |
 | UC03 Valider la proposition | Opérateur QG ; service de décision | `intervention` (`PROPOSEE` → `ENGAGEE`, `numero_radio`), `affectation_vehicule`, `vehicule.statut`, `incident.statut`, `alerte`, `trame_emise`, `notification_push` | `moyen_requis`, `type_vehicule`, `reservation_vehicule`, `inscription_mission`, `vehicule_etat_radio` |
 | UC04 Intervention manuelle | Opérateur QG | comme UC03, `mode = 'MANUELLE'` | `vehicule`, `reservation_vehicule` (3b) |
@@ -1036,7 +1036,7 @@ La simulation n'écrit jamais directement en base (CDC §3.1) et ne tourne que s
 | H17 | Table `notification_push` ajoutée. | Ajouté (v0.3), facultatif |
 | H18 | `position_vehicule` et `mesure_capteur` sont des tables classiques, comme décidé en W9 ; positions en intervention gardées, le reste purgé chaque jour au-delà de 7 jours. | Revu (v0.5) |
 | H19 | Longueurs de texte arbitraires (2 000, 500). | À valider |
-| H20 | Un **opérateur simulé** (rôle Keycloak `operateur_simule`) peut déclarer un incident et modifier la gravité des incidents qu'il a déclarés, sauf s'ils sont clos ou annulés. Effet d'un changement de gravité : H27. | SFD corrigé (v0.9, UC13 2a) |
+| H20 | Un **opérateur simulé** (rôle Keycloak `simulated_operator`) peut déclarer un incident et modifier la gravité des incidents qu'il a déclarés, sauf s'ils sont clos ou annulés. Effet d'un changement de gravité : H27. | SFD corrigé (v0.9, UC13 2a) |
 | H21 | Les **pompiers simulés n'ont pas de jeton FCM**. La simulation interroge l'API de l'App Pompier (`GET /api/v1/moi/alertes?statut=ENVOYEE`, `GET /api/v1/missions?statut=OUVERTE`) toutes les 5 s environ. Le client « mot de passe direct » de la simulation est désactivé dans le realm de production. | À valider |
 | H22 | La durée estimée dépend du type seulement, pas de la gravité. | À valider, peut attendre |
 | H23 | 🤝 ID radio non attribuable : `0` (serveur). L'exclusion de `65535` pour la simulation **n'est plus utile** depuis que les véhicules simulés sont sur un micro:bit dédié avec leurs propres ID ; `id_radio` peut revenir à `1..65535`. | Revu (v0.4), à valider avec l'équipe Radio |
