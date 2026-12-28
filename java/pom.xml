@@ -17,6 +17,7 @@
 
   <modules>
     <module>common</module>
+    <module>backend</module>
   </modules>
 
   <properties>
