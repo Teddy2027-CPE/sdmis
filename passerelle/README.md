@@ -6,4 +6,4 @@ Programme **Python** qui tourne sur le PC relié au micro:bit serveur (choix M3,
 - **descente** : reçoit du backend, par un WebSocket qu'elle ouvre elle-même, les ORDRE DE MISSION, ANNULATION et ACK à émettre, et les écrit sur la liaison série ;
 - **tampon** : garde les trames reçues quand l'API est injoignable, et les renvoie dans l'ordre à son retour (M11).
 
-Authentification Keycloak par client credentials (client `passerelle`, C32). Détails des échanges : `docs/STG.md` §3.6.
+Authentification Keycloak par client credentials (client `gateway`, C32). Détails des échanges : `docs/STG.md` §3.6.

@@ -16,23 +16,23 @@
   "roles": {
     "realm": [
       {
-        "name": "operateur",
+        "name": "operator",
         "description": "Opérateur du QG"
       },
       {
-        "name": "administrateur",
+        "name": "administrator",
         "description": "Référentiels et comptes"
       },
       {
-        "name": "pompier",
+        "name": "firefighter",
         "description": "App Pompier"
       },
       {
-        "name": "operateur_simule",
+        "name": "simulated_operator",
         "description": "Déclare un incident et modifie la gravité des siens"
       },
       {
-        "name": "passerelle",
+        "name": "gateway",
         "description": "Compte technique de la passerelle radio"
       },
       {
@@ -43,16 +43,16 @@
   },
   "clients": [
     {
-      "clientId": "app-qg",
+      "clientId": "control-room-app",
       "name": "App QG",
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "${URL_APP_QG}/*"
+        "${CONTROL_ROOM_URL}/*"
       ],
       "webOrigins": [
-        "${URL_APP_QG}"
+        "${CONTROL_ROOM_URL}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
@@ -61,10 +61,10 @@
       "fullScopeAllowed": false
     },
     {
-      "clientId": "passerelle",
+      "clientId": "gateway",
       "name": "Passerelle radio",
       "publicClient": false,
-      "secret": "${KEYCLOAK_SECRET_PASSERELLE}",
+      "secret": "${KEYCLOAK_GATEWAY_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
@@ -74,7 +74,7 @@
       "clientId": "backend-admin",
       "name": "Création des comptes par le backend",
       "publicClient": false,
-      "secret": "${KEYCLOAK_SECRET_BACKEND_ADMIN}",
+      "secret": "${KEYCLOAK_BACKEND_ADMIN_SECRET}",
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
@@ -88,11 +88,11 @@
   ],
   "users": [
     {
-      "username": "service-account-passerelle",
+      "username": "service-account-gateway",
       "enabled": true,
-      "serviceAccountClientId": "passerelle",
+      "serviceAccountClientId": "gateway",
       "realmRoles": [
-        "passerelle"
+        "gateway"
       ]
     },
     {
@@ -111,16 +111,16 @@
   ],
   "scopeMappings": [
     {
-      "client": "app-qg",
+      "client": "control-room-app",
       "roles": [
-        "operateur",
-        "administrateur"
+        "operator",
+        "administrator"
       ]
     },
     {
-      "client": "passerelle",
+      "client": "gateway",
       "roles": [
-        "passerelle"
+        "gateway"
       ]
     }
   ],

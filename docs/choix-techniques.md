@@ -1,7 +1,7 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.16, 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_a_traiter`, dernière position dans `vehicule_etat_radio`, rôle `operateur_simule`, ordre des verrous)
+**Version :** 1.16, 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_a_traiter`, dernière position dans `vehicule_etat_radio`, rôle `simulated_operator`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
 **Version 1.14 :** 11/12/2026 (firmware : MicroPython + module C pour AES-CCM matériel)
 **Sources :** cahier des charges du 10/11/2026 (CDC), SFD v0.5, schéma d'architecture v5
@@ -28,7 +28,7 @@
 | CI/CD [C7] | GitHub Actions ; Jenkins ; GitLab CI en miroir du dépôt GitHub ; CircleCI | **GitHub Actions** | Décidé |
 | Exécution de la CI [C8] | Runners hébergés par GitHub ; runners auto-hébergés (sur un PC ou le VPS) | **Runners GitHub** | Décidé |
 | Branches et revues [C6] | Branches de fonctionnalité + pull requests ; trunk-based ; Git Flow | **Branches de fonctionnalité + pull request**, 1 approbation, que l'auteur peut contourner pour fusionner sa propre pull request (22/12), CI verte obligatoire (protection de `main` et `develop`) | ✅ Décidé (Web), à appliquer aussi côté Mobile |
-| Gestion des secrets [C9] | GitHub Actions Secrets ; fichier `.env` hors dépôt ; coffre (Vault) | **Fichier `.env`** hors dépôt (+ `.env.example` versionné ; GitHub Actions Secrets pour la CI) | Décidé |
+| Gestion des secrets [C9] | GitHub Actions Secrets ; fichier `.env` hors dépôt ; fichier chiffré dans le dépôt (dotenvx, SOPS) ; coffre (Vault) | **dotenvx** : `.env.development` et `.env.production` chiffrés dans le dépôt, clés hors dépôt et connues des cinq membres de l'équipe. GitHub Actions Secrets pour la CI. Chez un client : `.env` classique hors dépôt. Vault écarté : un serveur de plus à exploiter pour une dizaine de secrets | Décidé |
 | Code partagé entre services [C3] | Module partagé (ex. codec radio, codes de statut) ; copie du code ; aucun partage | **Module Maven `java/commun`** (codec radio **sans chiffrement**, codes statut, DTO), utilisé directement par les autres modules du projet Maven parent, **sans publication**. Les codecs des autres langages (Kotlin, firmware) ne partagent pas de code : ils se testent avec les vecteurs de `contrat/trames.json`. Le chiffrement est dans le firmware des micro:bit (C23) | ✅ Décidé (11/12, remplace la publication sur GitHub Packages) |
 
 ### Langages communs
@@ -74,7 +74,7 @@
 | Bonnes pratiques de sécurité | — | 🔒 **OWASP Top 10**, échanges chiffrés | Imposé (CDC §5.2) |
 | Organisation Keycloak [C31] | Un realm ; un realm par environnement | **Un realm `sdmis`**, exporté en JSON dans le dépôt ; une instance Keycloak par environnement (local, VPS) | ✅ Décidé |
 | Flux d'authentification [C32] | Code d'autorisation + PKCE ; client credentials ; mot de passe direct | **App QG** : code d'autorisation + PKCE (client public). **App Pompier** : code d'autorisation + PKCE. **Passerelle** : client credentials. **Backend** : client credentials (`backend-admin`), pour créer les comptes par l'API d'administration (UC13). **Simulation** (pompiers simulés) : client dédié avec mot de passe direct sur des comptes de test, activé uniquement hors production. | ✅ Décidé (validé le 10/12 : sans impact côté Web) |
-| Rôles [C33] | Liste à définir (ex. opérateur, administrateur, pompier, comptes techniques) | `operateur`, `administrateur`, `pompier`, `operateur_simule` (déclarer un incident et modifier la gravité des siens) ; comptes techniques : `passerelle`, `simulation` | ✅ Décidé |
+| Rôles [C33] | Liste à définir (ex. opérateur, administrateur, pompier, comptes techniques) | `operator`, `administrator`, `firefighter`, `simulated_operator` (déclarer un incident et modifier la gravité des siens) ; comptes techniques : `gateway`, `simulation` | ✅ Décidé |
 | Analyse statique [C35] | SonarQube ; SonarCloud ; GitHub CodeQL ; SpotBugs ; aucune | **SonarCloud** (gratuit pour les dépôts publics, intégré à GitHub Actions) | ✅ Décidé (bonus, CDC §5.2) |
 
 ### Qualité et documentation
