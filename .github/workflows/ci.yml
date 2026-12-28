@@ -93,6 +93,28 @@ jobs:
       - run: npx --yes oxlint@1.100.0 --no-error-on-unmatched-pattern
         working-directory: frontend
 
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: frontend
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm test
+
   tools:
     needs: changes
     if: needs.changes.outputs.tools == 'true'
@@ -121,7 +143,7 @@ jobs:
       - run: npx --yes @redocly/cli@2.99.0 lint contrat/openapi.yaml
 
   ci-passed:
-    needs: [changes, java-lint, java, frontend-lint, tools, contract]
+    needs: [changes, java-lint, java, frontend-lint, frontend, tools, contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

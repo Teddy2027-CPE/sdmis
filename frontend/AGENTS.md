@@ -1,17 +1,21 @@
 # Consignes : `frontend/`
 
-## Commandes (une fois le projet Angular créé)
+## Commandes
 
 - Installer : `npm ci`
 - Lancer en local : `npm start`
 - Tests unitaires : `npm test` (Vitest)
-- Tests de bout en bout : Playwright
+- Tests de bout en bout : Playwright, pas encore en place
 - Construire : `npm run build`
-- Contrôler le code : `npx oxlint@1.100.0`, avec les règles de `.oxlintrc.json`
+- Contrôler le code (oxlint, `.oxlintrc.json`) et mettre en forme : `npm run lint`, `npm run format`
 
 ## Règles
 
 - Composants, noms et styles : `docs/architecture.md` §6.
+- **Nouvelle page** : une entrée dans `core/navigation/navigation.ts` (chemin, icône, rôles) et sa route dans `app.routes.ts`. Pour une page encore vide, remplace `upcomingPage(...)` par `page(...)`.
+- **Appel à l'API** : `HttpClient` avec l'adresse `apiUrl` de `RUNTIME_CONFIG`. Le jeton et la langue sont ajoutés tout seuls.
+- **Couleur, taille, espacement** : une variable de `styles/tokens.css`, jamais une valeur en dur dans une page. Icône : `shared/ui/icon/icons.ts`.
+- **Tests** : `provideTestTranslations()` fait échouer un test si un texte manque, `provideFakeKeycloak()` simule la connexion.
 - **Aucun texte en dur dans un composant**, y compris `aria-label`, `title` et `placeholder` : une clé dans `fr.json` **et** `en.json` (`docs/architecture.md` §2). Envoie la langue choisie dans `Accept-Language`.
 - Le front ne parle au système **que par l'API** (`/api/v1`) et le WebSocket STOMP. Aucune logique métier qui dupliquerait le backend (par exemple le choix des véhicules).
 - Les dates arrivent en UTC ; convertis en heure de Paris **uniquement à l'affichage**.

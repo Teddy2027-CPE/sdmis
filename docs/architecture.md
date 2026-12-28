@@ -95,7 +95,9 @@ flowchart TD
 | `shared/domain` | Badge de statut, fiche véhicule, carte | Assemble des composants globaux |
 | `features/<sujet>` | Déclaration, validation, missions | Pages. Aucun style propre |
 
-- **Un seul endroit à modifier** : couleurs, tailles et espacements dans un fichier ; libellé, couleur et icône de chaque statut dans un autre ; types TypeScript **générés depuis l'API**.
+Autour : `core/` (connexion, langue, appels à l'API, menu) et `layout/` (cadre de l'écran).
+
+- **Un seul endroit à modifier** : couleurs, tailles et espacements dans `styles/tokens.css` ; pages du menu et rôles qui y ont droit dans `core/navigation/navigation.ts` ; libellé, couleur et icône de chaque statut dans un autre ; types TypeScript **générés depuis l'API**.
 - Un composant qui dépasse une dizaine de paramètres se découpe.
 - Base : **Angular CDK** (clavier, focus, fenêtres), avec notre propre style.
 

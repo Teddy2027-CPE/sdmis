@@ -7,6 +7,7 @@
   },
   "rules": {
     "id-length": ["error", { "min": 3, "exceptions": ["id"], "properties": "never" }],
-    "typescript/no-explicit-any": "error"
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
   }
 }

@@ -1,0 +1,7 @@
+time {
+  display: block;
+  padding: 8px 0;
+  color: var(--on-navy);
+  font-size: 18px;
+  font-weight: var(--weight-strong);
+}
