@@ -110,7 +110,7 @@ flowchart TD
 | Règle | Outil |
 | --- | --- |
 | Sens des appels entre couches, `model` sans Spring ni JPA | ArchUnit |
-| Noms d'une lettre | Checkstyle, ESLint |
+| Noms d'une lettre | Checkstyle, oxlint |
 | Mise en forme | Spotless, Prettier |
 | Trames et API conformes au contrat | Tests sur `contrat/` |
 | Textes présents dans toutes les langues | Test sur les fichiers de textes, contrainte en base |

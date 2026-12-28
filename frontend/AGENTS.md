@@ -7,6 +7,7 @@
 - Tests unitaires : `npm test` (Vitest)
 - Tests de bout en bout : Playwright
 - Construire : `npm run build`
+- Contrôler le code : `npx oxlint@1.100.0`, avec les règles de `.oxlintrc.json`
 
 ## Règles
 
