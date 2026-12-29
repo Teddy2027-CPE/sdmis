@@ -37,6 +37,8 @@
         <app-incident-list
           [heading]="'situation.openIncidents' | transloco"
           [incidents]="knownIncidents()"
+          [proposals]="proposals()"
+          [stations]="knownStations()"
         />
       }
       <table appTable>
@@ -86,7 +88,11 @@
     }
     @for (situation of vehicles(); track situation.vehicle.id) {
       <app-map-marker [coordinates]="situation.coordinates" [priority]="1000">
-        <app-vehicle-marker [vehicle]="situation.vehicle" [isStale]="situation.isStale" />
+        <app-vehicle-marker
+          [vehicle]="situation.vehicle"
+          [isStale]="situation.isStale"
+          [isProposed]="proposedVehicleIds().has(situation.vehicle.id)"
+        />
       </app-map-marker>
     }
   </app-city-map>

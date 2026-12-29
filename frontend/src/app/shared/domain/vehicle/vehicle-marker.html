@@ -5,7 +5,7 @@
   [attr.aria-label]="'vehicle.description' | transloco: { name: name(), status: statusText }"
 >
   <span class="point"></span>
-  <span class="tag">{{ name() }}</span>
+  <app-vehicle-tag class="tag" [name]="name()" [appearance]="appearance()" />
   @if (isStale()) {
     <span class="stale-text">{{ 'vehicle.stalePosition' | transloco }}</span>
   }

@@ -1,40 +1,12 @@
 :host {
-  --vehicle-border: var(--ink);
-  --vehicle-background: var(--surface);
-  --vehicle-text: var(--ink);
   --vehicle-point: var(--navy);
 }
 
-.dispatched {
-  --vehicle-border: var(--navy);
-  --vehicle-text: var(--navy);
-}
-
-.moving {
-  --vehicle-border: var(--navy);
-  --vehicle-background: var(--navy);
-  --vehicle-text: var(--on-navy);
-}
-
-.on-site {
-  --vehicle-background: var(--ink);
-  --vehicle-text: var(--on-navy);
-}
-
-.returning {
-  --vehicle-border: var(--returning);
-  --vehicle-background: var(--returning);
-}
-
 .broken {
-  --vehicle-border: var(--severity-high);
-  --vehicle-text: var(--severity-high);
   --vehicle-point: var(--severity-high);
 }
 
 .stale {
-  --vehicle-border: var(--line-strong);
-  --vehicle-text: var(--ink-muted);
   --vehicle-point: var(--line-strong);
 }
 
@@ -53,21 +25,6 @@
   position: absolute;
   top: -12px;
   left: 12px;
-  height: 24px;
-  padding: 0 7px;
-  border: 1.5px solid var(--vehicle-border);
-  border-radius: 2px;
-  background: var(--vehicle-background);
-  color: var(--vehicle-text);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 21px;
-  white-space: nowrap;
-}
-
-.dispatched .tag {
-  border-width: 2.5px;
-  line-height: 19px;
 }
 
 .stale-text {

@@ -9,7 +9,8 @@ export const knownVehicleStatuses = [
 
 export type KnownVehicleStatus = (typeof knownVehicleStatuses)[number];
 
-type VehicleAppearance = 'outlined' | 'dispatched' | 'moving' | 'on-site' | 'returning' | 'broken';
+export type VehicleAppearance =
+  'outlined' | 'proposed' | 'dispatched' | 'moving' | 'on-site' | 'returning' | 'broken' | 'stale';
 
 export interface VehicleStatusPresentation {
   readonly labelKey: string;

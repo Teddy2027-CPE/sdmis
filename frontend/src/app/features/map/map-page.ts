@@ -11,6 +11,7 @@ import { findIncidentIcon } from '../../shared/domain/incident/incident-appearan
 import { IncidentFeed } from '../../shared/domain/incident/incident-feed';
 import { IncidentList } from '../../shared/domain/incident/incident-list';
 import type { Position } from '../../shared/domain/incident/incident.dto';
+import { ProposalFeed } from '../../shared/domain/intervention/proposal-feed';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { MapMarker } from '../../shared/domain/map/map-marker';
 import { StationMarker } from '../../shared/domain/station/station-marker';
@@ -86,6 +87,17 @@ export class MapPage {
     findIncidentIcon(
       this.knownTypes().find(({ code }) => code === this.typeCode())?.icon ?? 'incident',
     ),
+  );
+
+  protected readonly knownStations = this.stationStore.stations;
+  protected readonly proposals = toSignal(inject(ProposalFeed).watchProposals(), {
+    initialValue: [],
+  });
+  protected readonly proposedVehicleIds = computed(
+    () =>
+      new Set(
+        this.proposals().flatMap(({ vehicles }) => vehicles.map(({ vehicleId }) => vehicleId)),
+      ),
   );
 
   protected readonly isInterrupted = this.realtime.isInterrupted;

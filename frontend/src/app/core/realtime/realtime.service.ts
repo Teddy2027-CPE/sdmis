@@ -1,7 +1,17 @@
 import { DestroyRef, Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { RxStomp, RxStompState } from '@stomp/rx-stomp';
-import { EMPTY, Observable, distinctUntilChanged, map, mergeMap, of, switchMap, timer } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  distinctUntilChanged,
+  map,
+  merge,
+  mergeMap,
+  of,
+  switchMap,
+  timer,
+} from 'rxjs';
 import * as zod from 'zod';
 import { parseDto } from '../api/dto';
 import { AuthenticationService } from '../auth/authentication.service';
@@ -62,6 +72,16 @@ export class RealtimeService {
           return EMPTY;
         }
       }),
+    );
+  }
+
+  reloadOnChange<Message, Content>(
+    topic: string,
+    messageSchema: zod.ZodType<Message>,
+    load: () => Observable<Content>,
+  ): Observable<Content> {
+    return merge(of('start'), this.connected$, this.watch(topic, messageSchema)).pipe(
+      switchMap(load),
     );
   }
 

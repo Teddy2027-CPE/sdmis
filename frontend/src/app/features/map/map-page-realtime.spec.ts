@@ -40,8 +40,10 @@ describe('MapPage in real time', () => {
     server.expectOne(`${apiUrl}/stations`).flush([partDieuStation]);
     server.expectOne(`${apiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
+    server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     stomp.open();
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
+    server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${apiUrl}/vehicles`).flush([createVehicleResponse()]);
     await page.whenStable();
   });
@@ -82,6 +84,45 @@ describe('MapPage in real time', () => {
     await page.whenStable();
 
     expect(readPage()).toContain("Incendie d'habitation");
+  });
+
+  it('shows the proposal under its incident', async () => {
+    stomp.receive('/topic/incidents', { type: 'INCIDENT_CHANGED', incidentId: 1 });
+    server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([createIncident()]);
+    await page.whenStable();
+    expect(readPage()).toContain('Proposition en calcul');
+
+    stomp.receive('/topic/interventions', {
+      type: 'INTERVENTION_CHANGED',
+      interventionId: 5,
+      incidentId: 1,
+    });
+    server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([
+      {
+        id: 5,
+        incidentId: 1,
+        firefighterCount: 4,
+        vehicles: [
+          {
+            vehicleId: 10,
+            radioId: 1,
+            typeCode: 'FPT',
+            stationId: partDieuStation.id,
+            distanceMeters: 2620,
+          },
+        ],
+        missingVehicles: [{ vehicleTypeCode: 'EPA', quantity: 1 }],
+        version: 0,
+      },
+    ]);
+    await page.whenStable();
+
+    const summary = page.nativeElement as HTMLElement;
+    expect(summary.querySelector('app-proposal-summary')?.textContent).toMatch(
+      /FPT\s1\s*Lyon Part-Dieu\s*2,6\skm/u,
+    );
+    expect(readPage()).toContain('Il manque 1 échelle');
+    expect(summary.querySelector('.canvas app-vehicle-tag.proposed')).not.toBeNull();
   });
 
   it('loads the vehicles again after a reconnection', () => {

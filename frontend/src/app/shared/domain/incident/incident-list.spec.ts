@@ -23,8 +23,13 @@ describe('IncidentList', () => {
 
     expect(element.querySelector('.count')?.textContent).toBe('2');
     expect(lines).toEqual([
-      ["Incendie d'habitation", 'Gravité 2, déclaré à 14:32'],
-      ["Incendie d'habitation", '27 rue Paul Bert', 'Gravité 2, déclaré à 14:32'],
+      ["Incendie d'habitation", 'Gravité 2, déclaré à 14:32', 'Proposition en calcul'],
+      [
+        "Incendie d'habitation",
+        '27 rue Paul Bert',
+        'Gravité 2, déclaré à 14:32',
+        'Proposition en calcul',
+      ],
     ]);
   });
 });
