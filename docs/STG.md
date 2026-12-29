@@ -60,6 +60,7 @@ Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs,
 | --- | --- | --- |
 | `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
 | `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
+| `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
 
 ### 3.3 App Pompier
 
