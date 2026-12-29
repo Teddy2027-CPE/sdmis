@@ -38,5 +38,31 @@
     "title": "Unable to sign in",
     "description": "The sign-in service is not responding properly. Try again in a moment.",
     "retry": "Try again"
+  },
+  "vehicleType": {
+    "FPT": {
+      "one": "fire engine",
+      "other": "fire engines"
+    },
+    "EPA": {
+      "one": "ladder",
+      "other": "ladders"
+    },
+    "VSAV": {
+      "one": "ambulance",
+      "other": "ambulances"
+    },
+    "VSR": {
+      "one": "rescue vehicle",
+      "other": "rescue vehicles"
+    },
+    "CCF": {
+      "one": "water tender",
+      "other": "water tenders"
+    },
+    "VTU": {
+      "one": "utility vehicle",
+      "other": "utility vehicles"
+    }
   }
 }

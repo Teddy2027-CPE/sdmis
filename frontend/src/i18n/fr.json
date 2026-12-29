@@ -38,5 +38,31 @@
     "title": "Connexion impossible",
     "description": "Le service de connexion ne répond pas correctement. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "vehicleType": {
+    "FPT": {
+      "one": "fourgon",
+      "other": "fourgons"
+    },
+    "EPA": {
+      "one": "échelle",
+      "other": "échelles"
+    },
+    "VSAV": {
+      "one": "VSAV",
+      "other": "VSAV"
+    },
+    "VSR": {
+      "one": "VSR",
+      "other": "VSR"
+    },
+    "CCF": {
+      "one": "camion-citerne",
+      "other": "camions-citernes"
+    },
+    "VTU": {
+      "one": "VTU",
+      "other": "VTU"
+    }
   }
 }
