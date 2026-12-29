@@ -42,7 +42,26 @@ class IncidentTypeApiTest {
                           {"code": "MISCELLANEOUS_OPERATION", "label": "Inondation / opération diverse",
                            "icon": "miscellaneous-operation"}
                         ]
-                        """, JsonCompareMode.STRICT));
+                        """, JsonCompareMode.LENIENT));
+    }
+
+    @Test
+    void describesTheVehiclesRequiredBySeverity() throws Exception {
+        mockMvc.perform(get(INCIDENT_TYPES_PATH).with(tokenWithRole("operator")))
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(content().json("""
+                        [
+                          {"code": "HOUSE_FIRE", "requiredVehicles": [
+                            {"severity": 1, "vehicleTypeCode": "FPT", "quantity": 1},
+                            {"severity": 2, "vehicleTypeCode": "FPT", "quantity": 1},
+                            {"severity": 2, "vehicleTypeCode": "EPA", "quantity": 1},
+                            {"severity": 3, "vehicleTypeCode": "FPT", "quantity": 2},
+                            {"severity": 3, "vehicleTypeCode": "EPA", "quantity": 1},
+                            {"severity": 3, "vehicleTypeCode": "VSAV", "quantity": 1}
+                          ]},
+                          {}, {}, {}, {}
+                        ]
+                        """, JsonCompareMode.LENIENT));
     }
 
     @Test

@@ -23,10 +23,10 @@ class IncidentTypeController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('OPERATOR', 'ADMINISTRATOR')")
-    @Operation(summary = "Types d'incidents qu'un opérateur peut déclarer")
-    List<IncidentTypeResponse> listIncidentTypes(Locale language) {
+    @Operation(summary = "Types d'incidents qu'un opérateur peut déclarer, avec les moyens prévus")
+    List<ReportableIncidentTypeResponse> listIncidentTypes(Locale language) {
         return listIncidentTypesUseCase.execute().stream()
-                .map(incidentType -> IncidentTypeResponse.translatedFrom(incidentType, language))
+                .map(incidentType -> ReportableIncidentTypeResponse.translatedFrom(incidentType, language))
                 .toList();
     }
 }
