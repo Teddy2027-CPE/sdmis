@@ -15,7 +15,7 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | Clones partiels | Un job ne télécharge que les dossiers et les commits utiles |
 | Passage précédent annulé | Un nouveau push arrête la CI devenue inutile |
 | oxlint pour l'App QG | Moins d'une seconde, dans un job à part : une erreur de style se voit sans attendre la construction |
-| Contrôle avant push (`.githooks/pre-push`) | Le style Java est vérifié sur le poste, avant la CI |
+| Contrôle avant push (`.githooks/pre-push`) | Le style Java, oxlint et les types de l'App QG sont vérifiés sur le poste, avant la CI |
 
 ## Ce qu'on a écarté
 
@@ -24,7 +24,7 @@ Ce que fait la CI et ses règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Ici 
 | Répartir les tests en groupes selon leur durée | **Essayé et mesuré plus lent** (ci-dessous) | Quand les tests durent plusieurs minutes sans compter le démarrage |
 | Choisir les tests un par un selon le code modifié | Les tests d'intégration démarrent toute l'application : presque tous sont concernés, et en oublier un coûte plus cher que le gain | Avec beaucoup plus de tests unitaires |
 | Toutes les règles d'oxlint | Certaines interdisent `async` ou `?.`. On garde les erreurs, le code suspect et la performance | Pas prévu |
-| `bun check` à la place du compilateur d'Angular | Seul, il ne voit pas les erreurs dans les templates (ci-dessous) | Prévu en plus du compilateur, avant un push |
+| `bun check` à la place du compilateur d'Angular | Seul, il ne voit pas les erreurs dans les templates (ci-dessous) | Utilisé en plus du compilateur, avant un push |
 | `angular-check` : `bun check` avec les templates | Trop jeune, et `ng build` les vérifie déjà (ci-dessous) | Si `ng build` devient lent et que l'outil a mûri |
 
 ### L'essai de répartition
@@ -56,7 +56,7 @@ Application Angular 22 neuve, sur le serveur de développement, le 28/12 :
 | Quand | Contrôles |
 | --- | --- |
 | Dans la CI (en place) | oxlint, Prettier, `ng build` (types du code et des templates) et les tests |
-| Avant un push (prévu) | `bun check` et oxlint : un premier retour, très rapide |
+| Avant un push (en place) | oxlint et `bun check` (types du code, sans les templates), seulement si l'App QG a changé |
 
 ### Les templates HTML : ce qui existe
 
