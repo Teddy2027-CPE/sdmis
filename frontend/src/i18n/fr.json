@@ -25,8 +25,11 @@
   },
   "situation": {
     "title": "Situation",
-    "description": "Véhicules disponibles dans chaque caserne.",
-    "availableVehicles": "Véhicules disponibles : {{ count }} sur {{ total }}"
+    "availableVehicles": "Véhicules disponibles : {{ count }} sur {{ total }}",
+    "description": "Les incidents à décider et les interventions en cours s'affichent ici.",
+    "incidentReported": "Incident déclaré",
+    "incidentsUnavailable": "Les incidents n'ont pas pu être chargés.",
+    "openIncidents": "Incidents ouverts"
   },
   "upcomingPage": {
     "description": "Cette page n'est pas encore disponible."
@@ -61,5 +64,61 @@
     "title": "Connexion perdue",
     "description": "Cette carte date de {{ time }}. La reconnexion est automatique.",
     "neverConnected": "Les positions ne sont pas encore reçues. La reconnexion est automatique."
+  },
+  "vehicleType": {
+    "FPT": {
+      "one": "fourgon",
+      "other": "fourgons"
+    },
+    "EPA": {
+      "one": "échelle",
+      "other": "échelles"
+    },
+    "VSAV": {
+      "one": "VSAV",
+      "other": "VSAV"
+    },
+    "VSR": {
+      "one": "VSR",
+      "other": "VSR"
+    },
+    "CCF": {
+      "one": "camion-citerne",
+      "other": "camions-citernes"
+    },
+    "VTU": {
+      "one": "VTU",
+      "other": "VTU"
+    }
+  },
+  "loading": {
+    "retry": "Réessayer"
+  },
+  "severity": {
+    "1": "1 Faible",
+    "2": "2 Moyenne",
+    "3": "3 Forte"
+  },
+  "incidentForm": {
+    "title": "Nouvel incident",
+    "where": "Où ?",
+    "clickTheMap": "Cliquez sur la carte",
+    "what": "Que se passe-t-il ?",
+    "howSevere": "Quelle gravité ?",
+    "callerWords": "Que dit l'appelant ?",
+    "optional": "facultatif",
+    "submit": "Déclarer l'incident",
+    "cancel": "Annuler",
+    "missingPosition": "Cliquez sur la carte à l'endroit de l'incident.",
+    "missingType": "Choisissez un type d'incident.",
+    "missingSeverity": "Choisissez une gravité.",
+    "typesUnavailable": "Les types d'incidents n'ont pas pu être chargés.",
+    "failure": {
+      "title": "L'incident n'a pas été confirmé",
+      "description": "Le serveur n'a pas répondu correctement. Vérifiez la carte avant de réessayer."
+    }
+  },
+  "incident": {
+    "summary": "Gravité {{ severity }}, déclaré à {{ time }}"
   }
 }

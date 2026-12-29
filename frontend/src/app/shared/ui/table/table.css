@@ -1,5 +1,6 @@
 .app-table {
-  width: 100%;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
   border-collapse: separate;
   border-spacing: 0;
 

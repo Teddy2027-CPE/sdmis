@@ -7,10 +7,11 @@ Angular, Leaflet avec les tuiles OpenStreetMap, géocodage par l'API Adresse (BA
 ## Lancer sur son poste
 
 1. Démarrer la base et Keycloak : [`infra/README.md`](../infra/README.md).
-2. Dans `frontend/` : `npm ci`, puis `npm start`.
-3. Ouvrir `http://localhost:4200`.
+2. Démarrer l'API : [`java/backend/README.md`](../java/backend/README.md).
+3. Dans `frontend/` : `npm ci`, puis `npm start`.
+4. Ouvrir `http://localhost:4200` et se connecter avec `demo-operator`, mot de passe `local-password`.
 
-Il faut Node 24 et un compte avec le rôle `operator` ou `administrator`. Le créer dans la console de Keycloak (`http://localhost:8081/admin/`, realm `sdmis`, « Users »).
+Il faut Node 24. Un compte créé à la main dans Keycloak peut se connecter, mais l'API le refuse (`ACCOUNT_NOT_PROVISIONED`) : il n'est pas dans sa base.
 
 ## Adresses de l'API et de Keycloak
 

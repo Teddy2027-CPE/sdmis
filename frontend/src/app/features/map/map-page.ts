@@ -1,10 +1,15 @@
-import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { TranslocoPipe } from '@jsverse/transloco';
 import { map, timer } from 'rxjs';
 import { LanguageService } from '../../core/language/language.service';
 import { RealtimeService } from '../../core/realtime/realtime.service';
 import { formatParisTime } from '../../shared/date/paris-time';
+import { IncidentApi } from '../../shared/domain/incident/incident-api';
+import { findIncidentIcon } from '../../shared/domain/incident/incident-appearance';
+import { IncidentList } from '../../shared/domain/incident/incident-list';
+import type { Position } from '../../shared/domain/incident/incident.dto';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { MapMarker } from '../../shared/domain/map/map-marker';
 import { StationMarker } from '../../shared/domain/station/station-marker';
@@ -12,9 +17,13 @@ import { StationStore } from '../../shared/domain/station/station-store';
 import { VehicleMarker } from '../../shared/domain/vehicle/vehicle-marker';
 import { VehicleStore } from '../../shared/domain/vehicle/vehicle-store';
 import { Banner } from '../../shared/ui/banner/banner';
+import { Button } from '../../shared/ui/button/button';
+import { Icon } from '../../shared/ui/icon/icon';
+import { Notice } from '../../shared/ui/notice/notice';
 import { Panel } from '../../shared/ui/panel/panel';
 import { SplitLayout } from '../../shared/ui/split-layout/split-layout';
 import { Table } from '../../shared/ui/table/table';
+import { IncidentForm } from './incident-form';
 import { describeStations, describeVehiclesOutsideStations } from './map-situation';
 
 const refreshIntervalInMilliseconds = 5000;
@@ -23,8 +32,14 @@ const refreshIntervalInMilliseconds = 5000;
   selector: 'app-map-page',
   imports: [
     Banner,
+    Button,
     CityMap,
+    Icon,
+    IncidentForm,
+    IncidentList,
     MapMarker,
+    NgTemplateOutlet,
+    Notice,
     Panel,
     SplitLayout,
     StationMarker,
@@ -38,11 +53,37 @@ const refreshIntervalInMilliseconds = 5000;
 export class MapPage {
   private readonly stationStore = inject(StationStore);
   private readonly vehicleStore = inject(VehicleStore);
-  private readonly language = inject(LanguageService);
   private readonly realtime = inject(RealtimeService);
   private readonly now = toSignal(
     timer(0, refreshIntervalInMilliseconds).pipe(map(() => new Date())),
     { initialValue: new Date() },
+  );
+  private readonly incidentApi = inject(IncidentApi);
+  private readonly language = inject(LanguageService);
+
+  protected readonly incidentTypes = rxResource({
+    params: () => this.language.current(),
+    stream: () => this.incidentApi.listReportableTypes(),
+  });
+  protected readonly openIncidents = rxResource({
+    params: () => this.language.current(),
+    stream: () => this.incidentApi.listOpenIncidents(),
+  });
+  protected readonly knownTypes = computed(() =>
+    this.incidentTypes.hasValue() ? this.incidentTypes.value() : [],
+  );
+  protected readonly knownIncidents = computed(() =>
+    this.openIncidents.hasValue() ? this.openIncidents.value() : [],
+  );
+
+  protected readonly reporting = signal(false);
+  protected readonly justReported = signal(false);
+  protected readonly position = signal<Position | null>(null);
+  protected readonly typeCode = signal<string | null>(null);
+  protected readonly pinIcon = computed(() =>
+    findIncidentIcon(
+      this.knownTypes().find(({ code }) => code === this.typeCode())?.icon ?? 'incident',
+    ),
   );
 
   protected readonly isInterrupted = this.realtime.isInterrupted;
@@ -64,4 +105,22 @@ export class MapPage {
     count: this.vehicleStore.vehicles().filter(({ status }) => status === 'AVAILABLE').length,
     total: this.vehicleStore.vehicles().length,
   }));
+
+  protected startReport(): void {
+    this.position.set(null);
+    this.typeCode.set(null);
+    this.justReported.set(false);
+    this.reporting.set(true);
+  }
+
+  protected stopReport(): void {
+    this.position.set(null);
+    this.reporting.set(false);
+  }
+
+  protected finishReport(): void {
+    this.stopReport();
+    this.justReported.set(true);
+    this.openIncidents.reload();
+  }
 }

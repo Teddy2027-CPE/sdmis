@@ -2,6 +2,9 @@ package fr.cpe.sdmis.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -26,6 +29,18 @@ class DemoDataTest {
                 .hasSize(14)
                 .startsWith(1)
                 .endsWith(14);
+    }
+
+    @Test
+    void demoOperatorMatchesTheLocalKeycloakAccount() throws IOException {
+        String localKeycloakUsers = Files.readString(Path.of("../../infra/keycloak/local/sdmis-users-0.json"));
+
+        String keycloakSubject = jdbcClient
+                .sql("SELECT keycloak_sub FROM user_account WHERE username = 'demo-operator' AND active")
+                .query(String.class)
+                .single();
+
+        assertThat(localKeycloakUsers).contains("\"id\": \"" + keycloakSubject + "\"");
     }
 
     @Test

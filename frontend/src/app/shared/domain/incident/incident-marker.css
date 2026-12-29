@@ -1,0 +1,35 @@
+:host {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--on-navy);
+}
+
+:host::before {
+  position: absolute;
+  inset: 5px;
+  border-radius: 3px;
+  background: var(--tone);
+  outline: 2px solid var(--surface);
+  transform: rotate(45deg);
+  content: '';
+}
+
+:host(.low) {
+  --tone: var(--severity-low);
+}
+
+:host(.medium) {
+  --tone: var(--severity-medium);
+}
+
+:host(.high) {
+  --tone: var(--severity-high);
+}
+
+app-icon {
+  position: relative;
+}

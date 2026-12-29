@@ -1,0 +1,31 @@
+:host {
+  display: block;
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+}
+
+.warning {
+  background: var(--warning-background);
+}
+
+.warning app-icon {
+  color: var(--warning);
+}
+
+.success {
+  background: var(--background-strong);
+}
+
+.success app-icon {
+  color: var(--success);
+}
+
+strong {
+  font-weight: var(--weight-strong);
+}

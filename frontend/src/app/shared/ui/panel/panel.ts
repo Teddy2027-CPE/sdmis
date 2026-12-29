@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, ElementRef, afterNextRender, input, viewChild } from '@angular/core';
 
 @Component({
   selector: 'app-panel',
@@ -8,4 +8,15 @@ import { Component, input } from '@angular/core';
 export class Panel {
   readonly heading = input.required<string>();
   readonly description = input<string>();
+  readonly focusHeading = input(false);
+
+  private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
+
+  constructor() {
+    afterNextRender(() => {
+      if (this.focusHeading()) {
+        this.title().nativeElement.focus();
+      }
+    });
+  }
 }

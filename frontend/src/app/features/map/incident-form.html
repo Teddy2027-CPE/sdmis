@@ -1,0 +1,45 @@
+<form appFormLayout (submit)="submit($event)">
+  <app-value-field
+    icon="location"
+    [label]="'incidentForm.where' | transloco"
+    [placeholder]="'incidentForm.clickTheMap' | transloco"
+    [value]="positionText()"
+    [error]="submitted() && !position() ? ('incidentForm.missingPosition' | transloco) : null"
+  />
+  <app-choice-group
+    [legend]="'incidentForm.what' | transloco"
+    [choices]="typeChoices()"
+    [(selected)]="typeCode"
+    [error]="submitted() && !typeCode() ? ('incidentForm.missingType' | transloco) : null"
+  />
+  <app-choice-group
+    [legend]="'incidentForm.howSevere' | transloco"
+    [choices]="severityChoices()"
+    [columns]="3"
+    [(selected)]="severity"
+    [error]="submitted() && !severity() ? ('incidentForm.missingSeverity' | transloco) : null"
+  />
+  <app-text-area
+    [label]="'incidentForm.callerWords' | transloco"
+    [note]="'incidentForm.optional' | transloco"
+    [maxLength]="maxDescriptionLength"
+    [(value)]="description"
+  />
+  @if (failure(); as problem) {
+    <app-notice [heading]="problem.title" [description]="problem.detail" />
+  }
+  <ng-container formActions>
+    <button appButton type="submit" [disabled]="sending()">
+      {{ 'incidentForm.submit' | transloco }}
+    </button>
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="sending()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'incidentForm.cancel' | transloco }}
+    </button>
+  </ng-container>
+</form>

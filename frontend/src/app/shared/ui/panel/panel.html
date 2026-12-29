@@ -1,11 +1,11 @@
 <ng-content select="[panelBanner]" />
 <div class="content">
   <header>
-    <h1>{{ heading() }}</h1>
+    <h1 #title tabindex="-1">{{ heading() }}</h1>
     @if (description()) {
       <p>{{ description() }}</p>
     }
   </header>
-  <div class="body"><ng-content /></div>
+  <ng-content />
   <footer><ng-content select="[panelFooter]" /></footer>
 </div>

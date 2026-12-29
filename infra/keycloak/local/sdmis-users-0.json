@@ -1,0 +1,16 @@
+{
+  "realm": "sdmis",
+  "users": [
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2a01",
+      "username": "demo-operator",
+      "firstName": "Camille",
+      "lastName": "Demo",
+      "email": "demo-operator@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["operator"]
+    }
+  ]
+}

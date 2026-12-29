@@ -3,6 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
 import { createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
 import { FakeStomp, provideFakeStomp } from '../testing/fake-stomp';
 import { provideTestTranslations } from '../testing/translations';
@@ -10,6 +11,7 @@ import { routes } from './app.routes';
 import { AuthenticationService } from './core/auth/authentication.service';
 import { RUNTIME_CONFIG } from './core/config/runtime-config';
 import { LanguageService } from './core/language/language.service';
+import { IncidentApi } from './shared/domain/incident/incident-api';
 
 async function openAs(roles: string[], address: string): Promise<HTMLElement> {
   TestBed.configureTestingModule({
@@ -21,6 +23,10 @@ async function openAs(roles: string[], address: string): Promise<HTMLElement> {
       provideHttpClientTesting(),
       provideFakeStomp(new FakeStomp()),
       { provide: RUNTIME_CONFIG, useValue: { apiUrl: 'https://api.example.test/api/v1' } },
+      {
+        provide: IncidentApi,
+        useValue: { listReportableTypes: () => of([]), listOpenIncidents: () => of([]) },
+      },
     ],
   });
   await TestBed.inject(LanguageService).choose('fr');

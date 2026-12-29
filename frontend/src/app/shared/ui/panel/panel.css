@@ -11,17 +11,17 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-large);
+  gap: var(--space-medium);
   padding: 30px var(--space-large) var(--space-medium);
+}
+
+h1:focus {
+  outline: none;
 }
 
 p {
   margin-top: 4px;
   color: var(--ink-secondary);
-}
-
-.body {
-  margin: 0 -12px;
 }
 
 footer {

@@ -5,7 +5,7 @@ Ce qui assemble et déploie tous les services :
 - `docker-compose.yml` : le serveur. Traefik (certificats Let's Encrypt), PostgreSQL + PostGIS, Keycloak et une page provisoire.
 - `docker-compose.local.yml` : le poste de développement. PostgreSQL et Keycloak seulement.
 - `postgres/` : création des bases et des rôles SQL. Les tables viennent des migrations du backend.
-- `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console.
+- `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console. `keycloak/local/` : compte de démonstration, absent de l'image du serveur.
 - `placeholder-page/` : tient la place de l'App QG et de l'API jusqu'à leur première image.
 
 À venir : backend, service de décision, App QG, ainsi que :
@@ -27,7 +27,7 @@ cd infra
 | PostgreSQL | `localhost:5432`, base `sdmis` | `sdmis_app` ou `sdmis_decision`, mot de passe `local` |
 | Keycloak | `http://localhost:8081`, realm `sdmis` | console `/admin/` : `admin`, mot de passe `local` |
 
-L'App QG lancée sur `http://localhost:4200` peut s'y connecter. Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
+L'App QG lancée sur `http://localhost:4200` peut s'y connecter avec le compte `demo-operator`, mot de passe `local-password`. Sur une base créée avant ce compte, tout remettre à zéro : le realm n'est importé qu'une fois. Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
 
 Il faut dotenvx et la clé de lecture : [`docs/secrets.md`](../docs/secrets.md). Sous Windows, lancer la commande dans Git Bash ou WSL.
 

@@ -14,7 +14,7 @@ cd ../java && ./mvnw -pl common,backend install -DskipTests
 - Swagger : `http://localhost:8080/swagger-ui.html` (profil `local` seulement)
 - État : `http://localhost:8080/actuator/health`
 
-Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage. Le profil `local` active aussi `demo`, qui ajoute 5 casernes et 14 véhicules simulés (`db/demo`). **Jamais sur une base réelle.**
+Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage. Le profil `local` active aussi `demo`, qui ajoute 5 casernes, 14 véhicules simulés et le compte `demo-operator` (`db/demo`). **Jamais sur une base réelle.**
 
 Une base créée avec `demo` ne démarre plus sans ce profil (`Detected applied migration not resolved locally: demo vehicles`) : garder le profil, ou repartir d'une base vide.
 
@@ -39,3 +39,4 @@ Première fois : installer la clé des secrets, [`docs/secrets.md`](../../docs/s
 1. Écrire le `controller`, le `usecase`, le `model`, le `repository` et sa `persistence` dans le dossier du domaine.
 2. Déclarer les rôles avec `@PreAuthorize` : un test échoue si une route n'en a pas.
 3. Tester la route avec un bon rôle, un mauvais rôle et sans jeton (exemple : `VehicleTypeApiTest`).
+4. Mettre `@StorableText` sur chaque texte reçu : PostgreSQL refuse le caractère nul, l'API répondrait 500.

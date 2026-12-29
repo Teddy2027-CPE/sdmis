@@ -25,8 +25,11 @@
   },
   "situation": {
     "title": "Situation",
-    "description": "Vehicles available in each station.",
-    "availableVehicles": "Available vehicles: {{ count }} of {{ total }}"
+    "availableVehicles": "Available vehicles: {{ count }} of {{ total }}",
+    "description": "Incidents awaiting a decision and ongoing interventions appear here.",
+    "incidentReported": "Incident reported",
+    "incidentsUnavailable": "The incidents could not be loaded.",
+    "openIncidents": "Open incidents"
   },
   "upcomingPage": {
     "description": "This page is not available yet."
@@ -61,5 +64,61 @@
     "title": "Connection lost",
     "description": "This map dates from {{ time }}. Reconnection is automatic.",
     "neverConnected": "Positions are not received yet. Reconnection is automatic."
+  },
+  "vehicleType": {
+    "FPT": {
+      "one": "fire engine",
+      "other": "fire engines"
+    },
+    "EPA": {
+      "one": "ladder",
+      "other": "ladders"
+    },
+    "VSAV": {
+      "one": "ambulance",
+      "other": "ambulances"
+    },
+    "VSR": {
+      "one": "rescue vehicle",
+      "other": "rescue vehicles"
+    },
+    "CCF": {
+      "one": "water tender",
+      "other": "water tenders"
+    },
+    "VTU": {
+      "one": "utility vehicle",
+      "other": "utility vehicles"
+    }
+  },
+  "loading": {
+    "retry": "Try again"
+  },
+  "severity": {
+    "1": "1 Low",
+    "2": "2 Medium",
+    "3": "3 High"
+  },
+  "incidentForm": {
+    "title": "New incident",
+    "where": "Where?",
+    "clickTheMap": "Click the map",
+    "what": "What is happening?",
+    "howSevere": "How severe is it?",
+    "callerWords": "What does the caller say?",
+    "optional": "optional",
+    "submit": "Report the incident",
+    "cancel": "Cancel",
+    "missingPosition": "Click the map where the incident is.",
+    "missingType": "Choose an incident type.",
+    "missingSeverity": "Choose a severity.",
+    "typesUnavailable": "The incident types could not be loaded.",
+    "failure": {
+      "title": "The incident was not confirmed",
+      "description": "The server did not answer correctly. Check the map before trying again."
+    }
+  },
+  "incident": {
+    "summary": "Severity {{ severity }}, reported at {{ time }}"
   }
 }
