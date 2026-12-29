@@ -1,0 +1,10 @@
+<div class="notice" [class]="tone()" [attr.role]="tone() === 'warning' ? 'alert' : 'status'">
+  <app-icon [name]="tone() === 'warning' ? 'warning' : 'check'" [size]="20" />
+  <div>
+    <strong>{{ heading() }}</strong>
+    @if (description()) {
+      <p>{{ description() }}</p>
+    }
+    <ng-content />
+  </div>
+</div>
