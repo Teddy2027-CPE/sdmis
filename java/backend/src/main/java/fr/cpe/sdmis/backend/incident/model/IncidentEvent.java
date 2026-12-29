@@ -1,16 +1,23 @@
 package fr.cpe.sdmis.backend.incident.model;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 
 public record IncidentEvent(
-        long incidentId, IncidentEventType type, Long authorId, Instant recordedAt, Map<String, Object> details) {
+        long incidentId,
+        Long interventionId,
+        IncidentEventType type,
+        Long authorId,
+        Instant recordedAt,
+        Map<String, Object> details) {
 
     private static final int DETAILS_VERSION = 1;
 
     public static IncidentEvent reported(Incident incident, long authorId) {
         return new IncidentEvent(
                 incident.id(),
+                null,
                 IncidentEventType.INCIDENT_REPORTED,
                 authorId,
                 incident.reportedAt(),
@@ -18,5 +25,16 @@ public record IncidentEvent(
                         "v", DETAILS_VERSION,
                         "incidentType", incident.type().label().translations(),
                         "severity", incident.severity()));
+    }
+
+    public static IncidentEvent ofIntervention(
+            long incidentId,
+            long interventionId,
+            IncidentEventType type,
+            Instant recordedAt,
+            Map<String, Object> details) {
+        Map<String, Object> versionedDetails = new HashMap<>(details);
+        versionedDetails.put("v", DETAILS_VERSION);
+        return new IncidentEvent(incidentId, interventionId, type, null, recordedAt, versionedDetails);
     }
 }
