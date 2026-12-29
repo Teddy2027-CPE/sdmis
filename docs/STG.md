@@ -60,6 +60,7 @@ Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs,
 | --- | --- | --- |
 | `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
 | `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
+| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions |
 | `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
 
 ### 3.3 App Pompier
@@ -153,7 +154,11 @@ Pas d'appel HTTP entre les deux (CDC §4.4) : ils partagent la base (W17). `LIST
 3. PostgreSQL remet le message aux abonnés **au commit** seulement ;
 4. le message n'est pas stocké : un abonné déconnecté le perd. Les **deux** côtés relisent donc la base toutes les 30 s : le service pour les calculs manqués, le backend pour les propositions pas encore poussées au QG.
 
-Le service écrit la proposition puis notifie `proposal_ready` ; le backend la pousse au QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
+Une notification ne sert donc que de sonnette : à chaque sonnerie, au démarrage et toutes les 30 s, les deux côtés exécutent **la même lecture** de la base. Rien ne se perd si l'un des deux était arrêté.
+
+**Choix des véhicules** : parmi les véhicules disponibles du bon type, le plus proche de l'incident (dernière position connue, sinon la caserne ; à vol d'oiseau pour l'instant). Deux préférences : un véhicule qui n'est pas déjà proposé ailleurs, et une autre caserne à moins de 1 km d'écart si le plus proche est le dernier de la sienne (RG05). Ce qui manque est signalé.
+
+Le service écrit la proposition puis notifie `proposal_ready` ; le backend l'inscrit au journal et prévient le QG (§3.2). Détail : `schema-base-de-donnees.md` §8.9.
 
 ### 3.6 Passerelle ↔ backend
 

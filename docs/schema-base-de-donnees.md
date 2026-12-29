@@ -500,6 +500,8 @@ Index `(incident_id, recorded_at)`. Les lignes ne sont jamais modifiées ni supp
 | `handled_by` / `handled_at` | `bigint` FK / `timestamptz` | NULL | |
 | `response_message` | `varchar(500)` | NULL | UC05 4a |
 
+*Pas encore en base : cette table, la suivante et `intervention.reinforcement_request_id` arrivent avec les renforts (UC05).*
+
 L'intervention qui répond à la demande porte `intervention.reinforcement_request_id` (dès la proposition).
 
 Rejeter la **proposition** ne refuse pas la **demande** : elle reste `PENDING`, sans nouveau calcul automatique, jusqu'à ce que l'opérateur choisisse lui-même les moyens (intervention `MANUAL` avec `reinforcement_request_id`, la demande passe `ACCEPTED`) ou refuse la demande (`DECLINED`). Tant qu'elle attend, l'incident ne peut pas passer `RESOLVED` (§12.6).
