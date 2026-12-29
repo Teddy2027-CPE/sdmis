@@ -224,7 +224,18 @@ Les règles vérifiées automatiquement sont dans [`architecture.md`](architectu
 
 ## 8. Intégration et déploiement continus
 
-GitHub Actions sur les runners de GitHub (C7, C8), images sur ghcr.io (W34). Déclencheurs et règles : `CONTRIBUTING.md`.
+GitHub Actions sur les runners de GitHub (C7, C8), images sur ghcr.io (W34).
+
+| Moment | Ce qui se passe | État |
+| --- | --- | --- |
+| Avant un push | Style et types du code modifié, sur le poste | En place |
+| Pull request | Compilation, tests et style des dossiers modifiés, recherche de secrets. Fusion impossible si un contrôle échoue | En place |
+| Fusion dans `develop` | Les mêmes contrôles, puis construction des images sans publication | Contrôles en place, images à faire (#20) |
+| Tag `v*` sur `main` | Images publiées avec le numéro de version, puis déploiement sur le VPS par SSH | À faire (#20) |
+
+**Le serveur ne change que sur un tag**, jamais sur une fusion : on sait toujours quelle version tourne. Un problème se corrige par un nouveau tag.
+
+Règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Vitesse de la CI et choix écartés : [`ci.md`](ci.md).
 
 ## 9. Infrastructure
 
@@ -235,6 +246,10 @@ VPS de l'équipe, compte `cpe-projet`, Docker rootless, **6 Go de mémoire** pou
 ### 9.2 Conteneurs
 
 Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchecks et Spring Actuator (W35).
+
+- **Trois profils Compose**, `edge`, `data` et `compute`, pour pouvoir répartir les services sur plusieurs serveurs ([`installation.md`](installation.md) §6).
+- **PostgreSQL n'est pas accessible depuis Internet** : réseau Docker interne, aucun port publié. La simulation n'est pas sur ce réseau.
+- **En place au 29/12 :** Traefik, Keycloak, PostgreSQL et une page provisoire à la place de l'App QG et de l'API.
 
 ### 9.3 Budget mémoire
 
@@ -252,4 +267,4 @@ Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchec
 | Sauvegarde | 64 Mo |
 | **Total** | **environ 3,8 Go** |
 
-Les limites seront ajustées après les premières mesures (`docker stats`).
+Le module de simulation n'est pas compté : sa limite est à fixer avant de le lancer sur le VPS. Les limites seront ajustées après les premières mesures (`docker stats`).
