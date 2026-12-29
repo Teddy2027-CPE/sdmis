@@ -1,8 +1,11 @@
-<header>
-  <h1>{{ heading() }}</h1>
-  @if (description()) {
-    <p>{{ description() }}</p>
-  }
-</header>
-<ng-content />
-<footer><ng-content select="[panelFooter]" /></footer>
+<ng-content select="[panelBanner]" />
+<div class="content">
+  <header>
+    <h1>{{ heading() }}</h1>
+    @if (description()) {
+      <p>{{ description() }}</p>
+    }
+  </header>
+  <div class="body"><ng-content /></div>
+  <footer><ng-content select="[panelFooter]" /></footer>
+</div>
