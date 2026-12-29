@@ -1,4 +1,4 @@
-:host {
+.content {
   position: absolute;
   color: var(--ink);
   font: 400 var(--text-body) / 1 var(--font-text);

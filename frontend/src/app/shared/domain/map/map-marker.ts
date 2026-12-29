@@ -1,16 +1,16 @@
-import { Component, DestroyRef, ElementRef, effect, inject, input } from '@angular/core';
+import { Component, DestroyRef, ElementRef, effect, inject, input, viewChild } from '@angular/core';
 import { Marker, divIcon } from 'leaflet';
 import { Coordinates } from '../geography/coordinates.dto';
 import { CityMap } from './city-map';
 
 @Component({
   selector: 'app-map-marker',
-  template: '<ng-content />',
+  template: '<div #content class="content"><ng-content /></div>',
   styleUrl: './map-marker.css',
 })
 export class MapMarker {
   private readonly cityMap = inject(CityMap);
-  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly content = viewChild.required<ElementRef<HTMLElement>>('content');
   private marker?: Marker;
 
   readonly coordinates = input.required<Coordinates>();
@@ -28,7 +28,7 @@ export class MapMarker {
       return;
     }
     this.marker ??= new Marker([lat, lon], {
-      icon: divIcon({ html: this.element, className: '', iconSize: [0, 0] }),
+      icon: divIcon({ html: this.content().nativeElement, className: '', iconSize: [0, 0] }),
       interactive: false,
       keyboard: false,
     }).addTo(map);

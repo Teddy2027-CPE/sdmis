@@ -60,6 +60,18 @@ describe('MapPage', () => {
     expect(readPage()).toContain('Véhicules disponibles : 0 sur 1');
   });
 
+  it('adds a vehicle that leaves its station before the ones already shown', async () => {
+    stomp.close();
+    stomp.open();
+    server
+      .expectOne(`${apiUrl}/vehicles`)
+      .flush([createVehicleResponse({ id: 9, radioId: 9 }), createVehicleResponse()]);
+    await page.whenStable();
+
+    expect(readPage()).toContain('FPT 9');
+    expect(readPage()).toContain('FPT 1');
+  });
+
   it('loads the vehicles again after a reconnection', () => {
     stomp.close();
     stomp.open();
