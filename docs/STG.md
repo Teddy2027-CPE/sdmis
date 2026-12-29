@@ -185,9 +185,13 @@ La fonction de dérivation précise (par exemple AES de l'ID radio avec la clé 
 
 ### 4.4 Acquittement, renvoi et rejeu
 
-STATUT, ORDRE DE MISSION et ANNULATION sont acquittés ; sans ACK au bout de 2 s, renvoi, 3 fois au plus (RG11). POSITION et TÉLÉMÉTRIE ne le sont pas.
+STATUT, ORDRE DE MISSION et ANNULATION sont acquittés ; sans ACK au bout de 2 s, renvoi, 3 fois au plus, soit 4 émissions (RG11). POSITION et TÉLÉMÉTRIE ne le sont pas.
 
-**Renvoi légitime ou rejeu malveillant** (jalon, point 5). *Proposition, à valider par l'équipe IoT :* un renvoi garde le **même n° de séquence** mais est **rechiffré avec l'horodatage d'émission du moment**. Son nonce est donc nouveau, et le micro:bit serveur l'accepte. Un rejeu réémet une trame captée, avec un ancien couple (séquence, horodatage), que l'attaquant ne peut pas changer sans casser l'étiquette : le micro:bit serveur le rejette (couple déjà vu, ou horodatage trop ancien). Le backend, lui, écarte les doublons par le n° de séquence (`schema-base-de-donnees.md` §8.5). Reste à préciser : d'où vient l'heure (le micro:bit n'a pas d'horloge) et la taille de la fenêtre d'acceptation.
+**Renvoi légitime ou rejeu malveillant** (jalon, point 5). *Proposition, à valider par l'équipe IoT :* un renvoi garde le **même n° de séquence** mais est **rechiffré avec l'horodatage d'émission du moment**. Son nonce est donc nouveau, et le micro:bit serveur l'accepte. Un rejeu réémet une trame captée, avec un ancien couple (séquence, horodatage), que l'attaquant ne peut pas changer sans casser l'étiquette : le micro:bit serveur le rejette (couple déjà vu, ou horodatage trop ancien). Le backend, lui, écarte les doublons par le n° de séquence (`schema-base-de-donnees.md` §8.5).
+
+**D'où vient l'heure.** Le micro:bit n'a pas d'horloge : le PC auquel il est relié lui envoie l'heure par la liaison série, à l'ouverture du port puis toutes les 10 s. Avant de l'avoir reçue, il n'émet rien (`contrat/radio.md` §3, *à valider par l'équipe IoT*).
+
+Reste à préciser par l'équipe IoT : la taille de la fenêtre d'acceptation.
 
 ## 5. Données
 
