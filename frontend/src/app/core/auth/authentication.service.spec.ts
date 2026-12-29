@@ -5,6 +5,7 @@ import {
   provideFakeKeycloak,
 } from '../../../testing/fake-keycloak';
 import { provideTestTranslations } from '../../../testing/translations';
+import { InvalidDtoError } from '../api/dto';
 import { AuthenticationService } from './authentication.service';
 
 describe('AuthenticationService', () => {
@@ -51,6 +52,16 @@ describe('AuthenticationService', () => {
 
     expect(authentication.hasSignInFailed()).toBe(true);
     expect(authentication.user()).toBeNull();
+  });
+
+  it('refuses a token without username', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockReturnValue();
+    Object.assign(keycloak.tokenParsed, { preferred_username: undefined });
+
+    await authentication.start();
+
+    expect(authentication.hasSignInFailed()).toBe(true);
+    expect(consoleError).toHaveBeenCalledWith('Sign-in failed', expect.any(InvalidDtoError));
   });
 
   it('refreshes the token before giving it', async () => {
