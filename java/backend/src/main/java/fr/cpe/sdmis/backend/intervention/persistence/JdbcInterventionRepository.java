@@ -1,0 +1,88 @@
+package fr.cpe.sdmis.backend.intervention.persistence;
+
+import fr.cpe.sdmis.backend.intervention.model.MissingVehicles;
+import fr.cpe.sdmis.backend.intervention.model.ProposedIntervention;
+import fr.cpe.sdmis.backend.intervention.model.ProposedVehicle;
+import fr.cpe.sdmis.backend.intervention.repository.InterventionRepository;
+import java.util.List;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcInterventionRepository implements InterventionRepository {
+
+    private static final String PROPOSED_INTERVENTIONS = """
+            SELECT intervention.id, intervention.incident_id,
+                   coalesce(intervention.proposed_firefighter_count, 0) AS firefighter_count, intervention.version
+              FROM intervention
+             WHERE intervention.status = 'PROPOSED'
+            """;
+    private static final String WITHOUT_ANNOUNCEMENT = """
+               AND NOT EXISTS (SELECT 1 FROM incident_event
+                                WHERE incident_event.intervention_id = intervention.id
+                                  AND incident_event.type = 'PROPOSAL_COMPUTED')
+            """;
+    private static final String OLDEST_FIRST = " ORDER BY intervention.id";
+
+    private final JdbcClient jdbcClient;
+
+    JdbcInterventionRepository(JdbcClient jdbcClient) {
+        this.jdbcClient = jdbcClient;
+    }
+
+    @Override
+    public List<ProposedIntervention> findAllProposed() {
+        return findProposed(PROPOSED_INTERVENTIONS + OLDEST_FIRST);
+    }
+
+    @Override
+    public List<ProposedIntervention> findProposedWithoutAnnouncement() {
+        return findProposed(PROPOSED_INTERVENTIONS + WITHOUT_ANNOUNCEMENT + OLDEST_FIRST);
+    }
+
+    private List<ProposedIntervention> findProposed(String query) {
+        return jdbcClient.sql(query).query(InterventionRow.class).list().stream()
+                .map(row -> new ProposedIntervention(
+                        row.id(),
+                        row.incidentId(),
+                        row.firefighterCount(),
+                        findVehicles(row.id()),
+                        findMissingVehicles(row.id()),
+                        row.version()))
+                .toList();
+    }
+
+    private List<ProposedVehicle> findVehicles(long interventionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT vehicle.id AS vehicle_id, vehicle.radio_id, vehicle_type.code AS type_code,
+                               vehicle_assignment.station_id, vehicle_assignment.distance_m AS distance_meters
+                          FROM vehicle_assignment
+                          JOIN vehicle ON vehicle.id = vehicle_assignment.vehicle_id
+                          JOIN vehicle_type ON vehicle_type.id = vehicle.vehicle_type_id
+                         WHERE vehicle_assignment.intervention_id = :interventionId
+                           AND vehicle_assignment.status = 'PROPOSED'
+                         ORDER BY vehicle_assignment.proposal_rank, vehicle.radio_id
+                        """)
+                .param("interventionId", interventionId)
+                .query(ProposedVehicle.class)
+                .list();
+    }
+
+    private List<MissingVehicles> findMissingVehicles(long interventionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT vehicle_type.code AS vehicle_type_code,
+                               (intervention.missing_resources ->> vehicle_type.code)::integer AS quantity
+                          FROM intervention
+                          JOIN vehicle_type ON intervention.missing_resources -> vehicle_type.code IS NOT NULL
+                         WHERE intervention.id = :interventionId
+                         ORDER BY vehicle_type.id
+                        """)
+                .param("interventionId", interventionId)
+                .query(MissingVehicles.class)
+                .list();
+    }
+
+    private record InterventionRow(long id, long incidentId, int firefighterCount, int version) {}
+}

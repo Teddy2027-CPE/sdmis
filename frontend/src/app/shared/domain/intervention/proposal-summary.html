@@ -1,0 +1,15 @@
+@if (vehicles().length) {
+  <h4>{{ 'proposal.title' | transloco }}</h4>
+  <ul>
+    @for (vehicle of vehicles(); track vehicle.id) {
+      <li>
+        <app-vehicle-tag appearance="proposed" [name]="vehicle.name" />
+        <span>{{ vehicle.stationName }}</span>
+        <span class="distance">{{ vehicle.distance }}</span>
+      </li>
+    }
+  </ul>
+}
+@if (missingVehicles()) {
+  <p class="missing">{{ 'proposal.missing' | transloco: { vehicles: missingVehicles() } }}</p>
+}

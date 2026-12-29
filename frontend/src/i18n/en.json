@@ -120,5 +120,10 @@
   },
   "incident": {
     "summary": "Severity {{ severity }}, reported at {{ time }}"
+  },
+  "proposal": {
+    "title": "Proposed vehicles",
+    "missing": "Missing: {{ vehicles }}",
+    "computing": "Computing a proposal"
   }
 }

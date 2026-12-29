@@ -5,7 +5,7 @@ const nonBreakingSpace = '\u00a0';
 const namedVehicleTypes = new Set(['FPT', 'EPA', 'VSAV', 'VSR', 'CCF', 'VTU']);
 
 export function describeRequiredVehicles(
-  requiredVehicles: readonly RequiredVehicles[],
+  requiredVehicles: readonly Pick<RequiredVehicles, 'vehicleTypeCode' | 'quantity'>[],
   language: SupportedLanguage,
   translate: (key: string) => string,
 ): string {

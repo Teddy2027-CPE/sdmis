@@ -26,6 +26,8 @@ class IncidentEventEntity {
 
     private long incidentId;
 
+    private Long interventionId;
+
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.VARCHAR)
     private IncidentEventType type;
@@ -41,6 +43,7 @@ class IncidentEventEntity {
 
     IncidentEventEntity(IncidentEvent incidentEvent) {
         this.incidentId = incidentEvent.incidentId();
+        this.interventionId = incidentEvent.interventionId();
         this.type = incidentEvent.type();
         this.authorId = incidentEvent.authorId();
         this.recordedAt = incidentEvent.recordedAt();

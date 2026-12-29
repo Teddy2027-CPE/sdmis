@@ -45,6 +45,7 @@ describe('MapPage', () => {
 
   async function answerWith(incidents: Incident[]): Promise<void> {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
+    server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${testApiUrl}/incidents?status=OPEN`).flush(incidents);
     await fixture.whenStable();
@@ -132,6 +133,7 @@ describe('MapPage', () => {
 
   it('offers to reload the incidents after a failure', async () => {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
+    server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server
       .expectOne(`${testApiUrl}/incidents?status=OPEN`)
