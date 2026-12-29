@@ -2,13 +2,13 @@
 
 Ce qui assemble et déploie tous les services :
 
-- `docker-compose.yml` : le serveur. Traefik (certificats Let's Encrypt), PostgreSQL + PostGIS, Keycloak et une page provisoire.
+- `docker-compose.yml` : le serveur. Traefik (certificats Let's Encrypt), PostgreSQL + PostGIS, Keycloak, App QG, backend et service de décision.
 - `docker-compose.local.yml` : le poste de développement. PostgreSQL et Keycloak seulement.
 - `postgres/` : création des bases et des rôles SQL. Les tables viennent des migrations du backend.
 - `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console. `keycloak/local/` : compte de démonstration, absent de l'image du serveur.
-- `placeholder-page/` : tient la place de l'App QG et de l'API jusqu'à leur première image.
+- Les images de l'App QG et des services Java viennent de `frontend/Dockerfile` et `java/Dockerfile`.
 
-À venir : backend, service de décision, App QG, ainsi que :
+À venir :
 
 - Préparation d'OSRM sur un extrait limité à la Métropole de Lyon, pour économiser le disque et la mémoire (choix W27).
 - Scripts de sauvegarde de la base.
@@ -33,7 +33,9 @@ Il faut dotenvx et la clé de lecture : [`docs/secrets.md`](../docs/secrets.md).
 
 ## Sur le VPS du projet
 
-Mêmes commandes que dans `docs/installation.md`, avec `./compose.sh prod` à la place de `docker compose` : `./compose.sh prod up -d`, `./compose.sh prod ps`.
+Mêmes commandes que dans `docs/installation.md`, avec `./compose.sh prod` à la place de `docker compose` : `./compose.sh prod up -d`, `./compose.sh prod ps`. Tant que les images ne sont pas publiées (#20) : `./compose.sh prod up -d --build --remove-orphans`.
+
+`BACKEND_PROFILES=demo` ajoute les casernes et les véhicules de démonstration. Pour repasser à une base réelle, il faut repartir d'une base vide.
 
 ## Sur un autre serveur
 
