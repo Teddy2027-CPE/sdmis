@@ -1,0 +1,22 @@
+<h2>
+  {{ heading() }} <span class="count">{{ incidents().length }}</span>
+</h2>
+<ul>
+  @for (incident of incidents(); track incident.id) {
+    <li>
+      <app-incident-marker [icon]="incident.type.icon" [severity]="incident.severity" />
+      <div>
+        <h3>{{ incident.type.label }}</h3>
+        @if (incident.address) {
+          <p>{{ incident.address }}</p>
+        }
+        <p>
+          {{
+            'incident.summary'
+              | transloco: { severity: incident.severity, time: formatTime(incident.reportedAt) }
+          }}
+        </p>
+      </div>
+    </li>
+  }
+</ul>

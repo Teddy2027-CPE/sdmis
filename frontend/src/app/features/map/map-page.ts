@@ -4,6 +4,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { LanguageService } from '../../core/language/language.service';
 import { IncidentApi } from '../../shared/domain/incident/incident-api';
 import { findIncidentIcon } from '../../shared/domain/incident/incident-appearance';
+import { IncidentList } from '../../shared/domain/incident/incident-list';
 import type { Position } from '../../shared/domain/incident/incident.dto';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { Button } from '../../shared/ui/button/button';
@@ -15,7 +16,17 @@ import { IncidentForm } from './incident-form';
 
 @Component({
   selector: 'app-map-page',
-  imports: [Button, CityMap, Icon, IncidentForm, Notice, Panel, SplitLayout, TranslocoPipe],
+  imports: [
+    Button,
+    CityMap,
+    Icon,
+    IncidentForm,
+    IncidentList,
+    Notice,
+    Panel,
+    SplitLayout,
+    TranslocoPipe,
+  ],
   templateUrl: './map-page.html',
 })
 export class MapPage {

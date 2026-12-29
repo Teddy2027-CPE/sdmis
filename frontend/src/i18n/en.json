@@ -27,7 +27,8 @@
     "title": "Situation",
     "description": "Incidents awaiting a decision and ongoing interventions appear here.",
     "incidentReported": "Incident reported",
-    "incidentsUnavailable": "The incidents could not be loaded."
+    "incidentsUnavailable": "The incidents could not be loaded.",
+    "openIncidents": "Open incidents"
   },
   "upcomingPage": {
     "description": "This page is not available yet."
@@ -93,5 +94,8 @@
       "title": "The incident was not confirmed",
       "description": "The server did not answer correctly. Check the map before trying again."
     }
+  },
+  "incident": {
+    "summary": "Severity {{ severity }}, reported at {{ time }}"
   }
 }

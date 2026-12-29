@@ -19,7 +19,7 @@
   } @else {
     <app-panel
       [heading]="'situation.title' | transloco"
-      [description]="'situation.description' | transloco"
+      [description]="knownIncidents().length ? undefined : ('situation.description' | transloco)"
     >
       @if (justReported()) {
         <app-notice tone="success" [heading]="'situation.incidentReported' | transloco" />
@@ -30,6 +30,12 @@
             {{ 'loading.retry' | transloco }}
           </button>
         </app-notice>
+      }
+      @if (knownIncidents().length) {
+        <app-incident-list
+          [heading]="'situation.openIncidents' | transloco"
+          [incidents]="knownIncidents()"
+        />
       }
     </app-panel>
   }

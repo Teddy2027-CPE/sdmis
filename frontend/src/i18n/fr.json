@@ -27,7 +27,8 @@
     "title": "Situation",
     "description": "Les incidents à décider et les interventions en cours s'affichent ici.",
     "incidentReported": "Incident déclaré",
-    "incidentsUnavailable": "Les incidents n'ont pas pu être chargés."
+    "incidentsUnavailable": "Les incidents n'ont pas pu être chargés.",
+    "openIncidents": "Incidents ouverts"
   },
   "upcomingPage": {
     "description": "Cette page n'est pas encore disponible."
@@ -93,5 +94,8 @@
       "title": "L'incident n'a pas été confirmé",
       "description": "Le serveur n'a pas répondu correctement. Vérifiez la carte avant de réessayer."
     }
+  },
+  "incident": {
+    "summary": "Gravité {{ severity }}, déclaré à {{ time }}"
   }
 }
