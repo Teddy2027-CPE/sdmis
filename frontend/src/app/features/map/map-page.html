@@ -1,7 +1,50 @@
 <app-split-layout>
-  <app-panel
-    [heading]="'situation.title' | transloco"
-    [description]="'situation.description' | transloco"
-  />
-  <app-city-map />
+  @if (reporting()) {
+    <app-panel [heading]="'incidentForm.title' | transloco" [focusHeading]="true">
+      @if (incidentTypes.error()) {
+        <app-notice [heading]="'incidentForm.typesUnavailable' | transloco">
+          <button appButton variant="secondary" type="button" (click)="incidentTypes.reload()">
+            {{ 'loading.retry' | transloco }}
+          </button>
+        </app-notice>
+      }
+      <app-incident-form
+        [incidentTypes]="knownTypes()"
+        [position]="position()"
+        [(typeCode)]="typeCode"
+        (reported)="finishReport()"
+        (cancelled)="stopReport()"
+      />
+    </app-panel>
+  } @else {
+    <app-panel
+      [heading]="'situation.title' | transloco"
+      [description]="'situation.description' | transloco"
+    >
+      @if (justReported()) {
+        <app-notice tone="success" [heading]="'situation.incidentReported' | transloco" />
+      }
+      @if (openIncidents.error()) {
+        <app-notice [heading]="'situation.incidentsUnavailable' | transloco">
+          <button appButton variant="secondary" type="button" (click)="openIncidents.reload()">
+            {{ 'loading.retry' | transloco }}
+          </button>
+        </app-notice>
+      }
+    </app-panel>
+  }
+  <app-city-map
+    [incidents]="knownIncidents()"
+    [picking]="reporting()"
+    [pickedPosition]="position()"
+    [pickedIcon]="pinIcon()"
+    (positionPicked)="position.set($event)"
+  >
+    @if (!reporting()) {
+      <button appButton variant="alert" type="button" (click)="startReport()">
+        <app-icon name="plus" [size]="20" />
+        {{ 'incidentForm.title' | transloco }}
+      </button>
+    }
+  </app-city-map>
 </app-split-layout>

@@ -25,7 +25,9 @@
   },
   "situation": {
     "title": "Situation",
-    "description": "Les incidents à décider et les interventions en cours s'affichent ici."
+    "description": "Les incidents à décider et les interventions en cours s'affichent ici.",
+    "incidentReported": "Incident déclaré",
+    "incidentsUnavailable": "Les incidents n'ont pas pu être chargés."
   },
   "upcomingPage": {
     "description": "Cette page n'est pas encore disponible."
@@ -63,6 +65,33 @@
     "VTU": {
       "one": "VTU",
       "other": "VTU"
+    }
+  },
+  "loading": {
+    "retry": "Réessayer"
+  },
+  "severity": {
+    "1": "1 Faible",
+    "2": "2 Moyenne",
+    "3": "3 Forte"
+  },
+  "incidentForm": {
+    "title": "Nouvel incident",
+    "where": "Où ?",
+    "clickTheMap": "Cliquez sur la carte",
+    "what": "Que se passe-t-il ?",
+    "howSevere": "Quelle gravité ?",
+    "callerWords": "Que dit l'appelant ?",
+    "optional": "facultatif",
+    "submit": "Déclarer l'incident",
+    "cancel": "Annuler",
+    "missingPosition": "Cliquez sur la carte à l'endroit de l'incident.",
+    "missingType": "Choisissez un type d'incident.",
+    "missingSeverity": "Choisissez une gravité.",
+    "typesUnavailable": "Les types d'incidents n'ont pas pu être chargés.",
+    "failure": {
+      "title": "L'incident n'a pas été confirmé",
+      "description": "Le serveur n'a pas répondu correctement. Vérifiez la carte avant de réessayer."
     }
   }
 }

@@ -25,7 +25,9 @@
   },
   "situation": {
     "title": "Situation",
-    "description": "Incidents awaiting a decision and ongoing interventions appear here."
+    "description": "Incidents awaiting a decision and ongoing interventions appear here.",
+    "incidentReported": "Incident reported",
+    "incidentsUnavailable": "The incidents could not be loaded."
   },
   "upcomingPage": {
     "description": "This page is not available yet."
@@ -63,6 +65,33 @@
     "VTU": {
       "one": "utility vehicle",
       "other": "utility vehicles"
+    }
+  },
+  "loading": {
+    "retry": "Try again"
+  },
+  "severity": {
+    "1": "1 Low",
+    "2": "2 Medium",
+    "3": "3 High"
+  },
+  "incidentForm": {
+    "title": "New incident",
+    "where": "Where?",
+    "clickTheMap": "Click the map",
+    "what": "What is happening?",
+    "howSevere": "How severe is it?",
+    "callerWords": "What does the caller say?",
+    "optional": "optional",
+    "submit": "Report the incident",
+    "cancel": "Cancel",
+    "missingPosition": "Click the map where the incident is.",
+    "missingType": "Choose an incident type.",
+    "missingSeverity": "Choose a severity.",
+    "typesUnavailable": "The incident types could not be loaded.",
+    "failure": {
+      "title": "The incident was not confirmed",
+      "description": "The server did not answer correctly. Check the map before trying again."
     }
   }
 }

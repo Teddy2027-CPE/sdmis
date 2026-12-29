@@ -27,14 +27,16 @@ describe('describeRequiredVehicles', () => {
       ['VSAV', 1],
     ];
 
-    await expect(describeIn('fr', vehicles)).resolves.toBe('2 fourgons, 1 échelle et 1 VSAV');
+    await expect(describeIn('fr', vehicles)).resolves.toBe(
+      '2\u00a0fourgons, 1\u00a0échelle et 1\u00a0VSAV',
+    );
     TestBed.resetTestingModule();
     await expect(describeIn('en', vehicles)).resolves.toBe(
-      '2 fire engines, 1 ladder, and 1 ambulance',
+      '2\u00a0fire engines, 1\u00a0ladder, and 1\u00a0ambulance',
     );
   });
 
   it('shows the code of a type added by the administrator', async () => {
-    await expect(describeIn('fr', [['DRONE', 1]])).resolves.toBe('1 DRONE');
+    await expect(describeIn('fr', [['DRONE', 1]])).resolves.toBe('1\u00a0DRONE');
   });
 });
