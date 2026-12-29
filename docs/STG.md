@@ -1,10 +1,11 @@
 # Spécifications Techniques Générales (STG)
 
-**Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.3, 28/12/2026 (simulation détaillée, §3.4)
+**Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC, projet scientifique)
+**Version :** 0.4, 29/12/2026 (alignement sur le code et la CI : secrets, tests, DTO Zod, déploiement sur tag ; reprise sur incident, §10)
+**Version 0.3 :** 28/12/2026 (simulation détaillée, §3.4)
 **Version 0.2 :** 22/12/2026 (alignement sur le SFD v0.9 et le schéma v0.5)
 **Version 0.1 :** 11/12/2026 (première version dans le dépôt : structure et décisions déjà prises)
-**Sources :** SFD v0.10 (`SFD.md`), choix techniques v1.18 (`choix-techniques.md`), schéma de la base v0.5 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
+**Sources :** SFD v0.10 (`SFD.md`), choix techniques v1.19 (`choix-techniques.md`), schéma de la base v0.6 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
 
 > Cette version rassemble ce qui est **décidé** dans `choix-techniques.md`, avec les numéros de section auxquels les autres documents renvoient. Ce qui n'est pas encore décidé est signalé « à définir » ou « proposition, à valider ». Le détail de chaque choix reste dans `choix-techniques.md`, qui fait foi en cas d'écart.
 
@@ -19,6 +20,7 @@
 7. Qualité
 8. Intégration et déploiement continus
 9. Infrastructure
+10. Reprise sur incident
 
 ---
 
@@ -268,3 +270,19 @@ Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchec
 | **Total** | **environ 3,8 Go** |
 
 Le module de simulation n'est pas compté : sa limite est à fixer avant de le lancer sur le VPS. Les limites seront ajustées après les premières mesures (`docker stats`).
+
+## 10. Reprise sur incident
+
+Ce que le système doit faire quand un élément tombe (CDC §5.2). Ce sont les comportements décidés : une partie reste à coder, dans les tickets de chaque service.
+
+| Panne | Réponse du système | Détail |
+| --- | --- | --- |
+| Trame radio perdue (STATUT, ORDRE DE MISSION, ANNULATION) | Renvoi toutes les 2 s, 3 fois au plus. Si un ordre échoue, le QG est prévenu | §4.4 |
+| API injoignable depuis la passerelle | Trames gardées dans un tampon, renvoyées dans l'ordre à son retour | Choix M11 |
+| WebSocket de la passerelle coupé | Reconnexion automatique, puis renvoi des ordres encore en attente | `contrat/messages.md` §1 |
+| Notification perdue entre le backend et le service de décision | Les deux relisent la base toutes les 30 s | §3.5 |
+| OSRM en panne | Distance à vol d'oiseau, calculée par PostGIS | Choix W27 |
+| Requête de l'App Pompier envoyée deux fois | `Idempotency-Key` : l'action n'est faite qu'une fois | §3.3 |
+| Deux opérateurs sur le même objet | Le second reçoit `409 Conflict` | §3.1 |
+| Conteneur arrêté par une erreur | Redémarrage automatique par Docker | `infra/docker-compose.yml` |
+| Base perdue | Restauration de la sauvegarde quotidienne : 7 jours gardés, copie hors du VPS | Choix W15 |

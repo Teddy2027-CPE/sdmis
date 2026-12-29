@@ -1,7 +1,8 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.18, 28/12/2026 (simulation : page web et scénarios rejouables)
+**Version :** 1.19, 29/12/2026 (DTO Zod pour l'App QG, JUnit 6, sujets temps réel en anglais)
+**Version 1.18 :** 28/12/2026 (simulation : page web et scénarios rejouables)
 **Version 1.17 :** 28/12/2026 (code et base en anglais, textes en français et en anglais, architecture du code : [`architecture.md`](architecture.md))
 **Version 1.16 :** 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_to_process`, dernière position dans `vehicle_radio_state`, rôle `operateur_simule`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
