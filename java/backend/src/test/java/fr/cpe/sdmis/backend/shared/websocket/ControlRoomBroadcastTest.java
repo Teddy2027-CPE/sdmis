@@ -1,4 +1,4 @@
-package fr.cpe.sdmis.backend.vehicle;
+package fr.cpe.sdmis.backend.shared.websocket;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -6,8 +6,10 @@ import static org.mockito.Mockito.when;
 
 import com.jayway.jsonpath.JsonPath;
 import fr.cpe.sdmis.backend.DatabaseContainerConfiguration;
+import fr.cpe.sdmis.backend.incident.model.Incident;
+import fr.cpe.sdmis.backend.incident.usecase.IncidentReport;
+import fr.cpe.sdmis.backend.incident.usecase.ReportIncidentUseCase;
 import fr.cpe.sdmis.backend.radio.usecase.ReceiveFrameUseCase;
-import fr.cpe.sdmis.backend.shared.websocket.ControlRoomClient;
 import fr.cpe.sdmis.common.frame.Coordinates;
 import fr.cpe.sdmis.common.frame.Frame;
 import fr.cpe.sdmis.common.frame.FrameData;
@@ -26,6 +28,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
@@ -35,9 +38,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("demo")
 @Import(DatabaseContainerConfiguration.class)
-class VehicleBroadcastTest {
+class ControlRoomBroadcastTest {
 
     private static final String VEHICLES_TOPIC = "/topic/vehicles";
+    private static final String INCIDENTS_TOPIC = "/topic/incidents";
     private static final int RADIO_ID = 1;
     private static final Instant NOW = Instant.parse("2026-12-09T14:30:00Z");
     private static final Coordinates BELLECOUR = new Coordinates(45.7578, 4.8320);
@@ -54,6 +58,12 @@ class VehicleBroadcastTest {
     @Autowired
     private ReceiveFrameUseCase receiveFrameUseCase;
 
+    @Autowired
+    private ReportIncidentUseCase reportIncidentUseCase;
+
+    @Autowired
+    private JdbcClient jdbcClient;
+
     private ControlRoomClient controlRoom;
 
     @BeforeEach
@@ -65,7 +75,6 @@ class VehicleBroadcastTest {
                         .claim("realm_access", Map.of("roles", List.of("operator")))
                         .build());
         controlRoom = ControlRoomClient.connect(port, "token");
-        controlRoom.subscribeAndWait(VEHICLES_TOPIC, messagingTemplate);
     }
 
     @AfterEach
@@ -75,6 +84,8 @@ class VehicleBroadcastTest {
 
     @Test
     void sendsNewPositionsAndStatusesOnly() throws Exception {
+        controlRoom.subscribeAndWait(VEHICLES_TOPIC, messagingTemplate);
+
         receive(1, new PositionData(NOW, BELLECOUR, 50, 90), NOW);
         receive(2, new PositionData(NOW.minusSeconds(10), BELLECOUR, 40, 80), NOW);
         receive(3, new StatusData(NOW, 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW);
@@ -94,6 +105,23 @@ class VehicleBroadcastTest {
                 .containsEntry("vehicleId", moved.get("vehicleId"))
                 .containsEntry("status", "UNAVAILABLE")
                 .containsEntry("version", 1);
+    }
+
+    @Test
+    void sendsTheReportedIncidentWithoutText() throws Exception {
+        controlRoom.subscribeAndWait(INCIDENTS_TOPIC, messagingTemplate);
+        String operatorSubject = jdbcClient
+                .sql("SELECT keycloak_sub FROM user_account WHERE username = 'demo-operator'")
+                .query(String.class)
+                .single();
+
+        Incident incident = reportIncidentUseCase.execute(
+                new IncidentReport("WILDFIRE", 1, BELLECOUR, null, null), operatorSubject);
+
+        Map<String, Object> message = JsonPath.read(controlRoom.nextMessage(), "$");
+        assertThat(message)
+                .containsOnly(
+                        Map.entry("type", "INCIDENT_CHANGED"), Map.entry("incidentId", Math.toIntExact(incident.id())));
     }
 
     private void receive(int sequence, FrameData frameData, Instant receivedAt) {
