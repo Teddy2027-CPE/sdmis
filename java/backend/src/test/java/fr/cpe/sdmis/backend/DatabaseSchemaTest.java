@@ -57,11 +57,23 @@ class DatabaseSchemaTest {
 
     @Test
     void decisionServiceOnlyUpdatesTheIncidentColumnsItOwns() {
-        assertThat(decisionServiceCanUpdate("incident", "status")).isTrue();
-        assertThat(decisionServiceCanUpdate("incident", "processed_severity")).isTrue();
-        assertThat(decisionServiceCanUpdate("incident", "version")).isTrue();
-        assertThat(decisionServiceCanUpdate("incident", "severity")).isFalse();
-        assertThat(decisionServiceCanUpdate("vehicle", "status")).isFalse();
+        assertThat(decisionServiceCan("UPDATE", "incident", "status")).isTrue();
+        assertThat(decisionServiceCan("UPDATE", "incident", "processed_severity"))
+                .isTrue();
+        assertThat(decisionServiceCan("UPDATE", "incident", "version")).isTrue();
+        assertThat(decisionServiceCan("UPDATE", "incident", "severity")).isFalse();
+        assertThat(decisionServiceCan("UPDATE", "vehicle", "status")).isFalse();
+    }
+
+    @Test
+    void decisionServiceCannotDispatchAnIntervention() {
+        assertThat(decisionServiceCan("INSERT", "intervention", "missing_resources"))
+                .isTrue();
+        assertThat(decisionServiceCan("INSERT", "intervention", "validated_by")).isFalse();
+        assertThat(decisionServiceCan("INSERT", "vehicle_assignment", "radio_number"))
+                .isFalse();
+        assertThat(decisionServiceCan("UPDATE", "intervention", "status")).isFalse();
+        assertThat(decisionServiceCan("UPDATE", "vehicle_assignment", "status")).isFalse();
     }
 
     @Test
@@ -102,9 +114,10 @@ class DatabaseSchemaTest {
                 .hasMessageContaining("ck_vehicle_type_label");
     }
 
-    private boolean decisionServiceCanUpdate(String tableName, String columnName) {
+    private boolean decisionServiceCan(String privilege, String tableName, String columnName) {
         return jdbcClient
-                .sql("SELECT has_column_privilege('sdmis_decision', :tableName, :columnName, 'UPDATE')")
+                .sql("SELECT has_column_privilege('sdmis_decision', :tableName, :columnName, :privilege)")
+                .param("privilege", privilege)
                 .param("tableName", tableName)
                 .param("columnName", columnName)
                 .query(Boolean.class)
