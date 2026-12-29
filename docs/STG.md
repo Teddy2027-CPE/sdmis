@@ -208,7 +208,13 @@ Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + 
 
 ## 7. Qualité
 
-JUnit 5, Mockito, AssertJ (C37) ; Testcontainers avec l'image PostGIS (W37) ; JaCoCo, seuil 70 % sur les services métier (C39) ; Vitest et Playwright pour l'App QG (W39). Journaux en texte en local, en JSON en production (C40).
+| Partie | Tests | Style et règles |
+| --- | --- | --- |
+| Java | JUnit 6, Mockito, AssertJ (C37) ; Testcontainers avec l'image PostGIS (W37) ; JaCoCo, seuil 70 % sur les services métier (C39) | Spotless, Checkstyle, ArchUnit (sens des appels entre couches) |
+| App QG | Vitest ; Playwright prévu pour quelques parcours complets (W39) | TypeScript strict, oxlint, Prettier |
+| Trames radio | Vecteurs communs à tous les langages : `contrat/frames.json` | |
+
+Les règles vérifiées automatiquement sont dans [`architecture.md`](architecture.md) §8. Journaux en texte en local, en JSON en production (C40).
 
 ## 8. Intégration et déploiement continus
 

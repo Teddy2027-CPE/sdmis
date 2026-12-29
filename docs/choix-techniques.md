@@ -85,7 +85,7 @@
 | Élément | Options possibles | Techno retenue | Statut |
 |---|---|---|---|
 | Tests unitaires de l'API et du backend | — | 🔒 Obligatoires | Imposé (CDC §5.1) |
-| Framework de tests Java [C37] | JUnit 5 ; TestNG ; avec Mockito, AssertJ | **JUnit 5 + Mockito + AssertJ** (fournis par `spring-boot-starter-test`) | ✅ Décidé |
+| Framework de tests Java [C37] | JUnit ; TestNG ; avec Mockito, AssertJ | **JUnit 6 + Mockito + AssertJ** (versions fournies par Spring Boot 4) | ✅ Décidé |
 | Mesure de couverture [C39] | JaCoCo avec un seuil ; sans seuil | **JaCoCo**, seuil 70 % sur les services métier (bloquant en CI), rapport envoyé à SonarCloud | ✅ Décidé |
 | Journaux [C40] | Texte ; JSON ; centralisation (Loki, ELK) | **Texte en local, JSON en production** (sortie standard, lue par `docker logs`) ; pas de centralisation | ✅ Décidé |
 | Documentation | Installation, architecture et utilisation | 🔒 Obligatoire | Imposé (CDC §5.1) |
