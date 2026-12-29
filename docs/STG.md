@@ -50,9 +50,11 @@ Monodépôt `sdmis`, un dossier par service ; chaque service exécutable a sa pr
 
 REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en UTC, coordonnées WGS84 en `lat` / `lon` (C14, C15). Verrou optimiste : champ `version`, `409 Conflict` (W13). Contrat OpenAPI écrit avant le code pour les routes de l'équipe Mobile, dans `contrat/` ; généré par springdoc pour les routes internes de l'App QG (C11).
 
+Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un schéma donne le type et vérifie la donnée. Une réponse inattendue donne une erreur claire dès sa réception ([`architecture.md`](architecture.md) §6).
+
 ### 3.2 Temps réel vers l'App QG
 
-WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicules`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
+WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
 
 ### 3.3 App Pompier
 
