@@ -108,7 +108,7 @@ Pour un bug bloquant sur la version déployée, juste avant une démo par exempl
 Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est active sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
 
 - pull request obligatoire, avec une approbation ; GitHub interdit d'approuver sa propre pull request, les administrateurs du dépôt (toute l'équipe) sont donc dans la liste de contournement, limitée aux pull requests ;
-- CI verte obligatoire avant la fusion (à activer avec le premier workflow, dans une règle séparée et sans contournement) ;
+- CI verte obligatoire avant la fusion : `ci-passed` et `check` (secrets), dans une règle séparée et sans contournement ;
 - pas de push direct ni de push forcé, pas de suppression de la branche ;
 - fusion par commit de fusion seulement (« Squash » et « Rebase » désactivés dans les réglages du dépôt).
 
