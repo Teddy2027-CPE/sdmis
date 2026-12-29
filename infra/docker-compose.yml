@@ -57,12 +57,14 @@ services:
       traefik.http.middlewares.to-control-room.redirectregex.regex: ^https://[^/]+/(.*)
       traefik.http.middlewares.to-control-room.redirectregex.replacement: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}/$${1}
 
-  # Tient la place de l'App QG et de l'API jusqu'à leur première image.
-  placeholder-page:
-    image: ghcr.io/teddy2027-cpe/sdmis-placeholder-page:${VERSION:-latest}
-    build: ./placeholder-page
+  control-room:
+    image: ghcr.io/teddy2027-cpe/sdmis-control-room:${VERSION:-latest}
+    build: ../frontend
     profiles: [edge]
     restart: unless-stopped
+    environment:
+      API_URL: https://${API_HOST:-api.${DOMAIN}}/api/v1
+      KEYCLOAK_URL: https://${AUTH_HOST:-auth.${DOMAIN}}
     networks: [edge]
     mem_limit: 64m
     healthcheck:
@@ -74,9 +76,61 @@ services:
       traefik.enable: "true"
       traefik.http.routers.control-room.rule: Host(`${CONTROL_ROOM_HOST:-qg.${DOMAIN}}`)
       traefik.http.routers.control-room.entrypoints: https
-      traefik.http.routers.api.rule: Host(`${API_HOST:-api.${DOMAIN}}`)
+      traefik.http.services.control-room.loadbalancer.server.port: "80"
+
+  backend:
+    image: ghcr.io/teddy2027-cpe/sdmis-backend:${VERSION:-latest}
+    build:
+      context: ../java
+      args: { MODULE: backend }
+    profiles: [edge]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/sdmis
+      DATABASE_PASSWORD: ${SDMIS_APP_PASSWORD:?à renseigner dans .env}
+      KEYCLOAK_ISSUER_URI: https://${AUTH_HOST:-auth.${DOMAIN}}/realms/sdmis
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/sdmis/protocol/openid-connect/certs
+      ALLOWED_ORIGINS: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SPRING_PROFILES_ACTIVE: ${BACKEND_PROFILES:-}
+      # Bornée ici aussi : Docker rootless n'applique pas toujours mem_limit.
+      JAVA_TOOL_OPTIONS: -Xmx384m
+    networks: [edge, data]
+    mem_limit: 768m
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    healthcheck:
+      test: [CMD, wget, -q, --spider, "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.api.rule: Host(`${API_HOST:-api.${DOMAIN}}`) && (PathPrefix(`/api/`) || PathPrefix(`/ws/`))
       traefik.http.routers.api.entrypoints: https
-      traefik.http.services.placeholder-page.loadbalancer.server.port: "80"
+      traefik.http.services.backend.loadbalancer.server.port: "8080"
+
+  # Démarre après le backend, qui crée les tables.
+  decision:
+    image: ghcr.io/teddy2027-cpe/sdmis-decision:${VERSION:-latest}
+    build:
+      context: ../java
+      args: { MODULE: decision }
+    profiles: [compute]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:5432/sdmis
+      DATABASE_PASSWORD: ${SDMIS_DECISION_PASSWORD:?à renseigner dans .env}
+      JAVA_TOOL_OPTIONS: -Xmx192m
+    networks: [data]
+    mem_limit: 512m
+    depends_on:
+      backend:
+        condition: service_healthy
+        required: false
 
   keycloak:
     image: ghcr.io/teddy2027-cpe/sdmis-keycloak:${VERSION:-latest}

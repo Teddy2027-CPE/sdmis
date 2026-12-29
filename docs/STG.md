@@ -264,7 +264,7 @@ Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchec
 
 - **Trois profils Compose**, `edge`, `data` et `compute`, pour pouvoir répartir les services sur plusieurs serveurs ([`installation.md`](installation.md) §6).
 - **PostgreSQL n'est pas accessible depuis Internet** : réseau Docker interne, aucun port publié. La simulation n'est pas sur ce réseau.
-- **En place au 29/12 :** Traefik, Keycloak, PostgreSQL et une page provisoire à la place de l'App QG et de l'API.
+- **En place au 29/12 :** Traefik, Keycloak, PostgreSQL, App QG, backend et service de décision.
 
 ### 9.3 Budget mémoire
 

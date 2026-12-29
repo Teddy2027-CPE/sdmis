@@ -1,0 +1,25 @@
+server {
+  listen 80;
+  server_tokens off;
+  root /usr/share/nginx/html;
+
+  gzip on;
+  gzip_types text/css application/javascript application/json image/svg+xml;
+
+  # Remplace public/config.json, qui vise le poste de développement.
+  location = /config.json {
+    default_type application/json;
+    add_header Cache-Control no-cache;
+    return 200 '{"apiUrl":"${API_URL}","keycloak":{"url":"${KEYCLOAK_URL}","realm":"sdmis","clientId":"control-room-app"}}';
+  }
+
+  # Noms de fichiers avec empreinte : un nouveau contenu a un nouveau nom.
+  location ~* "-[A-Z0-9]{8}\.(js|css)$" {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+  }
+
+  location / {
+    add_header Cache-Control no-cache;
+    try_files $uri /index.html;
+  }
+}
