@@ -52,7 +52,14 @@ REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en
 
 ### 3.2 Temps réel vers l'App QG
 
-WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicules`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
+WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
+
+Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs, en lecture seule. À chaque connexion, l'App QG s'abonne, charge l'état complet par l'API, puis applique les messages reçus. Une position ou un statut plus ancien que celui affiché est ignoré.
+
+| Sujet | `type` du message | Contenu |
+| --- | --- | --- |
+| `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
+| `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
 
 ### 3.3 App Pompier
 

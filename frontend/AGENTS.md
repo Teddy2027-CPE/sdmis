@@ -15,6 +15,7 @@
 - **Nouvelle page** : une entrée dans `core/navigation/navigation.ts` (chemin, icône, rôles) et sa route dans `app.routes.ts`. Pour une page encore vide, remplace `upcomingPage(...)` par `page(...)`.
 - **DTO Zod obligatoires, sans exception** : toute donnée qui entre ou sort de l'application passe par un schéma Zod (réponse, corps et paramètres d'une requête, message WebSocket, `config.json`, jeton, stockage du navigateur). Le type vient du schéma (`zod.infer`), jamais d'une `interface` écrite à côté ni d'un `as`.
   - **Où** : `<sujet>.dto.ts`, dans le dossier du sujet. Importer avec `import * as zod from 'zod'`.
+  - **Temps réel** : `RealtimeService.watch(sujet, schéma)` (`core/realtime/`) ; `followSnapshot` combine le chargement par l'API et les messages. Exemple : `vehicle-store.ts`.
   - **Appel HTTP** : `DtoHttpClient` (`core/api/`), avec l'adresse `apiUrl` de `RUNTIME_CONFIG`. Le jeton et la langue sont ajoutés tout seuls. oxlint refuse `HttpClient` hors de `core/api/`, et `fetch` ou `WebSocket` hors de `core/`.
   - **Réponse vide** (`204`) : `emptySchema`. **Erreur de l'API** : `readProblem`. **Autre source** : `parseDto`.
   - **Statut reçu** : `zod.enum([...]).or(zod.string())`, car un statut inconnu s'affiche tel quel, sans planter (`contrat/statuses.md`).
