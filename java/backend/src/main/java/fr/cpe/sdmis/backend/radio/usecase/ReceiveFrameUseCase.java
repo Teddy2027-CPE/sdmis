@@ -6,6 +6,9 @@ import fr.cpe.sdmis.backend.radio.model.UnknownVehicleException;
 import fr.cpe.sdmis.backend.radio.repository.RadioVehicleRepository;
 import fr.cpe.sdmis.backend.radio.repository.ReceivedFrameRepository;
 import fr.cpe.sdmis.backend.radio.repository.SensorMeasurementRepository;
+import fr.cpe.sdmis.backend.vehicle.model.VehicleMoved;
+import fr.cpe.sdmis.backend.vehicle.model.VehiclePosition;
+import fr.cpe.sdmis.backend.vehicle.model.VehicleStatusChanged;
 import fr.cpe.sdmis.common.frame.AckData;
 import fr.cpe.sdmis.common.frame.CancellationData;
 import fr.cpe.sdmis.common.frame.Frame;
@@ -18,6 +21,7 @@ import fr.cpe.sdmis.common.vehicle.VehicleStatus;
 import java.time.Instant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,15 +33,18 @@ public class ReceiveFrameUseCase {
     private final RadioVehicleRepository radioVehicleRepository;
     private final ReceivedFrameRepository receivedFrameRepository;
     private final SensorMeasurementRepository sensorMeasurementRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final FrameDecoder frameDecoder = new FrameDecoder();
 
     ReceiveFrameUseCase(
             RadioVehicleRepository radioVehicleRepository,
             ReceivedFrameRepository receivedFrameRepository,
-            SensorMeasurementRepository sensorMeasurementRepository) {
+            SensorMeasurementRepository sensorMeasurementRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.radioVehicleRepository = radioVehicleRepository;
         this.receivedFrameRepository = receivedFrameRepository;
         this.sensorMeasurementRepository = sensorMeasurementRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -49,12 +56,21 @@ public class ReceiveFrameUseCase {
         ReceivedFrame receivedFrame = new ReceivedFrame(frame, content, gatewayReceivedAt);
 
         switch (frame.data()) {
-            case PositionData position ->
-                radioVehicleRepository.savePosition(vehicle, position, receivedFrame.recordedAt(position.timestamp()));
+            case PositionData position -> savePosition(vehicle, position, receivedFrame);
             case TelemetryData telemetry -> saveMeasurements(vehicle, telemetry, receivedFrame);
             case StatusData status -> applyStatusOnce(vehicle, status, receivedFrame);
             case AckData _, MissionOrderData _, CancellationData _ ->
                 LOGGER.info("{} frame ignored for vehicle {}", frame.data().type(), vehicle.radioId());
+        }
+    }
+
+    private void savePosition(RadioVehicle vehicle, PositionData position, ReceivedFrame receivedFrame) {
+        Instant recordedAt = receivedFrame.recordedAt(position.timestamp());
+        if (radioVehicleRepository.savePositionAndCheckIsLatest(vehicle, position, recordedAt)) {
+            eventPublisher.publishEvent(new VehicleMoved(
+                    vehicle.id(),
+                    new VehiclePosition(
+                            position.coordinates(), position.speedKmh(), position.headingDeg(), recordedAt)));
         }
     }
 
@@ -79,13 +95,20 @@ public class ReceiveFrameUseCase {
             return;
         }
         switch (status.statusCode()) {
-            case AVAILABLE_AT_STATION -> radioVehicleRepository.updateStatus(vehicle.id(), VehicleStatus.AVAILABLE);
-            case UNAVAILABLE -> radioVehicleRepository.updateStatus(vehicle.id(), VehicleStatus.UNAVAILABLE);
+            case AVAILABLE_AT_STATION -> changeStatus(vehicle, VehicleStatus.AVAILABLE);
+            case UNAVAILABLE -> changeStatus(vehicle, VehicleStatus.UNAVAILABLE);
             case EN_ROUTE, ON_SITE, WORK_COMPLETED ->
                 LOGGER.warn(
                         "Status {} ignored: vehicle {} has no active assignment",
                         status.statusCode(),
                         vehicle.radioId());
         }
+    }
+
+    private void changeStatus(RadioVehicle vehicle, VehicleStatus status) {
+        radioVehicleRepository
+                .updateStatusAndGetNewVersion(vehicle.id(), status)
+                .map(version -> new VehicleStatusChanged(vehicle.id(), status, version))
+                .ifPresent(eventPublisher::publishEvent);
     }
 }
