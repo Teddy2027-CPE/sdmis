@@ -1,0 +1,129 @@
+{
+  "navigation": {
+    "label": "Navigation principale",
+    "map": "Carte",
+    "missions": "Missions",
+    "history": "Historique",
+    "referenceData": "Référentiels",
+    "accounts": "Comptes"
+  },
+  "account": {
+    "open": "Compte de {{ name }}",
+    "language": "Langue",
+    "signOut": "Se déconnecter"
+  },
+  "language": {
+    "fr": "Français",
+    "en": "English"
+  },
+  "map": {
+    "label": "Carte de Lyon et Villeurbanne",
+    "tools": "Outils de la carte",
+    "recenter": "Recentrer sur Lyon",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer"
+  },
+  "situation": {
+    "title": "Situation",
+    "availableVehicles": "Véhicules disponibles : {{ count }} sur {{ total }}",
+    "description": "Les incidents à décider et les interventions en cours s'affichent ici.",
+    "incidentReported": "Incident déclaré",
+    "incidentsUnavailable": "Les incidents n'ont pas pu être chargés.",
+    "openIncidents": "Incidents ouverts"
+  },
+  "upcomingPage": {
+    "description": "Cette page n'est pas encore disponible."
+  },
+  "accessDenied": {
+    "title": "Accès refusé",
+    "description": "Votre compte n'a aucun rôle dans cette application. Demandez à un administrateur de vous en donner un."
+  },
+  "signInFailed": {
+    "title": "Connexion impossible",
+    "description": "Le service de connexion ne répond pas correctement. Réessayez dans un instant.",
+    "retry": "Réessayer"
+  },
+  "vehicleStatus": {
+    "available": "disponible",
+    "dispatched": "affecté",
+    "enRoute": "en route",
+    "onSite": "sur place",
+    "returning": "en retour",
+    "unavailable": "indisponible"
+  },
+  "vehicle": {
+    "description": "{{ name }}, {{ status }}",
+    "stalePosition": "position ancienne"
+  },
+  "station": {
+    "description": "Caserne {{ name }}, véhicules disponibles : {{ count }}",
+    "name": "Caserne",
+    "availableVehicles": "Véhicules"
+  },
+  "connectionLost": {
+    "title": "Connexion perdue",
+    "description": "Cette carte date de {{ time }}. La reconnexion est automatique.",
+    "neverConnected": "Les positions ne sont pas encore reçues. La reconnexion est automatique."
+  },
+  "vehicleType": {
+    "FPT": {
+      "one": "fourgon",
+      "other": "fourgons"
+    },
+    "EPA": {
+      "one": "échelle",
+      "other": "échelles"
+    },
+    "VSAV": {
+      "one": "VSAV",
+      "other": "VSAV"
+    },
+    "VSR": {
+      "one": "VSR",
+      "other": "VSR"
+    },
+    "CCF": {
+      "one": "camion-citerne",
+      "other": "camions-citernes"
+    },
+    "VTU": {
+      "one": "VTU",
+      "other": "VTU"
+    }
+  },
+  "loading": {
+    "retry": "Réessayer"
+  },
+  "severity": {
+    "1": "1 Faible",
+    "2": "2 Moyenne",
+    "3": "3 Forte"
+  },
+  "incidentForm": {
+    "title": "Nouvel incident",
+    "where": "Où ?",
+    "clickTheMap": "Cliquez sur la carte",
+    "what": "Que se passe-t-il ?",
+    "howSevere": "Quelle gravité ?",
+    "callerWords": "Que dit l'appelant ?",
+    "optional": "facultatif",
+    "submit": "Déclarer l'incident",
+    "cancel": "Annuler",
+    "missingPosition": "Cliquez sur la carte à l'endroit de l'incident.",
+    "missingType": "Choisissez un type d'incident.",
+    "missingSeverity": "Choisissez une gravité.",
+    "typesUnavailable": "Les types d'incidents n'ont pas pu être chargés.",
+    "failure": {
+      "title": "L'incident n'a pas été confirmé",
+      "description": "Le serveur n'a pas répondu correctement. Vérifiez la carte avant de réessayer."
+    }
+  },
+  "incident": {
+    "summary": "Gravité {{ severity }}, déclaré à {{ time }}"
+  },
+  "proposal": {
+    "title": "Véhicules proposés",
+    "missing": "Il manque {{ vehicles }}",
+    "computing": "Proposition en calcul"
+  }
+}

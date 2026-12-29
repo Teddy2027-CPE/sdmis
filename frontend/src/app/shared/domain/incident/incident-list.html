@@ -1,0 +1,27 @@
+<h2>
+  {{ heading() }} <span class="count">{{ incidents().length }}</span>
+</h2>
+<ul>
+  @for (incident of incidents(); track incident.id) {
+    <li>
+      <app-incident-marker [icon]="incident.type.icon" [severity]="incident.severity" />
+      <div class="details">
+        <h3>{{ incident.type.label }}</h3>
+        @if (incident.address) {
+          <p>{{ incident.address }}</p>
+        }
+        <p>
+          {{
+            'incident.summary'
+              | transloco: { severity: incident.severity, time: formatTime(incident.reportedAt) }
+          }}
+        </p>
+        @if (findProposal(incident); as proposal) {
+          <app-proposal-summary [proposal]="proposal" [stations]="stations()" />
+        } @else if (incident.status === 'REPORTED') {
+          <p>{{ 'proposal.computing' | transloco }}</p>
+        }
+      </div>
+    </li>
+  }
+</ul>

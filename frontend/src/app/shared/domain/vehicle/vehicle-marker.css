@@ -1,0 +1,40 @@
+:host {
+  --vehicle-point: var(--navy);
+}
+
+.broken {
+  --vehicle-point: var(--severity-high);
+}
+
+.stale {
+  --vehicle-point: var(--line-strong);
+}
+
+.point {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface);
+  border-radius: 3px;
+  background: var(--vehicle-point);
+}
+
+.tag {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+}
+
+.stale-text {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--surface),
+    0 0 4px var(--surface);
+}

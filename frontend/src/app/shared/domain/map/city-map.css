@@ -1,0 +1,66 @@
+:host {
+  position: relative;
+  display: block;
+  isolation: isolate;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+  font: inherit;
+}
+
+.canvas ::ng-deep .leaflet-tile-pane {
+  filter: grayscale(1) opacity(0.6);
+}
+
+.canvas ::ng-deep .leaflet-control-attribution {
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+
+.canvas ::ng-deep .leaflet-control-attribution a {
+  color: inherit;
+}
+
+:host(.picking) .canvas {
+  cursor: crosshair;
+}
+
+/* Un incident déjà affiché ne doit pas bloquer le clic qui place le nouveau. */
+:host(.picking) .canvas ::ng-deep .leaflet-marker-icon {
+  pointer-events: none;
+}
+
+.main-action {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+}
+
+.tools {
+  position: absolute;
+  right: 20px;
+  bottom: 36px;
+  z-index: 1000;
+  display: grid;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.tools button {
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+.tools button:hover {
+  background: var(--background);
+}

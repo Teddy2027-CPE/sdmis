@@ -1,0 +1,76 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { of } from 'rxjs';
+import { createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
+import { FakeStomp, provideFakeStomp } from '../testing/fake-stomp';
+import { provideTestTranslations } from '../testing/translations';
+import { routes } from './app.routes';
+import { AuthenticationService } from './core/auth/authentication.service';
+import { RUNTIME_CONFIG } from './core/config/runtime-config';
+import { LanguageService } from './core/language/language.service';
+import { IncidentApi } from './shared/domain/incident/incident-api';
+
+async function openAs(roles: string[], address: string): Promise<HTMLElement> {
+  TestBed.configureTestingModule({
+    providers: [
+      provideRouter(routes, withComponentInputBinding()),
+      provideTestTranslations(),
+      provideFakeKeycloak(createFakeKeycloak(...roles)),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideFakeStomp(new FakeStomp()),
+      { provide: RUNTIME_CONFIG, useValue: { apiUrl: 'https://api.example.test/api/v1' } },
+      {
+        provide: IncidentApi,
+        useValue: { listReportableTypes: () => of([]), listOpenIncidents: () => of([]) },
+      },
+    ],
+  });
+  await TestBed.inject(LanguageService).choose('fr');
+  await TestBed.inject(AuthenticationService).start();
+  const harness = await RouterTestingHarness.create(address);
+  return harness.fixture.nativeElement as HTMLElement;
+}
+
+describe('routes', () => {
+  it.each([
+    { roles: ['operator'], address: '/', expected: '/map' },
+    { roles: ['administrator'], address: '/', expected: '/history' },
+    { roles: ['operator'], address: '/missions', expected: '/missions' },
+    { roles: ['operator'], address: '/accounts', expected: '/map' },
+    { roles: ['administrator'], address: '/map', expected: '/history' },
+    { roles: ['firefighter'], address: '/map', expected: '/access-denied' },
+    { roles: ['operator'], address: '/unknown', expected: '/map' },
+  ])('sends $roles from $address to $expected', async ({ roles, address, expected }) => {
+    await openAs(roles, address);
+
+    expect(TestBed.inject(Router).url).toBe(expected);
+  });
+
+  it.each([
+    { role: 'operator', labels: ['Carte', 'Missions', 'Historique'] },
+    { role: 'administrator', labels: ['Historique', 'Référentiels', 'Comptes'] },
+  ])('shows the menu of the $role', async ({ role, labels }) => {
+    const page = await openAs([role], '/');
+
+    const links = [...page.querySelectorAll('nav a')];
+
+    expect(links.map((link) => link.textContent.trim())).toEqual(labels);
+  });
+
+  it('shows the situation panel next to the map', async () => {
+    const page = await openAs(['operator'], '/map');
+
+    expect(page.querySelector('app-panel h1')?.textContent).toBe('Situation');
+    expect(page.querySelector('[aria-label="Carte de Lyon et Villeurbanne"]')).not.toBeNull();
+  });
+
+  it('names the page that is not available yet', async () => {
+    const page = await openAs(['administrator'], '/accounts');
+
+    expect(page.querySelector('h1')?.textContent).toBe('Comptes');
+  });
+});

@@ -1,0 +1,50 @@
+# Poste de développement : la base et Keycloak seulement, sans HTTPS ni nom de domaine.
+# ./compose.sh dev up -d --build
+# Les variables viennent de .env.development. Les ports n'écoutent que sur 127.0.0.1.
+name: sdmis-local
+
+services:
+  postgres:
+    build: ./postgres
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?lancer avec ./compose.sh dev}
+      SDMIS_APP_PASSWORD: ${SDMIS_APP_PASSWORD:?lancer avec ./compose.sh dev}
+      SDMIS_DECISION_PASSWORD: ${SDMIS_DECISION_PASSWORD:?lancer avec ./compose.sh dev}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?lancer avec ./compose.sh dev}
+    ports:
+      - "127.0.0.1:${PORT_LOCAL_POSTGRES:-5432}:5432"
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -q -h 127.0.0.1 && psql -qU postgres -d sdmis -c 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  keycloak:
+    build:
+      context: ./keycloak
+      target: local
+    command: [start-dev, --import-realm]
+    environment:
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?lancer avec ./compose.sh dev}
+      KC_HOSTNAME: http://localhost:${PORT_LOCAL_KEYCLOAK:-8081}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?lancer avec ./compose.sh dev}
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx512m
+      # Serveur de développement d'Angular
+      CONTROL_ROOM_URL: ${LOCAL_CONTROL_ROOM_URL:-http://localhost:4200}
+      KEYCLOAK_GATEWAY_SECRET: ${KEYCLOAK_GATEWAY_SECRET:?lancer avec ./compose.sh dev}
+      KEYCLOAK_BACKEND_ADMIN_SECRET: ${KEYCLOAK_BACKEND_ADMIN_SECRET:?lancer avec ./compose.sh dev}
+    ports:
+      - "127.0.0.1:${PORT_LOCAL_KEYCLOAK:-8081}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:

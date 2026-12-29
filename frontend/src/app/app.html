@@ -1,0 +1,12 @@
+@if (authentication.hasSignInFailed()) {
+  <app-message
+    [heading]="'signInFailed.title' | transloco"
+    [description]="'signInFailed.description' | transloco"
+  >
+    <button appButton type="button" (click)="retry()">
+      {{ 'signInFailed.retry' | transloco }}
+    </button>
+  </app-message>
+} @else {
+  <router-outlet />
+}

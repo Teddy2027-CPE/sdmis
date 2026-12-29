@@ -1,0 +1,141 @@
+{
+  "realm": "sdmis",
+  "displayName": "SDMIS, projet CPE Lyon",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(12) and notUsername",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "roles": {
+    "realm": [
+      {
+        "name": "operator",
+        "description": "Opérateur du QG"
+      },
+      {
+        "name": "administrator",
+        "description": "Référentiels et comptes"
+      },
+      {
+        "name": "firefighter",
+        "description": "App Pompier"
+      },
+      {
+        "name": "simulated_operator",
+        "description": "Déclare un incident et modifie la gravité des siens"
+      },
+      {
+        "name": "gateway",
+        "description": "Compte technique de la passerelle radio"
+      },
+      {
+        "name": "simulation",
+        "description": "Compte technique de la simulation"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "control-room-app",
+      "name": "App QG",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "${CONTROL_ROOM_URL}/*"
+      ],
+      "webOrigins": [
+        "${CONTROL_ROOM_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "gateway",
+      "name": "Passerelle radio",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_GATEWAY_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "backend-admin",
+      "name": "Création des comptes par le backend",
+      "publicClient": false,
+      "secret": "${KEYCLOAK_BACKEND_ADMIN_SECRET}",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-gateway",
+      "enabled": true,
+      "serviceAccountClientId": "gateway",
+      "realmRoles": [
+        "gateway"
+      ]
+    },
+    {
+      "username": "service-account-backend-admin",
+      "enabled": true,
+      "serviceAccountClientId": "backend-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "control-room-app",
+      "roles": [
+        "operator",
+        "administrator"
+      ]
+    },
+    {
+      "client": "gateway",
+      "roles": [
+        "gateway"
+      ]
+    }
+  ],
+  "clientScopeMappings": {
+    "realm-management": [
+      {
+        "client": "backend-admin",
+        "roles": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    ]
+  }
+}

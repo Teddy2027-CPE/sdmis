@@ -1,0 +1,1073 @@
+openapi: 3.0.3
+info:
+  title: API SDMIS pour l'équipe Mobile
+  version: 0.1.0
+  description: |
+    Routes utilisées par l'**App Pompier** et par la **passerelle radio**. Les routes de l'App QG sont générées par springdoc et ne sont pas ici.
+
+    🤝 **Proposition de l'équipe Web, à valider par l'équipe Mobile** (issue #34).
+
+    ## Conventions
+
+    - **Dates** : ISO 8601 en UTC. **Coordonnées** : WGS84, degrés décimaux.
+    - **Un champ sans valeur vaut `null`** : il est toujours présent.
+    - **Champ ou valeur inconnus** : à ignorer, le contrat peut s'enrichir.
+    - **Erreurs** : `application/problem+json` (RFC 9457). Le champ `code` est stable, c'est lui que le programme teste. `title` et `detail` sont des textes affichables.
+    - **Langue** : l'en-tête `Accept-Language` (`fr` ou `en`) choisit la langue des `label` et des erreurs. Sans lui, ou pour une autre langue, la réponse est en français.
+    - **Le pompier n'envoie jamais son identifiant** : il vient du jeton. L'alerte ou l'intervention d'un autre pompier répond `404`.
+
+    ## Renvoi d'une requête
+
+    Chaque `POST` de l'App Pompier porte un en-tête `Idempotency-Key` : un UUID créé une fois par action, repris à chaque renvoi. Pendant 24 h, la même clé avec le même corps rend la première réponse sans refaire l'action. Les `PUT` et `DELETE` se renvoient sans clé.
+
+    ## Erreurs communes à toutes les routes
+
+    `401` jeton absent ou expiré, `403` rôle insuffisant ou compte désactivé, `500` erreur interne.
+
+    ## Hors de ce fichier
+
+    WebSocket de la passerelle et notifications Firebase : `messages.md`. Trames : `radio.md`. Statuts : `statuses.md`.
+servers:
+  - url: https://api.{domain}/api/v1
+    description: Serveur en ligne
+    variables:
+      domain:
+        default: sdmis.christopher-bondier.com
+  - url: http://localhost:8080/api/v1
+    description: Backend lancé sur le poste
+tags:
+  - name: Firefighter
+    description: Profil, disponibilité et téléphone (UC08)
+  - name: Alerts
+    description: Recevoir une alerte et y répondre (UC07)
+  - name: Interventions
+    description: Suivre son intervention, demander un renfort, envoyer un compte rendu (UC05, UC11)
+  - name: Missions
+    description: Missions planifiées et inscriptions (UC18, UC19)
+  - name: Gateway
+    description: Trames reçues par radio
+
+security:
+  - keycloakAccount: []
+
+paths:
+  /me:
+    get:
+      tags: [Firefighter]
+      operationId: getMyProfile
+      summary: Profil et état du pompier connecté
+      responses:
+        "200":
+          description: Profil
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example: &profile
+                id: 27
+                firstName: Camille
+                lastName: Martin
+                station: &station
+                  id: 3
+                  name: Lyon-Corneille
+                  address: 17 rue Pierre Corneille, 69006 Lyon
+                  position: { lat: 45.7672, lon: 4.8421 }
+                status: AVAILABLE
+                statusChangedAt: "2026-12-09T07:58:12Z"
+                statusEditable: true
+                version: 12
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/availability:
+    put:
+      tags: [Firefighter]
+      operationId: updateMyAvailability
+      summary: Se déclarer disponible ou indisponible
+      description: |
+        Rend le profil à jour. Demander l'état déjà en place répond `200` sans rien changer, même avec une `version` périmée : un renvoi est donc sans risque.
+
+        Refusé (`409`) si le pompier est `ALERTED` ou `MOBILIZED`, ou pendant le créneau d'une mission où il est inscrit (RG18).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AvailabilityChange" }
+            example: { available: true, version: 11 }
+      responses:
+        "200":
+          description: Profil à jour
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Profile" }
+              example: *profile
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Statut non modifiable, ou version périmée (relire `/me`)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              examples:
+                statusLocked:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Vous êtes mobilisé sur une intervention, votre état ne peut pas changer.
+                    code: STATUS_LOCKED
+                staleVersion:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Votre état a changé entre-temps, rechargez votre profil.
+                    code: STALE_VERSION
+
+  /me/fcm-tokens:
+    post:
+      tags: [Firefighter]
+      operationId: registerFcmToken
+      summary: Enregistrer ce téléphone pour les notifications
+      description: |
+        À appeler après la connexion et à chaque fois que Firebase change le jeton. Un jeton déjà connu est rattaché au compte connecté et garde son `id`.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFcmToken" }
+            example: { token: exemple-de-jeton-firebase, platform: ANDROID }
+      responses:
+        "200":
+          description: Téléphone enregistré
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FcmToken" }
+              example: { id: 58, platform: ANDROID, updatedAt: "2026-12-09T07:58:10Z" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/KeyReused" }
+
+  /me/fcm-tokens/{tokenId}:
+    delete:
+      tags: [Firefighter]
+      operationId: deleteFcmToken
+      summary: Ne plus recevoir de notification sur ce téléphone
+      description: À appeler avant la déconnexion. Répond `204` même si le jeton n'existe plus.
+      parameters:
+        - name: tokenId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+          example: 58
+      responses:
+        "204": { description: Téléphone oublié }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/alerts:
+    get:
+      tags: [Alerts]
+      operationId: listMyAlerts
+      summary: Mes alertes, de la plus récente à la plus ancienne
+      description: Les 50 dernières au plus. À relire à chaque ouverture de l'application avec `status=SENT`, car une notification peut se perdre.
+      parameters:
+        - name: status
+          in: query
+          description: Garder seulement les alertes à ce statut
+          schema: { $ref: "#/components/schemas/AlertStatus" }
+          example: SENT
+      responses:
+        "200":
+          description: Alertes
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: "#/components/schemas/Alert" }
+              example:
+                - &alert
+                  id: 845
+                  status: SENT
+                  sentAt: "2026-12-09T14:21:05Z"
+                  expiresAt: "2026-12-09T14:23:05Z"
+                  respondedAt: null
+                  interventionId: 1234
+                  incident: &incident
+                    id: 310
+                    type: { code: HOUSE_FIRE, label: Incendie d'habitation }
+                    severity: 2
+                    status: IN_PROGRESS
+                    address: 43 boulevard du 11 novembre 1918, 69100 Villeurbanne
+                    position: { lat: 45.7838, lon: 4.8690 }
+                  vehicle: &dispatchedVehicle
+                    id: 42
+                    licensePlate: FP-042-LY
+                    type: { code: FPT, label: Fourgon pompe-tonne }
+                    status: DISPATCHED
+                  station: *station
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/alerts/{alertId}:
+    get:
+      tags: [Alerts]
+      operationId: getAlert
+      summary: Détail d'une alerte
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+      responses:
+        "200":
+          description: Alerte
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alert" }
+              example: *alert
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/alerts/{alertId}/response:
+    post:
+      tags: [Alerts]
+      operationId: respondToAlert
+      summary: Accepter ou refuser une alerte
+      description: |
+        `ACCEPTED` : le pompier passe `MOBILIZED` et rejoint l'équipage du véhicule. `DECLINED` : il redevient `AVAILABLE` et le suivant est alerté.
+
+        Le délai de 2 minutes (RG08) est jugé à l'heure du serveur.
+      parameters:
+        - $ref: "#/components/parameters/AlertId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertResponse" }
+            example: { response: ACCEPTED }
+      responses:
+        "200":
+          description: Réponse enregistrée, alerte à jour
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Alert" }
+              example:
+                id: 845
+                status: ACCEPTED
+                sentAt: "2026-12-09T14:21:05Z"
+                expiresAt: "2026-12-09T14:23:05Z"
+                respondedAt: "2026-12-09T14:21:32Z"
+                interventionId: 1234
+                incident: *incident
+                vehicle: *dispatchedVehicle
+                station: *station
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Alerte expirée, annulée ou déjà traitée
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              examples:
+                expired:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Le délai de 2 minutes est dépassé, un autre pompier a été alerté.
+                    code: ALERT_EXPIRED
+                alreadyHandled:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Cette alerte a déjà reçu une réponse ou a été annulée.
+                    code: ALERT_ALREADY_HANDLED
+        "422": { $ref: "#/components/responses/KeyReused" }
+
+  /me/interventions:
+    get:
+      tags: [Interventions]
+      operationId: listMyInterventions
+      summary: Mes interventions, de la plus récente à la plus ancienne
+      description: |
+        Celles où le pompier est ou a été dans l'équipage, tant que l'incident n'est ni clos ni annulé. Au plus une a `active` à `true` : celle où il est mobilisé en ce moment.
+      responses:
+        "200":
+          description: Interventions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Intervention" }
+              example:
+                - &intervention
+                  id: 1234
+                  status: ON_SITE
+                  active: true
+                  mobilizedAt: "2026-12-09T14:21:32Z"
+                  releasedAt: null
+                  incident: *incident
+                  vehicle:
+                    id: 42
+                    licensePlate: FP-042-LY
+                    type: { code: FPT, label: Fourgon pompe-tonne }
+                    status: ON_SITE
+                    crew: { size: 4, minimum: 4, complete: true }
+                  station: *station
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /me/interventions/{interventionId}:
+    get:
+      tags: [Interventions]
+      operationId: getIntervention
+      summary: Détail d'une intervention
+      parameters:
+        - $ref: "#/components/parameters/InterventionId"
+      responses:
+        "200":
+          description: Intervention
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Intervention" }
+              example: *intervention
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/interventions/{interventionId}/reinforcement-requests:
+    get:
+      tags: [Interventions]
+      operationId: listReinforcementRequests
+      summary: Demandes de renfort de l'intervention
+      description: Toutes, y compris celles des autres pompiers de l'équipe, de la plus récente à la plus ancienne.
+      parameters:
+        - $ref: "#/components/parameters/InterventionId"
+      responses:
+        "200":
+          description: Demandes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ReinforcementRequest" }
+              example:
+                - &handledRequest
+                  id: 91
+                  interventionId: 1234
+                  status: ACCEPTED
+                  items:
+                    - { vehicleType: { code: EPA, label: Échelle pivotante automatique }, quantity: 1 }
+                  message: Personnes au 4e étage, escalier enfumé
+                  requestedAt: "2026-12-09T14:36:40Z"
+                  handledAt: "2026-12-09T14:37:55Z"
+                  responseMessage: Une échelle part de Villeurbanne
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Interventions]
+      operationId: requestReinforcement
+      summary: Demander un renfort
+      description: Possible si le pompier est mobilisé sur l'intervention et si son véhicule est `EN_ROUTE` ou `ON_SITE` (UC05).
+      parameters:
+        - $ref: "#/components/parameters/InterventionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewReinforcementRequest" }
+            example:
+              items: [{ vehicleType: EPA, quantity: 1 }]
+              message: Personnes au 4e étage, escalier enfumé
+      responses:
+        "201":
+          description: Demande transmise au QG
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReinforcementRequest" }
+              example:
+                id: 91
+                interventionId: 1234
+                status: PENDING
+                items:
+                  - { vehicleType: { code: EPA, label: Échelle pivotante automatique }, quantity: 1 }
+                message: Personnes au 4e étage, escalier enfumé
+                requestedAt: "2026-12-09T14:36:40Z"
+                handledAt: null
+                responseMessage: null
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Le véhicule n'est ni en route ni sur place
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              example:
+                type: about:blank
+                title: Conflit
+                status: 409
+                detail: Un renfort se demande seulement en route ou sur place.
+                code: VEHICLE_NOT_DISPATCHED
+        "422": { $ref: "#/components/responses/KeyReused" }
+
+  /me/reinforcement-requests/{requestId}:
+    get:
+      tags: [Interventions]
+      operationId: getReinforcementRequest
+      summary: Détail d'une demande de renfort
+      description: À appeler à la notification `REINFORCEMENT_RESPONSE`.
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+          example: 91
+      responses:
+        "200":
+          description: Demande
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReinforcementRequest" }
+              example: *handledRequest
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /me/interventions/{interventionId}/field-reports:
+    post:
+      tags: [Interventions]
+      operationId: submitFieldReport
+      summary: Envoyer un compte rendu
+      description: Possible jusqu'à la clôture de l'incident, même après la fin de l'intervention (UC11 1a).
+      parameters:
+        - $ref: "#/components/parameters/InterventionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewFieldReport" }
+            example: { content: "Feu éteint, une personne légèrement intoxiquée prise en charge." }
+      responses:
+        "201":
+          description: Compte rendu enregistré
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FieldReport" }
+              example:
+                id: 204
+                interventionId: 1234
+                content: Feu éteint, une personne légèrement intoxiquée prise en charge.
+                createdAt: "2026-12-09T15:12:03Z"
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Incident clos
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              example:
+                type: about:blank
+                title: Conflit
+                status: 409
+                detail: L'incident est clos, il n'accepte plus de compte rendu.
+                code: INCIDENT_CLOSED
+        "422": { $ref: "#/components/responses/KeyReused" }
+
+  /vehicle-types:
+    get:
+      tags: [Interventions]
+      operationId: listVehicleTypes
+      summary: Types de véhicules actifs
+      description: Pour le choix des moyens d'une demande de renfort. L'administrateur peut en ajouter.
+      responses:
+        "200":
+          description: Types de véhicules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Reference" }
+              example:
+                - { code: FPT, label: Fourgon pompe-tonne }
+                - { code: EPA, label: Échelle pivotante automatique }
+                - { code: VSAV, label: Véhicule de secours et d'assistance aux victimes }
+                - { code: VSR, label: Véhicule de secours routier }
+                - { code: CCF, label: Camion-citerne feux de forêt }
+                - { code: VTU, label: Véhicule tous usages }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /missions:
+    get:
+      tags: [Missions]
+      operationId: listMissions
+      summary: Missions planifiées, de la plus proche à la plus lointaine
+      description: Sans filtre, toutes les missions sauf les brouillons. Les deux filtres se combinent.
+      parameters:
+        - name: status
+          in: query
+          description: Garder seulement les missions à ce statut
+          schema: { $ref: "#/components/schemas/MissionStatus" }
+          example: OPEN
+        - name: registered
+          in: query
+          description: "`true` : seulement celles où je suis inscrit (inscription `REGISTERED` ou `CONFIRMED`)"
+          schema: { type: boolean, default: false }
+          example: false
+      responses:
+        "200":
+          description: Missions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Mission" }
+              example:
+                - &mission
+                  id: 17
+                  title: Dispositif de sécurité, Fête des Lumières
+                  description: Poste de secours place Bellecour, rendez-vous 30 minutes avant.
+                  startsAt: "2026-12-12T17:00:00Z"
+                  endsAt: "2026-12-12T23:00:00Z"
+                  address: Place Bellecour, 69002 Lyon
+                  position: { lat: 45.7578, lon: 4.8320 }
+                  status: OPEN
+                  requiredFirefighters: 6
+                  registeredFirefighters: 4
+                  myRegistration: null
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /missions/{missionId}:
+    get:
+      tags: [Missions]
+      operationId: getMission
+      summary: Détail d'une mission planifiée
+      description: Un brouillon répond `404`.
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "200":
+          description: Mission
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mission" }
+              example: *mission
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /missions/{missionId}/registration:
+    post:
+      tags: [Missions]
+      operationId: registerForMission
+      summary: S'inscrire à une mission
+      description: |
+        Sans corps. Rend la mission à jour. À la dernière place, la mission passe `FULL` et toutes les inscriptions `CONFIRMED` (RG21). Un pompier déjà inscrit reçoit `200` sans changement.
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Inscription enregistrée
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Mission" }
+              example:
+                id: 17
+                title: Dispositif de sécurité, Fête des Lumières
+                description: Poste de secours place Bellecour, rendez-vous 30 minutes avant.
+                startsAt: "2026-12-12T17:00:00Z"
+                endsAt: "2026-12-12T23:00:00Z"
+                address: Place Bellecour, 69002 Lyon
+                position: { lat: 45.7578, lon: 4.8320 }
+                status: OPEN
+                requiredFirefighters: 6
+                registeredFirefighters: 5
+                myRegistration: { status: REGISTERED, registeredAt: "2026-12-09T18:04:11Z" }
+        "400": { $ref: "#/components/responses/InvalidRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Mission complète, fermée, ou créneau déjà pris
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              examples:
+                full:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: La dernière place vient d'être prise.
+                    code: MISSION_FULL
+                overlap:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Vous êtes déjà inscrit à une mission sur ce créneau.
+                    code: MISSION_OVERLAP
+                closed:
+                  value:
+                    type: about:blank
+                    title: Conflit
+                    status: 409
+                    detail: Cette mission n'accepte plus d'inscription.
+                    code: MISSION_CLOSED
+        "422": { $ref: "#/components/responses/KeyReused" }
+    delete:
+      tags: [Missions]
+      operationId: withdrawFromMission
+      summary: Se désinscrire d'une mission
+      description: Possible tant que la mission est `OPEN` (UC19 2c). Répond `204` même si le pompier n'est pas inscrit.
+      parameters:
+        - $ref: "#/components/parameters/MissionId"
+      responses:
+        "204": { description: Désinscription enregistrée }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Inscription déjà validée
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              example:
+                type: about:blank
+                title: Conflit
+                status: 409
+                detail: La mission est complète, contactez le QG pour vous désister.
+                code: REGISTRATION_CONFIRMED
+
+  /gateway/frames:
+    post:
+      tags: [Gateway]
+      operationId: submitFrame
+      summary: Transmettre une trame reçue par radio
+      description: |
+        Une requête par trame, dans l'ordre de réception. Pas d'`Idempotency-Key` : le backend reconnaît les doublons par le numéro de séquence. L'ACK éventuel redescend par le WebSocket (`messages.md`).
+
+        **Que faire de la réponse ?**
+
+        | Réponse | Passerelle |
+        | --- | --- |
+        | `204` | Oublier la trame |
+        | `400`, `403`, `422` | Oublier la trame et l'écrire au journal : un renvoi donnerait la même erreur |
+        | `401` | Demander un nouveau jeton, puis renvoyer |
+        | Coupure, délai de 5 s dépassé, `408`, `429`, `5xx` | Garder la trame dans le tampon et réessayer |
+      security:
+        - gatewayAccount: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReceivedFrame" }
+            example: { frame: AwAqA/kHaxll6ATSAvG6, receivedAt: "2026-12-09T14:30:01Z" }
+      responses:
+        "204": { description: "Trame prise en compte, ou doublon reconnu" }
+        "400":
+          description: Requête ou trame invalide (`radio.md` §2)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              example:
+                type: about:blank
+                title: Trame invalide
+                status: 400
+                detail: "Contrôle de la trame : INVALID_CRC."
+                code: INVALID_FRAME
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422":
+          description: Aucun véhicule ne porte cet ID radio
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+              example:
+                type: about:blank
+                title: Véhicule inconnu
+                status: 422
+                detail: Aucun véhicule ne porte l'ID radio 42.
+                code: UNKNOWN_VEHICLE
+
+components:
+  securitySchemes:
+    keycloakAccount:
+      type: oauth2
+      description: |
+        Pompier, rôle `firefighter`. Code d'autorisation avec PKCE ; jeton dans l'en-tête `Authorization: Bearer`. En local, Keycloak a une autre adresse (`infra/README.md`).
+      flows:
+        authorizationCode:
+          authorizationUrl: https://auth.sdmis.christopher-bondier.com/realms/sdmis/protocol/openid-connect/auth
+          tokenUrl: https://auth.sdmis.christopher-bondier.com/realms/sdmis/protocol/openid-connect/token
+          scopes: {}
+    gatewayAccount:
+      type: oauth2
+      description: Client Keycloak `gateway`, rôle `gateway`.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.sdmis.christopher-bondier.com/realms/sdmis/protocol/openid-connect/token
+          scopes: {}
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID créé une fois par action, repris à chaque renvoi
+      schema: { type: string, format: uuid }
+      example: 5f0c2f1e-7a57-4c0e-9d1b-2f6f4b1f3a10
+    AlertId:
+      name: alertId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+      example: 845
+    InterventionId:
+      name: interventionId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+      example: 1234
+    MissionId:
+      name: missionId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+      example: 17
+
+  responses:
+    InvalidRequest:
+      description: Champ manquant ou invalide, ou en-tête `Idempotency-Key` absent
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Requête invalide
+            status: 400
+            detail: L'en-tête Idempotency-Key est obligatoire.
+            code: INVALID_REQUEST
+    Unauthenticated:
+      description: Jeton absent, invalide ou expiré
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Non authentifié
+            status: 401
+            detail: Reconnectez-vous.
+            code: UNAUTHENTICATED
+    Forbidden:
+      description: Rôle insuffisant (`ACCESS_DENIED`), ou compte désactivé ou inconnu du QG (`INACTIVE_ACCOUNT`)
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Accès refusé
+            status: 403
+            detail: Votre compte n'est pas actif, contactez l'administrateur.
+            code: INACTIVE_ACCOUNT
+    NotFound:
+      description: N'existe pas, ou n'est pas visible par ce pompier
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Introuvable
+            status: 404
+            detail: Cet élément n'existe pas.
+            code: RESOURCE_NOT_FOUND
+    KeyReused:
+      description: Cette `Idempotency-Key` a déjà servi pour une autre requête
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: about:blank
+            title: Clé déjà utilisée
+            status: 422
+            detail: Cette clé d'idempotence a déjà servi pour une autre requête.
+            code: IDEMPOTENCY_KEY_REUSED
+
+  schemas:
+    Problem:
+      type: object
+      description: Erreur au format RFC 9457, avec un `code` stable en plus
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference, default: "about:blank" }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        detail: { type: string, description: "Message affichable, dans la langue demandée" }
+        instance: { type: string, format: uri-reference }
+        code:
+          type: string
+          description: |
+            `INVALID_REQUEST`, `UNAUTHENTICATED`, `ACCESS_DENIED`, `INACTIVE_ACCOUNT`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED`, `STALE_VERSION`, `STATUS_LOCKED`, `ALERT_EXPIRED`, `ALERT_ALREADY_HANDLED`, `VEHICLE_NOT_DISPATCHED`, `INCIDENT_CLOSED`, `MISSION_FULL`, `MISSION_OVERLAP`, `MISSION_CLOSED`, `REGISTRATION_CONFIRMED`, `INVALID_FRAME`, `UNKNOWN_VEHICLE`, `INTERNAL_ERROR`
+
+    Position:
+      type: object
+      required: [lat, lon]
+      properties:
+        lat: { type: number, format: double, minimum: -90, maximum: 90 }
+        lon: { type: number, format: double, minimum: -180, maximum: 180 }
+
+    Reference:
+      type: object
+      description: Élément de référentiel. `label` est à afficher tel quel, il est dans la langue demandée
+      required: [code, label]
+      properties:
+        code: { type: string, maxLength: 30 }
+        label: { type: string, maxLength: 100 }
+
+    Station:
+      type: object
+      required: [id, name, address, position]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        address: { type: string }
+        position: { $ref: "#/components/schemas/Position" }
+
+    FirefighterStatus:
+      type: string
+      enum: [UNAVAILABLE, AVAILABLE, ALERTED, MOBILIZED]
+
+    Profile:
+      type: object
+      required: [id, firstName, lastName, station, status, statusChangedAt, statusEditable, version]
+      properties:
+        id: { type: integer, format: int64 }
+        firstName: { type: string }
+        lastName: { type: string }
+        station: { $ref: "#/components/schemas/Station" }
+        status: { $ref: "#/components/schemas/FirefighterStatus" }
+        statusChangedAt: { type: string, format: date-time }
+        statusEditable:
+          type: boolean
+          description: "`false` : griser le bouton de disponibilité (alerté, mobilisé, ou mission en cours)"
+        version: { type: integer, description: À renvoyer dans `PUT /me/availability` }
+
+    AvailabilityChange:
+      type: object
+      required: [available, version]
+      properties:
+        available: { type: boolean }
+        version: { type: integer, description: "`version` du dernier profil lu" }
+
+    NewFcmToken:
+      type: object
+      required: [token, platform]
+      properties:
+        token: { type: string, minLength: 1, maxLength: 512 }
+        platform: { $ref: "#/components/schemas/Platform" }
+
+    FcmToken:
+      type: object
+      required: [id, platform, updatedAt]
+      properties:
+        id: { type: integer, format: int64, description: À garder pour la déconnexion }
+        platform: { $ref: "#/components/schemas/Platform" }
+        updatedAt: { type: string, format: date-time }
+
+    Platform:
+      type: string
+      enum: [ANDROID, IOS]
+
+    Incident:
+      type: object
+      required: [id, type, severity, status, address, position]
+      properties:
+        id: { type: integer, format: int64 }
+        type: { $ref: "#/components/schemas/Reference" }
+        severity: { type: integer, minimum: 1, maximum: 3, description: "1 faible, 2 moyenne, 3 forte" }
+        status:
+          type: string
+          enum: [REPORTED, AWAITING_VALIDATION, IN_PROGRESS, RESOLVED, CLOSED, CANCELLED]
+        address: { type: string, nullable: true, description: "`null` si l'incident a été placé sur la carte : utiliser `position`" }
+        position: { $ref: "#/components/schemas/Position" }
+
+    Vehicle:
+      type: object
+      required: [id, licensePlate, type, status]
+      properties:
+        id: { type: integer, format: int64 }
+        licensePlate: { type: string }
+        type: { $ref: "#/components/schemas/Reference" }
+        status: { $ref: "#/components/schemas/VehicleStatus" }
+
+    VehicleStatus:
+      type: string
+      enum: [AVAILABLE, DISPATCHED, EN_ROUTE, ON_SITE, RETURNING, UNAVAILABLE]
+
+    AlertStatus:
+      type: string
+      enum: [SENT, ACCEPTED, DECLINED, EXPIRED, CANCELLED]
+
+    Alert:
+      type: object
+      required: [id, status, sentAt, expiresAt, respondedAt, interventionId, incident, vehicle, station]
+      properties:
+        id: { type: integer, format: int64 }
+        status: { $ref: "#/components/schemas/AlertStatus" }
+        sentAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time, description: Envoi + 2 minutes }
+        respondedAt: { type: string, format: date-time, nullable: true }
+        interventionId: { type: integer, format: int64 }
+        incident: { $ref: "#/components/schemas/Incident" }
+        vehicle: { $ref: "#/components/schemas/Vehicle" }
+        station:
+          description: Caserne du véhicule, où le pompier doit se rendre. Peut différer de la sienne
+          allOf: [{ $ref: "#/components/schemas/Station" }]
+
+    AlertResponse:
+      type: object
+      required: [response]
+      properties:
+        response: { type: string, enum: [ACCEPTED, DECLINED] }
+
+    Intervention:
+      type: object
+      required: [id, status, active, mobilizedAt, releasedAt, incident, vehicle, station]
+      properties:
+        id: { type: integer, format: int64 }
+        status:
+          type: string
+          enum: [DISPATCHED, IN_PROGRESS, ON_SITE, COMPLETED, CANCELLED]
+        active: { type: boolean, description: "`true` : le pompier y est mobilisé en ce moment" }
+        mobilizedAt: { type: string, format: date-time }
+        releasedAt: { type: string, format: date-time, nullable: true }
+        incident: { $ref: "#/components/schemas/Incident" }
+        vehicle: { $ref: "#/components/schemas/VehicleWithCrew" }
+        station:
+          description: Caserne du véhicule, ou celle du pompier s'il n'a pas de véhicule
+          allOf: [{ $ref: "#/components/schemas/Station" }]
+
+    VehicleWithCrew:
+      type: object
+      nullable: true
+      description: Véhicule du pompier et son équipage. `null` pour une mission planifiée sans véhicule (RG16)
+      required: [id, licensePlate, type, status, crew]
+      properties:
+        id: { type: integer, format: int64 }
+        licensePlate: { type: string }
+        type: { $ref: "#/components/schemas/Reference" }
+        status: { $ref: "#/components/schemas/VehicleStatus" }
+        crew: { $ref: "#/components/schemas/Crew" }
+
+    Crew:
+      type: object
+      required: [size, minimum, complete]
+      properties:
+        size: { type: integer, minimum: 0 }
+        minimum: { type: integer, minimum: 1, description: Équipage minimum du type de véhicule (RG09) }
+        complete: { type: boolean, description: "`true` : effectif suffisant, ou équipage réduit accepté par le QG" }
+
+    NewReinforcementRequest:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          minItems: 1
+          description: Un type de véhicule n'apparaît qu'une fois
+          items:
+            type: object
+            required: [vehicleType, quantity]
+            properties:
+              vehicleType: { type: string, maxLength: 10, description: Un `code` de `GET /vehicle-types` }
+              quantity: { type: integer, minimum: 1, maximum: 10 }
+        message: { type: string, maxLength: 500, nullable: true }
+
+    ReinforcementRequest:
+      type: object
+      required: [id, interventionId, status, items, message, requestedAt, handledAt, responseMessage]
+      properties:
+        id: { type: integer, format: int64 }
+        interventionId: { type: integer, format: int64 }
+        status: { type: string, enum: [PENDING, ACCEPTED, DECLINED] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [vehicleType, quantity]
+            properties:
+              vehicleType: { $ref: "#/components/schemas/Reference" }
+              quantity: { type: integer, minimum: 1 }
+        message: { type: string, nullable: true }
+        requestedAt: { type: string, format: date-time }
+        handledAt: { type: string, format: date-time, nullable: true }
+        responseMessage: { type: string, nullable: true, description: Mot de l'opérateur }
+
+    NewFieldReport:
+      type: object
+      required: [content]
+      properties:
+        content: { type: string, minLength: 1, maxLength: 2000 }
+
+    FieldReport:
+      type: object
+      required: [id, interventionId, content, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        interventionId: { type: integer, format: int64 }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    MissionStatus:
+      type: string
+      enum: [OPEN, FULL, IN_PROGRESS, COMPLETED, CANCELLED]
+
+    Mission:
+      type: object
+      required: [id, title, description, startsAt, endsAt, address, position, status, requiredFirefighters, registeredFirefighters, myRegistration]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: string, format: date-time }
+        address: { type: string, nullable: true }
+        position: { $ref: "#/components/schemas/Position" }
+        status: { $ref: "#/components/schemas/MissionStatus" }
+        requiredFirefighters: { type: integer, minimum: 1 }
+        registeredFirefighters: { type: integer, minimum: 0 }
+        myRegistration: { $ref: "#/components/schemas/Registration" }
+
+    Registration:
+      type: object
+      nullable: true
+      description: Ma dernière inscription à cette mission. `null` si je ne me suis jamais inscrit
+      required: [status, registeredAt]
+      properties:
+        status: { type: string, enum: [REGISTERED, CONFIRMED, WITHDRAWN, CANCELLED, FULFILLED] }
+        registeredAt: { type: string, format: date-time }
+
+    ReceivedFrame:
+      type: object
+      required: [frame, receivedAt]
+      properties:
+        frame: { type: string, format: byte, minLength: 12, maxLength: 40, description: "Trame en clair en base64, CRC compris (8 à 30 octets)" }
+        receivedAt: { type: string, format: date-time, description: "Heure de réception radio, pas celle de l'envoi" }

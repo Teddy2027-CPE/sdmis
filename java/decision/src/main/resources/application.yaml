@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: sdmis-decision
+  main:
+    web-application-type: none
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/sdmis}
+    username: ${DATABASE_USERNAME:sdmis_decision}
+    password: ${DATABASE_PASSWORD:}
+    hikari:
+      maximum-pool-size: 2

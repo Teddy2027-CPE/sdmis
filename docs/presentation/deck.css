@@ -1,0 +1,139 @@
+/* SDMIS — validation d'architecture.
+   Mise en page inspirée de « Emergency Response Training Slides » (SlidesCarnival, CC BY 4.0). */
+:root {
+  --ink: #33111D;
+  --bg: #F0E1D4;
+  --paper: #FAF3EC;
+  --yellow: #F5B142;
+  --red: #E8644C;
+  --redtx: #C9472F;
+  --soft: #7D5F63;
+  --dark: #511156;
+  --grey2: #E2CDBE;
+  --softdark: #B79C93;
+}
+body { font-family: 'Archivo', Arial, sans-serif; color: #33111D; }
+section { counter-increment: page; background: #F0E1D4; color: #33111D; font-family: 'Archivo', Arial, sans-serif; box-sizing: border-box; }
+
+/* ---- chrome ---- */
+.std { padding: 144px 128px 160px; display: flex; flex-direction: column; gap: 32px; }
+.rule-t { position: absolute; left: 0; top: 102px; width: 1920px; height: 2px; background: #33111D; }
+.rule-b { position: absolute; left: 0; top: 950px; width: 1920px; height: 2px; background: #33111D; }
+.crumb { position: absolute; left: 128px; top: 36px; width: 1100px; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: #33111D; }
+.crumb-r { position: absolute; left: 1192px; top: 36px; width: 600px; text-align: right; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; letter-spacing: 1px; color: #7D5F63; }
+.foot-l { position: absolute; left: 128px; bottom: 64px; width: 1000px; font-weight: 600; font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: #33111D; }
+.pg { position: absolute; left: 1492px; bottom: 64px; width: 300px; height: 32px; text-align: right; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 24px; color: #33111D; text-decoration: underline; }
+.pg::after { content: counter(page) " / 19"; }
+
+/* ---- heading band ---- */
+.head { display: flex; align-items: flex-end; justify-content: space-between; gap: 64px; margin: 0 -128px; padding: 0 128px 26px; border-bottom: 2px solid #33111D; }
+.head h2 { flex: 1; font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 500; font-size: 60px; line-height: 1.05; letter-spacing: -0.5px; color: #33111D; }
+.lede { width: 640px; font-size: 28px; line-height: 1.3; color: #7D5F63; text-align: right; }
+
+/* ---- type ---- */
+.t { font-size: 30px; line-height: 1.38; color: #33111D; }
+.ts { font-size: 26px; line-height: 1.35; color: #33111D; }
+.soft { color: #7D5F63; }
+.cap { font-weight: 800; font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: #33111D; }
+.mono { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.35; }
+.num { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 24px; color: #C9472F; }
+.red { color: #C9472F; }
+
+/* ---- cells: the template's ruled grid ---- */
+.cells { display: flex; border: 2px solid #33111D; background: #FAF3EC; }
+.cell { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 36px 40px; }
+.cell-n { border-left: 2px solid #33111D; }
+.cell-y { background: #F5B142; }
+.cell-d { background: #33111D; color: #FAF3EC; }
+.cell-g { background: #F0E1D4; }
+
+/* list rows "1) …" */
+.rows { display: flex; flex-direction: column; border: 2px solid #33111D; background: #FAF3EC; }
+.row { display: flex; gap: 28px; align-items: baseline; padding: 16px 32px; }
+.row-n { border-top: 2px solid #33111D; }
+.row .k { width: 64px; flex: none; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 26px; color: #C9472F; }
+.row .v { flex: 1; font-size: 29px; line-height: 1.35; }
+
+/* grid tables */
+.gt { display: grid; border-top: 2px solid #33111D; border-left: 2px solid #33111D; background: #FAF3EC; }
+.gc { padding: 13px 20px; border-right: 2px solid #33111D; border-bottom: 2px solid #33111D; font-size: 27px; line-height: 1.3; }
+.gh { background: #33111D; color: #F5B142; font-weight: 800; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; border-right: 2px solid #33111D; border-bottom: 2px solid #33111D; padding: 11px 18px; }
+.gm { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; }
+.gy { background: #F5B142; }
+.gg { background: #F0E1D4; }
+
+/* note: the yellow square memo */
+.note { background: #F5B142; border: 2px solid #33111D; padding: 16px 24px; font-size: 26px; line-height: 1.3; color: #33111D; }
+.note-k { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 24px; letter-spacing: 1px; color: #33111D; }
+
+/* diagrams */
+.panel { position: relative; background: #FAF3EC; border: 2px solid #33111D; }
+.bx { position: absolute; box-sizing: border-box; border: 2px solid #33111D; background: #FAF3EC; display: flex; flex-direction: column; justify-content: center; padding: 6px 12px; text-align: center; font-size: 24px; line-height: 1.2; font-weight: 600; color: #33111D; }
+.bx-y { background: #F5B142; }
+.bx-g { background: #F0E1D4; }
+.bx-d { background: #33111D; color: #F5B142; }
+.bx-dash { border-style: dashed; }
+.bx-st { border-radius: 30px; }
+.bx p { font-size: 24px; line-height: 1.2; }
+.bxs { font-weight: 400; color: #7D5F63; }
+.bxs-d { font-weight: 400; color: #E2CDBE; }
+.lb { position: absolute; font-variant-ligatures: none; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: #33111D; }
+.lb-r { color: #C9472F; }
+.lb-s { color: #7D5F63; }
+.lbb { background: #FAF3EC; }
+.tag { position: absolute; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-weight: 600; font-size: 24px; letter-spacing: 1px; text-transform: uppercase; color: #33111D; }
+.dot { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: #E8644C; color: #FAF3EC; font-weight: 800; font-size: 24px; line-height: 44px; text-align: center; }
+
+/* UML class boxes */
+.cl { position: absolute; box-sizing: border-box; border: 2px solid #33111D; background: #FAF3EC; display: flex; flex-direction: column; }
+.cl-h { background: #F0E1D4; border-bottom: 2px solid #33111D; padding: 6px 12px 4px; display: flex; flex-direction: column; align-items: center; }
+.cl-hy { background: #F5B142; }
+.cl-st { font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.2; color: #7D5F63; }
+.cl-n { font-weight: 800; font-size: 25px; line-height: 1.25; color: #33111D; }
+.cl-m { padding: 6px 12px; font-family: 'IBM Plex Mono', 'Courier New', monospace; font-size: 24px; line-height: 1.3; color: #33111D; }
+
+/* sequence diagrams */
+.sq-row { position: relative; width: 1664px; height: 50px; }
+.sq-hd { display: flex; }
+
+/* motion */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes wipe { from { transform: scaleX(0); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } }
+.in { animation: rise 0.5s ease-out both; animation-delay: calc(var(--i, 0) * 110ms); }
+.fd { animation: fadein 0.6s ease-out both; animation-delay: calc(var(--i, 0) * 110ms); }
+.pp { animation: pop 0.35s ease-out both; animation-delay: calc(var(--i, 0) * 90ms); }
+.fragment { opacity: 0; transition: opacity 0.35s ease-out; }
+.fragment.visible { opacity: 1; }
+
+/* count-up */
+@property --n { syntax: '<integer>'; inherits: false; initial-value: 0 }
+@keyframes count { from { --n: 0 } }
+.n { animation: count 1.2s ease-out both; }
+
+/* ---- Journée internationale des pompiers : overrides ---- */
+section { background: #F0E1D4; color: #33111D; font-synthesis: none; }
+.pg { left: 1600px; bottom: 44px; width: 260px; font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; font-size: 26px; color: #E8644C; text-decoration: none; z-index: 5; }
+.head { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; border-bottom: none; padding-bottom: 0; }
+.head h2 { flex: none; font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; font-size: 58px; line-height: 1.05; letter-spacing: 0; text-transform: uppercase; color: #33111D; }
+.head h2 .hw { color: #E8644C; }
+.lede { width: auto; max-width: 1500px; text-align: left; font-size: 26px; line-height: 1.25; color: #7D5F63; }
+.cap { font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; letter-spacing: 1px; color: #33111D; }
+.num, .row .k { font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; color: #E8644C; }
+.cells { border: none; background: transparent; gap: 24px; }
+.cell { background: #FAF3EC; border-radius: 28px; }
+.cell-n { border-left: none; }
+.rows { border: none; background: transparent; }
+.row { border-bottom: 2px solid rgba(51,17,29,.12); padding-left: 8px; }
+.row-n { border-top: none; }
+.gt { border: none; background: transparent; }
+.gc { border: none; border-bottom: 2px solid rgba(51,17,29,.12); }
+.gh { background: transparent !important; color: #E8644C !important; font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; border: none; border-bottom: 3px solid #33111D; }
+.gy { background: rgba(245,177,66,.38); }
+.gg { background: rgba(51,17,29,.05); }
+.note { border: none; border-radius: 20px; }
+.panel { border: none; border-radius: 28px; }
+.bx { border-radius: 16px; }
+.cl { border-radius: 14px; overflow: hidden; }
+.cl-n { font-family: 'Righteous', 'Arial Rounded MT Bold', sans-serif; font-weight: 400; }

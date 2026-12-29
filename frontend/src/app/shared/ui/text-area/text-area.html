@@ -1,0 +1,14 @@
+<label>
+  <span class="label">
+    {{ label() }}
+    @if (note()) {
+      <span class="note">{{ note() }}</span>
+    }
+  </span>
+  <textarea
+    rows="3"
+    [maxLength]="maxLength()"
+    [value]="value()"
+    (input)="update($event)"
+  ></textarea>
+</label>

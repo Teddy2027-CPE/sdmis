@@ -1,0 +1,25 @@
+<div class="brand">
+  <img src="images/sdmis-lion.svg" alt="" width="62" height="62" />
+  <span>SDMIS</span>
+</div>
+
+<nav [attr.aria-label]="'navigation.label' | transloco">
+  @for (entry of entries(); track entry.path) {
+    <a
+      class="menu-entry"
+      [routerLink]="['/', entry.path]"
+      routerLinkActive
+      ariaCurrentWhenActive="page"
+    >
+      <app-icon [name]="entry.icon" />
+      {{ entry.labelKey | transloco }}
+    </a>
+  }
+</nav>
+
+<div class="skyline"></div>
+
+<div class="ground">
+  <app-clock />
+  <app-account-menu />
+</div>

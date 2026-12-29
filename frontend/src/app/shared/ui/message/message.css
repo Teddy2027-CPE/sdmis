@@ -1,0 +1,12 @@
+:host {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-medium);
+  max-width: 520px;
+  padding: var(--space-large) 32px;
+}
+
+p {
+  color: var(--ink-secondary);
+}

@@ -1,0 +1,113 @@
+<app-split-layout>
+  @if (reporting()) {
+    <app-panel [heading]="'incidentForm.title' | transloco" [focusHeading]="true">
+      <ng-container panelBanner [ngTemplateOutlet]="connectionBanner" />
+      @if (incidentTypes.error()) {
+        <app-notice [heading]="'incidentForm.typesUnavailable' | transloco">
+          <button appButton variant="secondary" type="button" (click)="incidentTypes.reload()">
+            {{ 'loading.retry' | transloco }}
+          </button>
+        </app-notice>
+      }
+      <app-incident-form
+        [incidentTypes]="knownTypes()"
+        [position]="position()"
+        [(typeCode)]="typeCode"
+        (reported)="finishReport()"
+        (cancelled)="stopReport()"
+      />
+    </app-panel>
+  } @else {
+    <app-panel
+      [heading]="'situation.title' | transloco"
+      [description]="knownIncidents().length ? undefined : ('situation.description' | transloco)"
+    >
+      <ng-container panelBanner [ngTemplateOutlet]="connectionBanner" />
+      @if (justReported()) {
+        <app-notice tone="success" [heading]="'situation.incidentReported' | transloco" />
+      }
+      @if (openIncidents.error()) {
+        <app-notice [heading]="'situation.incidentsUnavailable' | transloco">
+          <button appButton variant="secondary" type="button" (click)="openIncidents.reload()">
+            {{ 'loading.retry' | transloco }}
+          </button>
+        </app-notice>
+      }
+      @if (knownIncidents().length) {
+        <app-incident-list
+          [heading]="'situation.openIncidents' | transloco"
+          [incidents]="knownIncidents()"
+          [proposals]="proposals()"
+          [stations]="knownStations()"
+        />
+      }
+      <table appTable>
+        <thead>
+          <tr>
+            <th scope="col">{{ 'station.name' | transloco }}</th>
+            <th scope="col" class="numeric">{{ 'station.availableVehicles' | transloco }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (situation of stations(); track situation.station.id) {
+            <tr>
+              <th scope="row">
+                {{ situation.station.name }}
+                <small>{{ situation.station.address }}</small>
+              </th>
+              <td class="numeric">{{ situation.availableVehicleCount }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <span panelFooter>
+        {{ 'situation.availableVehicles' | transloco: availableVehicles() }}
+      </span>
+    </app-panel>
+  }
+  <app-city-map
+    [incidents]="knownIncidents()"
+    [picking]="reporting()"
+    [pickedPosition]="position()"
+    [pickedIcon]="pinIcon()"
+    (positionPicked)="position.set($event)"
+  >
+    @if (!reporting()) {
+      <button appButton variant="alert" type="button" (click)="startReport()">
+        <app-icon name="plus" [size]="20" />
+        {{ 'incidentForm.title' | transloco }}
+      </button>
+    }
+    @for (situation of stations(); track situation.station.id) {
+      <app-map-marker [coordinates]="situation.station.position">
+        <app-station-marker
+          [name]="situation.station.name"
+          [availableVehicleCount]="situation.availableVehicleCount"
+        />
+      </app-map-marker>
+    }
+    @for (situation of vehicles(); track situation.vehicle.id) {
+      <app-map-marker [coordinates]="situation.coordinates" [priority]="1000">
+        <app-vehicle-marker
+          [vehicle]="situation.vehicle"
+          [isStale]="situation.isStale"
+          [isProposed]="proposedVehicleIds().has(situation.vehicle.id)"
+        />
+      </app-map-marker>
+    }
+  </app-city-map>
+</app-split-layout>
+
+<ng-template #connectionBanner>
+  @if (isInterrupted()) {
+    <app-banner
+      icon="disconnected"
+      [heading]="'connectionLost.title' | transloco"
+      [description]="
+        interruptionTime()
+          ? ('connectionLost.description' | transloco: { time: interruptionTime() })
+          : ('connectionLost.neverConnected' | transloco)
+      "
+    />
+  }
+</ng-template>
