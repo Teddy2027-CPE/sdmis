@@ -199,7 +199,12 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 
 ## 6. Sécurité
 
-Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
+Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Analyse statique SonarCloud (C35), à mettre en place.
+
+- **App QG :** connexion avec `keycloak-js`, jetons gardés en mémoire seulement. Toute donnée échangée est vérifiée par un schéma (§3.1).
+- **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5).
+- **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH.
+- **Secrets (C9) :** chiffrés dans le dépôt avec dotenvx (`infra/.env.development`, `infra/.env.production`), clés de lecture hors dépôt. Secrets de la CI dans GitHub Actions Secrets. Chez un client, un `.env` classique hors dépôt. Guide : [`secrets.md`](secrets.md).
 
 ## 7. Qualité
 
