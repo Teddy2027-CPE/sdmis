@@ -1,10 +1,11 @@
 # Spécifications Techniques Générales (STG)
 
-**Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.3, 28/12/2026 (simulation détaillée, §3.4)
+**Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC, projet scientifique)
+**Version :** 0.4, 29/12/2026 (alignement sur le code et la CI : secrets, tests, DTO Zod, déploiement sur tag ; reprise sur incident, §10)
+**Version 0.3 :** 28/12/2026 (simulation détaillée, §3.4)
 **Version 0.2 :** 22/12/2026 (alignement sur le SFD v0.9 et le schéma v0.5)
 **Version 0.1 :** 11/12/2026 (première version dans le dépôt : structure et décisions déjà prises)
-**Sources :** SFD v0.10 (`SFD.md`), choix techniques v1.18 (`choix-techniques.md`), schéma de la base v0.5 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
+**Sources :** SFD v0.10 (`SFD.md`), choix techniques v1.19 (`choix-techniques.md`), schéma de la base v0.6 (`schema-base-de-donnees.md`), retours du jalon (`jalon-validation.md`)
 
 > Cette version rassemble ce qui est **décidé** dans `choix-techniques.md`, avec les numéros de section auxquels les autres documents renvoient. Ce qui n'est pas encore décidé est signalé « à définir » ou « proposition, à valider ». Le détail de chaque choix reste dans `choix-techniques.md`, qui fait foi en cas d'écart.
 
@@ -19,6 +20,7 @@
 7. Qualité
 8. Intégration et déploiement continus
 9. Infrastructure
+10. Reprise sur incident
 
 ---
 
@@ -49,6 +51,8 @@ Monodépôt `sdmis`, un dossier par service ; chaque service exécutable a sa pr
 ### 3.1 API REST
 
 REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en UTC, coordonnées WGS84 en `lat` / `lon` (C14, C15). Verrou optimiste : champ `version`, `409 Conflict` (W13). Contrat OpenAPI écrit avant le code pour les routes de l'équipe Mobile, dans `contrat/` ; généré par springdoc pour les routes internes de l'App QG (C11).
+
+Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un schéma donne le type et vérifie la donnée. Une réponse inattendue donne une erreur claire dès sa réception ([`architecture.md`](architecture.md) §6).
 
 ### 3.2 Temps réel vers l'App QG
 
@@ -191,9 +195,13 @@ La fonction de dérivation précise (par exemple AES de l'ID radio avec la clé 
 
 ### 4.4 Acquittement, renvoi et rejeu
 
-STATUT, ORDRE DE MISSION et ANNULATION sont acquittés ; sans ACK au bout de 2 s, renvoi, 3 fois au plus (RG11). POSITION et TÉLÉMÉTRIE ne le sont pas.
+STATUT, ORDRE DE MISSION et ANNULATION sont acquittés ; sans ACK au bout de 2 s, renvoi, 3 fois au plus, soit 4 émissions (RG11). POSITION et TÉLÉMÉTRIE ne le sont pas.
 
-**Renvoi légitime ou rejeu malveillant** (jalon, point 5). *Proposition, à valider par l'équipe IoT :* un renvoi garde le **même n° de séquence** mais est **rechiffré avec l'horodatage d'émission du moment**. Son nonce est donc nouveau, et le micro:bit serveur l'accepte. Un rejeu réémet une trame captée, avec un ancien couple (séquence, horodatage), que l'attaquant ne peut pas changer sans casser l'étiquette : le micro:bit serveur le rejette (couple déjà vu, ou horodatage trop ancien). Le backend, lui, écarte les doublons par le n° de séquence (`schema-base-de-donnees.md` §8.5). Reste à préciser : d'où vient l'heure (le micro:bit n'a pas d'horloge) et la taille de la fenêtre d'acceptation.
+**Renvoi légitime ou rejeu malveillant** (jalon, point 5). *Proposition, à valider par l'équipe IoT :* un renvoi garde le **même n° de séquence** mais est **rechiffré avec l'horodatage d'émission du moment**. Son nonce est donc nouveau, et le micro:bit serveur l'accepte. Un rejeu réémet une trame captée, avec un ancien couple (séquence, horodatage), que l'attaquant ne peut pas changer sans casser l'étiquette : le micro:bit serveur le rejette (couple déjà vu, ou horodatage trop ancien). Le backend, lui, écarte les doublons par le n° de séquence (`schema-base-de-donnees.md` §8.5).
+
+**D'où vient l'heure.** Le micro:bit n'a pas d'horloge : le PC auquel il est relié lui envoie l'heure par la liaison série, à l'ouverture du port puis toutes les 10 s. Avant de l'avoir reçue, il n'émet rien (`contrat/radio.md` §3, *à valider par l'équipe IoT*).
+
+Reste à préciser par l'équipe IoT : la taille de la fenêtre d'acceptation.
 
 ## 5. Données
 
@@ -207,15 +215,37 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 
 ## 6. Sécurité
 
-Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Secrets dans `.env`, hors dépôt (C9). Analyse statique SonarCloud (C35).
+Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Analyse statique SonarCloud (C35), à mettre en place.
+
+- **App QG :** connexion avec `keycloak-js`, jetons gardés en mémoire seulement. Toute donnée échangée est vérifiée par un schéma (§3.1).
+- **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5).
+- **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH.
+- **Secrets (C9) :** chiffrés dans le dépôt avec dotenvx (`infra/.env.development`, `infra/.env.production`), clés de lecture hors dépôt. Secrets de la CI dans GitHub Actions Secrets. Chez un client, un `.env` classique hors dépôt. Guide : [`secrets.md`](secrets.md).
 
 ## 7. Qualité
 
-JUnit 5, Mockito, AssertJ (C37) ; Testcontainers avec l'image PostGIS (W37) ; JaCoCo, seuil 70 % sur les services métier (C39) ; Vitest et Playwright pour l'App QG (W39). Journaux en texte en local, en JSON en production (C40).
+| Partie | Tests | Style et règles |
+| --- | --- | --- |
+| Java | JUnit 6, Mockito, AssertJ (C37) ; Testcontainers avec l'image PostGIS (W37) ; JaCoCo, seuil 70 % sur les services métier (C39) | Spotless, Checkstyle, ArchUnit (sens des appels entre couches) |
+| App QG | Vitest ; Playwright prévu pour quelques parcours complets (W39) | TypeScript strict, oxlint, Prettier |
+| Trames radio | Vecteurs communs à tous les langages : `contrat/frames.json` | |
+
+Les règles vérifiées automatiquement sont dans [`architecture.md`](architecture.md) §8. Journaux en texte en local, en JSON en production (C40).
 
 ## 8. Intégration et déploiement continus
 
-GitHub Actions sur les runners de GitHub (C7, C8), images sur ghcr.io (W34). Déclencheurs et règles : `CONTRIBUTING.md`.
+GitHub Actions sur les runners de GitHub (C7, C8), images sur ghcr.io (W34).
+
+| Moment | Ce qui se passe | État |
+| --- | --- | --- |
+| Avant un push | Style et types du code modifié, sur le poste | En place |
+| Pull request | Compilation, tests et style des dossiers modifiés, recherche de secrets. Fusion impossible si un contrôle échoue | En place |
+| Fusion dans `develop` | Les mêmes contrôles, puis construction des images sans publication | Contrôles en place, images à faire (#20) |
+| Tag `v*` sur `main` | Images publiées avec le numéro de version, puis déploiement sur le VPS par SSH | À faire (#20) |
+
+**Le serveur ne change que sur un tag**, jamais sur une fusion : on sait toujours quelle version tourne. Un problème se corrige par un nouveau tag.
+
+Règles : [`CONTRIBUTING.md`](../CONTRIBUTING.md). Vitesse de la CI et choix écartés : [`ci.md`](ci.md).
 
 ## 9. Infrastructure
 
@@ -226,6 +256,10 @@ VPS de l'équipe, compte `cpe-projet`, Docker rootless, **6 Go de mémoire** pou
 ### 9.2 Conteneurs
 
 Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchecks et Spring Actuator (W35).
+
+- **Trois profils Compose**, `edge`, `data` et `compute`, pour pouvoir répartir les services sur plusieurs serveurs ([`installation.md`](installation.md) §6).
+- **PostgreSQL n'est pas accessible depuis Internet** : réseau Docker interne, aucun port publié. La simulation n'est pas sur ce réseau.
+- **En place au 29/12 :** Traefik, Keycloak, PostgreSQL et une page provisoire à la place de l'App QG et de l'API.
 
 ### 9.3 Budget mémoire
 
@@ -243,4 +277,20 @@ Docker + Docker Compose (W31), Traefik avec Let's Encrypt (W21, W22), healthchec
 | Sauvegarde | 64 Mo |
 | **Total** | **environ 3,8 Go** |
 
-Les limites seront ajustées après les premières mesures (`docker stats`).
+Le module de simulation n'est pas compté : sa limite est à fixer avant de le lancer sur le VPS. Les limites seront ajustées après les premières mesures (`docker stats`).
+
+## 10. Reprise sur incident
+
+Ce que le système doit faire quand un élément tombe (CDC §5.2). Ce sont les comportements décidés : une partie reste à coder, dans les tickets de chaque service.
+
+| Panne | Réponse du système | Détail |
+| --- | --- | --- |
+| Trame radio perdue (STATUT, ORDRE DE MISSION, ANNULATION) | Renvoi toutes les 2 s, 3 fois au plus. Si un ordre échoue, le QG est prévenu | §4.4 |
+| API injoignable depuis la passerelle | Trames gardées dans un tampon, renvoyées dans l'ordre à son retour | Choix M11 |
+| WebSocket de la passerelle coupé | Reconnexion automatique, puis renvoi des ordres encore en attente | `contrat/messages.md` §1 |
+| Notification perdue entre le backend et le service de décision | Les deux relisent la base toutes les 30 s | §3.5 |
+| OSRM en panne | Distance à vol d'oiseau, calculée par PostGIS | Choix W27 |
+| Requête de l'App Pompier envoyée deux fois | `Idempotency-Key` : l'action n'est faite qu'une fois | §3.3 |
+| Deux opérateurs sur le même objet | Le second reçoit `409 Conflict` | §3.1 |
+| Conteneur arrêté par une erreur | Redémarrage automatique par Docker | `infra/docker-compose.yml` |
+| Base perdue | Restauration de la sauvegarde quotidienne : 7 jours gardés, copie hors du VPS | Choix W15 |
