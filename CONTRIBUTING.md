@@ -18,6 +18,7 @@ Les secrets du projet sont chiffrés avec dotenvx dans `infra/.env.development` 
 
 - Les clés de lecture sont dans `infra/.env.keys`, **jamais dans le dépôt**. Les cinq membres de l'équipe les ont, par le dossier Proton Drive partagé : ni par Discord, ni par mail.
 - On active le contrôle avant chaque commit : `git config core.hooksPath .githooks`. La CI fait le même, mais elle arrive **trop tard** : le dépôt est public, un secret poussé en clair est déjà perdu.
+- La même commande active un contrôle avant chaque push : mise en forme et style si du Java est envoyé, oxlint et types si l'App QG a changé.
 - Un secret qui a fuité se change. Supprimer le message ou le commit ne suffit pas.
 
 ## Suivi des tâches
@@ -107,7 +108,7 @@ Pour un bug bloquant sur la version déployée, juste avant une démo par exempl
 Le dépôt est **public**, ce qui rend la protection des branches disponible avec l'offre gratuite de GitHub. Elle est active sur `main` et `develop` (choix C6), pour que les règles ci-dessus soient un blocage technique et pas seulement un accord d'équipe :
 
 - pull request obligatoire, avec une approbation ; GitHub interdit d'approuver sa propre pull request, les administrateurs du dépôt (toute l'équipe) sont donc dans la liste de contournement, limitée aux pull requests ;
-- CI verte obligatoire avant la fusion (à activer avec le premier workflow, dans une règle séparée et sans contournement) ;
+- CI verte obligatoire avant la fusion : `ci-passed` et `check` (secrets), dans une règle séparée et sans contournement ;
 - pas de push direct ni de push forcé, pas de suppression de la branche ;
 - fusion par commit de fusion seulement (« Squash » et « Rebase » désactivés dans les réglages du dépôt).
 
@@ -122,6 +123,8 @@ GitHub Actions, workflows dans `.github/workflows/`. Chaque workflow arrive avec
 | Tag `v*` sur `main` | Construction des images, publication sur ghcr.io avec le numéro de version, déploiement sur le VPS par SSH |
 
 - **Une pull request ne se fusionne que si la CI est verte.**
+- **Un seul contrôle résume la CI : `ci-passed`.** Il se lance sur toutes les pull requests et échoue si un job échoue ; un dossier non modifié est ignoré. Un nouveau job s'ajoute dans `.github/workflows/ci.yml`, avec ses dossiers dans `changes` et son nom dans `needs` de `ci-passed`.
+- **Ce qui rend la CI rapide, et ce qu'on a écarté** : [`docs/ci.md`](docs/ci.md).
 - **Le VPS ne change qu'à chaque version** : seul un tag déclenche le déploiement, jamais une fusion.
 - **Pas de déploiement à la main** : en cas de problème, on corrige par un hotfix et un nouveau tag.
 - Les secrets de la CI (clé SSH de déploiement, accès au VPS) sont dans GitHub Actions Secrets, jamais dans un workflow.

@@ -1,0 +1,12 @@
+<div #canvas class="canvas" role="region" [attr.aria-label]="'map.label' | transloco"></div>
+<div class="tools" role="group" [attr.aria-label]="'map.tools' | transloco">
+  <button type="button" [attr.aria-label]="'map.recenter' | transloco" (click)="recenter()">
+    <app-icon name="recenter" [size]="20" />
+  </button>
+  <button type="button" [attr.aria-label]="'map.zoomIn' | transloco" (click)="zoomIn()">
+    <app-icon name="plus" [size]="20" />
+  </button>
+  <button type="button" [attr.aria-label]="'map.zoomOut' | transloco" (click)="zoomOut()">
+    <app-icon name="minus" [size]="20" />
+  </button>
+</div>

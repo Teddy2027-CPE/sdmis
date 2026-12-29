@@ -1,0 +1,155 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      java: ${{ steps.detect.outputs.java }}
+      java_modules: ${{ steps.detect.outputs.java_modules }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+      tools: ${{ steps.detect.outputs.tools }}
+      contract: ${{ steps.detect.outputs.contract }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # HEAD est un commit de fusion : son premier parent est la branche cible.
+          fetch-depth: 2
+          # Clone partiel : seule la liste des fichiers modifiés sert ici.
+          sparse-checkout: .github
+      - id: detect
+        run: |
+          changed_files=$(git diff --name-only HEAD^1 HEAD)
+          is_changed() { grep -qE "^($1|\.github/workflows/ci\.yml$)" <<< "$changed_files"; }
+          detect() { is_changed "$2" && echo "$1=true" || echo "$1=false"; }
+
+          # Modules Java à tester ; vide pour tous. Les migrations servent aussi aux tests de decision.
+          java_files=$(grep -E '^(java/|contrat/frames\.json$|infra/postgres/|\.github/workflows/ci\.yml$)' <<< "$changed_files" | grep -v '\.md$' || true)
+          if [[ "$GITHUB_EVENT_NAME" == push ]] || is_changed 'java/(common/|[^/]+$|config/|\.mvn/|backend/src/main/resources/db/)'; then
+            java_modules=
+          else
+            java_modules=$(sed -E 's#^contrat/.*#common#; s#^infra/.*#backend#; s#^java/([^/]+)/.*#\1#' <<< "$java_files" | sort -u | paste -sd, -)
+          fi
+
+          {
+            [[ -n "$java_files" ]] && echo "java=true" || echo "java=false"
+            echo "java_modules=$java_modules"
+            detect frontend 'frontend/'
+            detect tools 'tools/|contrat/frames\.json$'
+            detect contract 'contrat/openapi\.yaml$'
+          } | tee -a "$GITHUB_OUTPUT"
+
+  java-lint:
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: ./mvnw -B validate spotless:check
+        working-directory: java
+
+  java:
+    needs: changes
+    if: needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with: { distribution: temurin, java-version: 25, cache: maven }
+      - run: ./mvnw -B verify ${MODULES:+-pl "$MODULES" -am} -Dspotless.check.skip=true -Dcheckstyle.skip=true
+        working-directory: java
+        env:
+          MODULES: ${{ needs.changes.outputs.java_modules }}
+
+  frontend-lint:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: frontend
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: npx --yes oxlint@1.100.0 --no-error-on-unmatched-pattern
+        working-directory: frontend
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: frontend
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm test
+
+  tools:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: |
+            contrat
+            tools
+      - run: python3 -m unittest discover -s tools
+
+  contract:
+    needs: changes
+    if: needs.changes.outputs.contract == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: contrat
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - run: npx --yes @redocly/cli@2.99.0 lint contrat/openapi.yaml
+
+  ci-passed:
+    needs: [changes, java-lint, java, frontend-lint, frontend, tools, contract]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          JOB_RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$JOB_RESULTS"
+          ! grep -qE 'failure|cancelled' <<< "$JOB_RESULTS"

@@ -1,0 +1,47 @@
+:root {
+  --ink: #1b1b1d;
+  --ink-secondary: #46464b;
+  --ink-muted: #5f5f65;
+  --surface: #ffffff;
+  --background: #f5f5f6;
+  --background-strong: #f3f3f4;
+  --line: #e2e2e5;
+  --line-strong: #b9b9be;
+
+  --navy: #14233c;
+  --navy-hover: #1d3050;
+  --navy-active: #263c60;
+  --navy-base: #2a4673;
+  --on-navy: #ffffff;
+  --on-navy-muted: #c8d1de;
+
+  --brand-red: #ed1c24;
+  --brand-red-on-navy: #ff6b70;
+  --alert: #d9141c;
+  --alert-hover: #a80f16;
+
+  --severity-low: #596877;
+  --severity-medium: #bf5504;
+  --severity-high: #7a0a10;
+  --warning: #984500;
+  --warning-background: #fdf1e4;
+  --success: #296944;
+
+  --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
+  --font-brand: 'Bricolage Grotesque', var(--font-text);
+  --text-small: 14px;
+  --text-body: 15px;
+  --text-section: 18px;
+  --text-title: 25px;
+  --weight-strong: 650;
+
+  --space-small: 8px;
+  --space-medium: 16px;
+  --space-large: 24px;
+  --radius-small: 7px;
+  --radius-large: 10px;
+  --control-height: 44px;
+  --menu-width: 90px;
+  --panel-width: 412px;
+  --shadow: 0 1px 2px rgb(16 30 45 / 14%), 0 4px 14px rgb(16 30 45 / 13%);
+}

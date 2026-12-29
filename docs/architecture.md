@@ -95,7 +95,10 @@ flowchart TD
 | `shared/domain` | Badge de statut, fiche véhicule, carte | Assemble des composants globaux |
 | `features/<sujet>` | Déclaration, validation, missions | Pages. Aucun style propre |
 
-- **Un seul endroit à modifier** : couleurs, tailles et espacements dans un fichier ; libellé, couleur et icône de chaque statut dans un autre ; types TypeScript **générés depuis l'API**.
+Autour : `core/` (connexion, langue, appels à l'API, menu) et `layout/` (cadre de l'écran).
+
+- **Un seul endroit à modifier** : couleurs, tailles et espacements dans `styles/tokens.css` ; pages du menu et rôles qui y ont droit dans `core/navigation/navigation.ts` ; libellé, couleur et icône de chaque statut dans un autre.
+- **Toute donnée qui entre ou sort passe par un DTO Zod, sans exception** : API, WebSocket, configuration, jeton. Le schéma donne le type et vérifie la donnée. Il est écrit à la main et mis à jour dans la même pull request que la route. Détails : `frontend/AGENTS.md`.
 - Un composant qui dépasse une dizaine de paramètres se découpe.
 - Base : **Angular CDK** (clavier, focus, fenêtres), avec notre propre style.
 
@@ -110,8 +113,9 @@ flowchart TD
 | Règle | Outil |
 | --- | --- |
 | Sens des appels entre couches, `model` sans Spring ni JPA | ArchUnit |
-| Noms d'une lettre | Checkstyle, ESLint |
+| Noms d'une lettre | Checkstyle, oxlint |
 | Mise en forme | Spotless, Prettier |
 | Trames et API conformes au contrat | Tests sur `contrat/` |
+| Échanges de l'App QG par un DTO Zod | oxlint (`HttpClient`, `fetch` et `WebSocket` interdits dans les pages et les composants), vérification à l'exécution |
 | Textes présents dans toutes les langues | Test sur les fichiers de textes, contrainte en base |
 | Schéma et migrations | Testcontainers (PostgreSQL + PostGIS) |

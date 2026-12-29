@@ -1,0 +1,41 @@
+@if (authentication.user(); as user) {
+  <button
+    type="button"
+    class="trigger"
+    [cdkMenuTriggerFor]="menu"
+    [attr.aria-label]="'account.open' | transloco: { name: user.displayName }"
+  >
+    <app-icon name="account" />
+    <span>{{ user.displayName }}</span>
+  </button>
+}
+
+<ng-template #menu>
+  <div class="menu" cdkMenu>
+    <div cdkMenuGroup [attr.aria-label]="'account.language' | transloco">
+      <p aria-hidden="true">{{ 'account.language' | transloco }}</p>
+      @for (option of supportedLanguages; track option) {
+        <button
+          type="button"
+          class="item"
+          cdkMenuItemRadio
+          [cdkMenuItemChecked]="option === language.current()"
+          (cdkMenuItemTriggered)="language.choose(option)"
+        >
+          {{ 'language.' + option | transloco }}
+          @if (option === language.current()) {
+            <app-icon name="check" [size]="18" />
+          }
+        </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="authentication.signOut()"
+    >
+      {{ 'account.signOut' | transloco }}
+    </button>
+  </div>
+</ng-template>

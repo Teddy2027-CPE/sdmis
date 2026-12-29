@@ -1,0 +1,48 @@
+{
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "id-length": ["error", { "min": 3, "exceptions": ["id"], "properties": "never" }],
+    "typescript/no-explicit-any": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@angular/common/http",
+            "importNames": ["HttpClient", "HttpRequest", "httpResource"],
+            "message": "Use DtoHttpClient: every exchange goes through a Zod DTO."
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["rxjs/ajax", "rxjs/fetch", "rxjs/webSocket"],
+            "message": "Use DtoHttpClient or parseDto: every exchange goes through a Zod DTO."
+          }
+        ]
+      }
+    ],
+    "no-restricted-globals": [
+      "error",
+      { "name": "fetch", "message": "Use DtoHttpClient: every exchange goes through a Zod DTO." },
+      { "name": "XMLHttpRequest", "message": "Use DtoHttpClient." },
+      { "name": "WebSocket", "message": "Open it in core/ and read messages with parseDto." },
+      { "name": "EventSource", "message": "Open it in core/ and read messages with parseDto." }
+    ],
+    "typescript/no-extraneous-class": ["error", { "allowWithDecorator": true }]
+  },
+  "overrides": [
+    {
+      "files": ["src/app/core/api/**"],
+      "rules": { "no-restricted-imports": "off" }
+    },
+    {
+      "files": ["src/app/core/**"],
+      "rules": { "no-restricted-globals": "off" }
+    }
+  ]
+}
