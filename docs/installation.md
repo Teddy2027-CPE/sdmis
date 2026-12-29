@@ -2,7 +2,7 @@
 
 Ce guide s'adresse à qui veut faire tourner le système ailleurs que sur le VPS du projet : sur un serveur unique, ou réparti sur plusieurs serveurs.
 
-> **À tenir à jour.** Les fichiers de `infra/` sont en cours d'écriture : ce guide décrit l'installation visée. En place aujourd'hui : Traefik, PostgreSQL, Keycloak et une page provisoire à la place de l'App QG et de l'API. Pas encore là : backend, service de décision, OSRM, sauvegarde, Firebase. Toute modification de `infra/` qui change une étape doit modifier ce guide dans la même pull request. Les noms exacts des variables sont dans `.env.example`.
+> **À tenir à jour.** Les fichiers de `infra/` sont en cours d'écriture : ce guide décrit l'installation visée. En place aujourd'hui : Traefik, PostgreSQL, Keycloak, App QG, backend et service de décision. Pas encore là : OSRM, sauvegarde, Firebase. Toute modification de `infra/` qui change une étape doit modifier ce guide dans la même pull request. Les noms exacts des variables sont dans `.env.example`.
 
 ## 1. Ce qui tourne
 
