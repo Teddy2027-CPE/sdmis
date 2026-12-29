@@ -21,7 +21,7 @@ Le VPS de déploiement isole le projet dans un compte dédié, `cpe-projet`, ave
 - **Garde `docs/installation.md` à jour** : tout changement de `infra/` qui modifie une étape d'installation (variable, port, script, ordre de démarrage) le met à jour dans la même pull request.
 - Prévois des profils Compose `edge`, `data` et `compute`, pour pouvoir répartir les services sur plusieurs serveurs (`docs/installation.md` §6). Aucune adresse de service en dur : hôte de PostgreSQL et URL d'OSRM viennent du `.env`.
 - **Workflows GitHub Actions** (`.github/workflows/`, modèle dans `CONTRIBUTING.md`) :
-  - un workflow par dossier (`java`, `frontend`, `mobile`, `contrat`), déclenché par des filtres `paths` ; un workflow `release` sur les tags `v*` ;
+  - un seul workflow `ci.yml` pour tous les dossiers : un job par dossier, choisi par `changes` et résumé par `ci-passed` ; un workflow `release` sur les tags `v*` (à faire, #20) ;
   - cache des dépendances (`actions/setup-java`, `setup-node` et `gradle/actions/setup-gradle` avec cache), runners `ubuntu-latest` uniquement ;
   - images publiées sur ghcr.io avec le tag de version (`v0.2.0`) et `latest` ; jamais d'image publiée depuis une pull request ;
   - déploiement uniquement depuis le workflow `release`, par SSH avec la clé dédiée au compte `cpe-projet` (secret GitHub Actions), puis `./compose.sh prod pull && ./compose.sh prod up -d` (la clé de lecture est déjà sur le serveur) ;

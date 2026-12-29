@@ -33,7 +33,7 @@ Fixés par l'équipe le 22/12, en plus du calendrier du module, pour que personn
 | Livrable | Quand | Contenu | Dans le dépôt |
 | --- | --- | --- | --- |
 | Spécifications fonctionnelles détaillées (SFD) | Premier jet aux séances 2–3, version « finale » aux séances 4–5 | Fonctionnalités, acteurs, cas d'usage | [`SFD.md`](SFD.md) |
-| Spécifications techniques générales (STG) | Séances 4–5 | Architecture, technologies et protocoles, communications, sécurité, schémas utiles (classes, base de données…) | Brouillon hors dépôt |
+| Spécifications techniques générales (STG) | Séances 4 et 5 | Architecture, technologies et protocoles, communications, sécurité, schémas utiles (classes, base de données…) | [`STG.md`](STG.md) |
 | Code source | Dépôt partagé avec les enseignants dès sa mise en place | Code, pipelines, instructions de déploiement | Ce dépôt |
 | Application fonctionnelle | Démo de mi-parcours (séances 13–14), démo finale (séances 19–20) | Démonstration et revue du code et de l'infrastructure | — |
 
@@ -42,7 +42,7 @@ Selon nos choix, d'autres livrables sont attendus :
 | Livrable | Dans le dépôt |
 | --- | --- |
 | Documentation technique (API, manuel de déploiement) | [`installation.md`](installation.md), `contrat/openapi.yaml` |
-| Protection et robustesse de la solution | STG §7 et §8 (brouillon) |
+| Protection et robustesse de la solution | [`STG.md`](STG.md) §6, §7 et §10 |
 | Documentation utilisateur | À écrire |
 
 Le cahier des charges (§5.1) demande aussi une documentation d'architecture, des tests unitaires de l'API et du backend, et un tableau des charges (licences, serveurs, coûts des API).

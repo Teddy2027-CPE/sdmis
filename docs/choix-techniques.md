@@ -1,7 +1,8 @@
 # Choix techniques
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 1.18, 28/12/2026 (simulation : page web et scénarios rejouables)
+**Version :** 1.19, 29/12/2026 (DTO Zod pour l'App QG, JUnit 6, sujets temps réel en anglais)
+**Version 1.18 :** 28/12/2026 (simulation : page web et scénarios rejouables)
 **Version 1.17 :** 28/12/2026 (code et base en anglais, textes en français et en anglais, architecture du code : [`architecture.md`](architecture.md))
 **Version 1.16 :** 22/12/2026 (alignement sur le schéma v0.5 : canal `incident_to_process`, dernière position dans `vehicle_radio_state`, rôle `operateur_simule`, ordre des verrous)
 **Version 1.15 :** 11/12/2026 (monodépôt, module `commun` sans publication, OSRM limité à la Métropole de Lyon, VPS à 6 Go, simulateur de camions)
@@ -85,7 +86,7 @@
 | Élément | Options possibles | Techno retenue | Statut |
 |---|---|---|---|
 | Tests unitaires de l'API et du backend | — | 🔒 Obligatoires | Imposé (CDC §5.1) |
-| Framework de tests Java [C37] | JUnit 5 ; TestNG ; avec Mockito, AssertJ | **JUnit 5 + Mockito + AssertJ** (fournis par `spring-boot-starter-test`) | ✅ Décidé |
+| Framework de tests Java [C37] | JUnit ; TestNG ; avec Mockito, AssertJ | **JUnit 6 + Mockito + AssertJ** (versions fournies par Spring Boot 4) | ✅ Décidé |
 | Mesure de couverture [C39] | JaCoCo avec un seuil ; sans seuil | **JaCoCo**, seuil 70 % sur les services métier (bloquant en CI), rapport envoyé à SonarCloud | ✅ Décidé |
 | Journaux [C40] | Texte ; JSON ; centralisation (Loki, ELK) | **Texte en local, JSON en production** (sortie standard, lue par `docker logs`) ; pas de centralisation | ✅ Décidé |
 | Documentation | Installation, architecture et utilisation | 🔒 Obligatoire | Imposé (CDC §5.1) |
@@ -102,6 +103,7 @@
 | Backend + API [W1] | Spring Boot (Java) ; Flask, FastAPI ou Django (Python) ; Laravel ou Symfony (PHP) ; Express ou NestJS (Node.js) | **Spring Boot** (Java 25) : réutilise le module partagé (codec radio, DTO), intégration Keycloak native (`spring-boot-starter-oauth2-resource-server`) | ✅ Décidé |
 | Front App QG [W2] | Vue ; React ; Angular ; rendu serveur (Thymeleaf, Jinja, Twig) | **Angular** (dernière version stable) | ✅ Décidé |
 | Traduction de l'App QG | Transloco ; ngx-translate ; `@angular/localize` | **Transloco** : change de langue sans recharger la page (`@angular/localize` demande une version compilée par langue). Français et anglais. Un test échoue si une clé manque dans une langue, et les textes sont chargés avant le premier affichage | ✅ Décidé (28/12) |
+| Données échangées par l'App QG | Types générés depuis l'API ; schémas écrits à la main ; schémas générés | **DTO Zod écrits à la main** : un schéma donne le type et vérifie la donnée à l'exécution, ce que des types générés ne font pas. Obligatoire pour toute entrée et sortie, contrôlé par oxlint | ✅ Décidé (29/12) |
 | Bibliothèque de carte [W3] | Leaflet ; MapLibre GL ; OpenLayers ; Google Maps ; Mapbox | **Leaflet** (+ `leaflet.markercluster` si beaucoup de marqueurs) | ✅ Décidé (conseillé par le CDC §4.4) |
 | Fond de carte [W4] | Tuiles OpenStreetMap ; MapTiler ; Stadia ; Mapbox ; serveur de tuiles hébergé | **Tuiles OpenStreetMap** (gratuit, suffisant pour une démo ; MapTiler en secours si la politique d'usage d'OSM pose problème) | ✅ Décidé |
 | Géocodage des adresses [W5] | API Adresse (BAN) ; Nominatim ; Google Geocoding | **API Adresse (BAN)** : gratuite, sans clé, précise sur la France, autocomplétion | ✅ Décidé |
