@@ -24,6 +24,15 @@
   color: inherit;
 }
 
+:host(.picking) .canvas {
+  cursor: crosshair;
+}
+
+/* Un incident déjà affiché ne doit pas bloquer le clic qui place le nouveau. */
+:host(.picking) .canvas ::ng-deep .leaflet-marker-icon {
+  pointer-events: none;
+}
+
 .tools {
   position: absolute;
   right: 20px;
