@@ -4,6 +4,7 @@ import {
   ElementRef,
   afterNextRender,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -24,29 +25,32 @@ const tileAttribution =
 })
 export class CityMap {
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
-  private map?: LeafletMap;
+  private readonly createdMap = signal<LeafletMap | null>(null);
+
+  readonly map = this.createdMap.asReadonly();
 
   constructor() {
     afterNextRender(() => this.createMap());
-    inject(DestroyRef).onDestroy(() => this.map?.remove());
+    inject(DestroyRef).onDestroy(() => this.map()?.remove());
   }
 
   protected recenter(): void {
-    this.map?.setView(cityCenter, initialZoom);
+    this.map()?.setView(cityCenter, initialZoom);
   }
 
   protected zoomIn(): void {
-    this.map?.zoomIn();
+    this.map()?.zoomIn();
   }
 
   protected zoomOut(): void {
-    this.map?.zoomOut();
+    this.map()?.zoomOut();
   }
 
   private createMap(): void {
-    this.map = createMap(this.canvas().nativeElement, { zoomControl: false });
-    this.map.attributionControl.setPrefix(false);
-    tileLayer(tileAddress, { attribution: tileAttribution, maxZoom: 19 }).addTo(this.map);
-    this.recenter();
+    const map = createMap(this.canvas().nativeElement, { zoomControl: false });
+    map.attributionControl.setPrefix(false);
+    map.setView(cityCenter, initialZoom);
+    tileLayer(tileAddress, { attribution: tileAttribution, maxZoom: 19 }).addTo(map);
+    this.createdMap.set(map);
   }
 }

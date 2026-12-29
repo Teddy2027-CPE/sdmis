@@ -2,6 +2,55 @@
   <app-panel
     [heading]="'situation.title' | transloco"
     [description]="'situation.description' | transloco"
-  />
-  <app-city-map />
+  >
+    @if (isInterrupted()) {
+      <app-banner
+        panelBanner
+        icon="disconnected"
+        [heading]="'connectionLost.title' | transloco"
+        [description]="
+          interruptionTime()
+            ? ('connectionLost.description' | transloco: { time: interruptionTime() })
+            : ('connectionLost.neverConnected' | transloco)
+        "
+      />
+    }
+    <table appTable>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'station.name' | transloco }}</th>
+          <th scope="col" class="numeric">{{ 'station.availableVehicles' | transloco }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (situation of stations(); track situation.station.id) {
+          <tr>
+            <th scope="row">
+              {{ situation.station.name }}
+              <small>{{ situation.station.address }}</small>
+            </th>
+            <td class="numeric">{{ situation.availableVehicleCount }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <span panelFooter>
+      {{ 'situation.availableVehicles' | transloco: availableVehicles() }}
+    </span>
+  </app-panel>
+  <app-city-map>
+    @for (situation of stations(); track situation.station.id) {
+      <app-map-marker [coordinates]="situation.station.position">
+        <app-station-marker
+          [name]="situation.station.name"
+          [availableVehicleCount]="situation.availableVehicleCount"
+        />
+      </app-map-marker>
+    }
+    @for (situation of vehicles(); track situation.vehicle.id) {
+      <app-map-marker [coordinates]="situation.coordinates" [priority]="1000">
+        <app-vehicle-marker [vehicle]="situation.vehicle" [isStale]="situation.isStale" />
+      </app-map-marker>
+    }
+  </app-city-map>
 </app-split-layout>

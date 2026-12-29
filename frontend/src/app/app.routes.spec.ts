@@ -1,10 +1,14 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
+import { FakeStomp, provideFakeStomp } from '../testing/fake-stomp';
 import { provideTestTranslations } from '../testing/translations';
 import { routes } from './app.routes';
 import { AuthenticationService } from './core/auth/authentication.service';
+import { RUNTIME_CONFIG } from './core/config/runtime-config';
 import { LanguageService } from './core/language/language.service';
 
 async function openAs(roles: string[], address: string): Promise<HTMLElement> {
@@ -13,6 +17,10 @@ async function openAs(roles: string[], address: string): Promise<HTMLElement> {
       provideRouter(routes, withComponentInputBinding()),
       provideTestTranslations(),
       provideFakeKeycloak(createFakeKeycloak(...roles)),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+      provideFakeStomp(new FakeStomp()),
+      { provide: RUNTIME_CONFIG, useValue: { apiUrl: 'https://api.example.test/api/v1' } },
     ],
   });
   await TestBed.inject(LanguageService).choose('fr');
