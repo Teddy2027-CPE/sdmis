@@ -1,9 +1,13 @@
+import * as zod from 'zod';
+
 export const supportedLanguages = ['fr', 'en'] as const;
 
-export type SupportedLanguage = (typeof supportedLanguages)[number];
+const supportedLanguageSchema = zod.enum(supportedLanguages);
+
+export type SupportedLanguage = zod.infer<typeof supportedLanguageSchema>;
 
 export const defaultLanguage: SupportedLanguage = 'fr';
 
-export function isSupportedLanguage(value: string | null): value is SupportedLanguage {
-  return supportedLanguages.some((language) => language === value);
+export function isSupportedLanguage(value: unknown): value is SupportedLanguage {
+  return supportedLanguageSchema.safeParse(value).success;
 }

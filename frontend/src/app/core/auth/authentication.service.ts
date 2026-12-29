@@ -1,7 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
-import Keycloak, { KeycloakTokenParsed } from 'keycloak-js';
+import Keycloak from 'keycloak-js';
+import { parseDto } from '../api/dto';
 import { LanguageService } from '../language/language.service';
 import { Role } from './role';
+import { Token, tokenSchema } from './token.dto';
 
 const minimumTokenValidityInSeconds = 30;
 
@@ -28,7 +30,8 @@ export class AuthenticationService {
         checkLoginIframe: false,
         locale: this.language.current(),
       });
-      this.authenticatedUser.set(toAuthenticatedUser(this.keycloak.tokenParsed));
+      const token = parseDto(tokenSchema, this.keycloak.tokenParsed, 'the Keycloak token');
+      this.authenticatedUser.set(toAuthenticatedUser(token));
     } catch (error) {
       console.error('Sign-in failed', error);
       this.signInFailed.set(true);
@@ -50,10 +53,9 @@ export class AuthenticationService {
   }
 }
 
-function toAuthenticatedUser(token: KeycloakTokenParsed = {}): AuthenticatedUser {
-  const firstName: string = token['given_name'] ?? '';
-  const lastName: string = token['family_name'] ?? '';
+function toAuthenticatedUser(token: Token): AuthenticatedUser {
+  const { given_name: firstName, family_name: lastName } = token;
   const displayName =
-    firstName && lastName ? `${firstName.charAt(0)}. ${lastName}` : token['preferred_username'];
-  return { displayName, roles: token.realm_access?.roles ?? [] };
+    firstName && lastName ? `${firstName.charAt(0)}. ${lastName}` : token.preferred_username;
+  return { displayName, roles: token.realm_access.roles };
 }
