@@ -23,6 +23,7 @@
     "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
     "@fontsource/bricolage-grotesque": "^6.0.2",
     "@jsverse/transloco": "^8.4.1",
+    "@stomp/rx-stomp": "^2.4.0",
     "keycloak-js": "^26.2.5",
     "leaflet": "^1.9.4",
     "rxjs": "~7.8.0",
