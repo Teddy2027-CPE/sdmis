@@ -25,9 +25,9 @@ class JdbcRadioVehicleRepository implements RadioVehicleRepository {
     }
 
     @Override
-    public void savePosition(RadioVehicle vehicle, PositionData position, Instant recordedAt) {
+    public boolean savePositionAndCheckIsLatest(RadioVehicle vehicle, PositionData position, Instant recordedAt) {
         insertPosition(vehicle, position, recordedAt);
-        updateLastPosition(vehicle.id(), position, recordedAt);
+        return updateLastPosition(vehicle.id(), position, recordedAt);
     }
 
     @Override
@@ -46,16 +46,18 @@ class JdbcRadioVehicleRepository implements RadioVehicleRepository {
     }
 
     @Override
-    public void updateStatus(long vehicleId, VehicleStatus status) {
-        jdbcClient
+    public Optional<Integer> updateStatusAndGetNewVersion(long vehicleId, VehicleStatus status) {
+        return jdbcClient
                 .sql("""
                         UPDATE vehicle
                            SET status = :status, version = version + 1
                          WHERE id = :vehicleId AND status <> :status
+                        RETURNING version
                         """)
                 .param("status", status.name())
                 .param("vehicleId", vehicleId)
-                .update();
+                .query(Integer.class)
+                .optional();
     }
 
     private Optional<Long> lockRadioState(int radioId) {
@@ -99,8 +101,8 @@ class JdbcRadioVehicleRepository implements RadioVehicleRepository {
                 .update();
     }
 
-    private void updateLastPosition(long vehicleId, PositionData position, Instant recordedAt) {
-        jdbcClient
+    private boolean updateLastPosition(long vehicleId, PositionData position, Instant recordedAt) {
+        int updatedRowCount = jdbcClient
                 .sql("""
                         UPDATE vehicle_radio_state
                            SET last_position = ST_SetSRID(ST_MakePoint(:lon, :lat), 4326),
@@ -117,5 +119,6 @@ class JdbcRadioVehicleRepository implements RadioVehicleRepository {
                 .param("headingDeg", position.headingDeg())
                 .param("vehicleId", vehicleId)
                 .update();
+        return updatedRowCount == 1;
     }
 }

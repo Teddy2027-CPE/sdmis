@@ -6,6 +6,8 @@ import {
 } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
+import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-keycloak';
+import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { createIncident, houseFire, testApiUrl } from '../../../testing/incidents';
 import { provideTestTranslations } from '../../../testing/translations';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
@@ -27,6 +29,8 @@ describe('MapPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeKeycloak(createFakeKeycloak('operator')),
+        provideFakeStomp(new FakeStomp()),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl: testApiUrl } },
       ],
     });
@@ -40,6 +44,7 @@ describe('MapPage', () => {
   afterEach(() => server.verify());
 
   async function answerWith(incidents: Incident[]): Promise<void> {
+    server.expectOne(`${testApiUrl}/stations`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${testApiUrl}/incidents?status=OPEN`).flush(incidents);
     await fixture.whenStable();
@@ -126,6 +131,7 @@ describe('MapPage', () => {
   });
 
   it('offers to reload the incidents after a failure', async () => {
+    server.expectOne(`${testApiUrl}/stations`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server
       .expectOne(`${testApiUrl}/incidents?status=OPEN`)

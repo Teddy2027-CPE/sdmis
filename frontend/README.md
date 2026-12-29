@@ -23,7 +23,7 @@ Elles sont dans `public/config.json`, lu au démarrage : la même version de l'a
 | --- | --- |
 | `src/i18n/` | Textes en français et en anglais |
 | `src/styles/` | Couleurs, tailles, espacements et styles de base |
-| `src/app/core/` | Connexion, langue, appels à l'API, menu |
+| `src/app/core/` | Connexion, langue, appels à l'API, temps réel, menu |
 | `src/app/**/*.dto.ts` | Schémas Zod des données échangées |
 | `src/app/layout/` | Cadre de l'écran : menu, heure, compte |
 | `src/app/shared/` | Composants réutilisables |

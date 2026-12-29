@@ -1,0 +1,10 @@
+<div
+  role="img"
+  [class.empty]="availableVehicleCount() === 0"
+  [attr.aria-label]="
+    'station.description' | transloco: { name: name(), count: availableVehicleCount() }
+  "
+>
+  <span class="building">{{ availableVehicleCount() }}</span>
+  <span class="name">{{ name() }}</span>
+</div>

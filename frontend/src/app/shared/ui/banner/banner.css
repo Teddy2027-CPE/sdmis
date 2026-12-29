@@ -1,0 +1,15 @@
+:host {
+  display: grid;
+  gap: 4px;
+  padding: 16px var(--space-large) 18px;
+  background: var(--warning);
+  color: var(--on-navy);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--text-section);
+  font-weight: var(--weight-strong);
+}

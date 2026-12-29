@@ -58,6 +58,14 @@ Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un sc
 
 WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
 
+Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs, en lecture seule. À chaque connexion, l'App QG s'abonne, charge l'état complet par l'API, puis applique les messages reçus. Une position ou un statut plus ancien que celui affiché est ignoré.
+
+| Sujet | `type` du message | Contenu |
+| --- | --- | --- |
+| `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
+| `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
+| `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
+
 ### 3.3 App Pompier
 
 HTTPS sur la 4G, en-tête `Idempotency-Key` sur chaque `POST`, clé gardée 24 h (C16). Notifications par Firebase Cloud Messaging : la notification ne contient qu'un type et un identifiant, le détail est lu par l'API (C17).

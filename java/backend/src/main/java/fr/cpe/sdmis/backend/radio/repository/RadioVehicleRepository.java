@@ -10,9 +10,9 @@ public interface RadioVehicleRepository {
 
     Optional<RadioVehicle> findAndLockByRadioId(int radioId);
 
-    void savePosition(RadioVehicle vehicle, PositionData position, Instant recordedAt);
+    boolean savePositionAndCheckIsLatest(RadioVehicle vehicle, PositionData position, Instant recordedAt);
 
     boolean saveLastStatusTimeUnlessOlder(long vehicleId, Instant recordedAt);
 
-    void updateStatus(long vehicleId, VehicleStatus status);
+    Optional<Integer> updateStatusAndGetNewVersion(long vehicleId, VehicleStatus status);
 }

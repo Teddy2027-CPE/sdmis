@@ -1,6 +1,7 @@
 package fr.cpe.sdmis.backend.shared.security;
 
 import fr.cpe.sdmis.backend.shared.web.ApiPathConfiguration;
+import fr.cpe.sdmis.backend.shared.websocket.WebSocketConfiguration;
 import jakarta.servlet.DispatcherType;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
@@ -24,7 +25,10 @@ class SecurityConfiguration {
     };
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityExceptionForwarder securityExceptionForwarder) {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            SecurityExceptionForwarder securityExceptionForwarder,
+            JwtAuthenticationConverter jwtAuthenticationConverter) {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> {})
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -32,12 +36,14 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(PUBLIC_PATHS)
                         .permitAll()
+                        .requestMatchers(WebSocketConfiguration.CONTROL_ROOM_PATH)
+                        .permitAll()
                         .requestMatchers(ApiPathConfiguration.API_PREFIX + "/**")
                         .authenticated()
                         .anyRequest()
                         .denyAll())
                 .oauth2ResourceServer(resourceServer -> resourceServer
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
                         .authenticationEntryPoint(securityExceptionForwarder)
                         .accessDeniedHandler(securityExceptionForwarder))
                 .exceptionHandling(exceptions -> exceptions
@@ -58,7 +64,8 @@ class SecurityConfiguration {
         return configurationSource;
     }
 
-    private static JwtAuthenticationConverter jwtAuthenticationConverter() {
+    @Bean
+    JwtAuthenticationConverter jwtAuthenticationConverter() {
         JwtAuthenticationConverter authenticationConverter = new JwtAuthenticationConverter();
         authenticationConverter.setJwtGrantedAuthoritiesConverter(new KeycloakAuthoritiesConverter());
         return authenticationConverter;

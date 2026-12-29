@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideTransloco } from '@jsverse/transloco';
+import { RxStomp } from '@stomp/rx-stomp';
 import Keycloak from 'keycloak-js';
 import { routes } from './app.routes';
 import { apiInterceptor } from './core/api/api.interceptor';
@@ -33,6 +34,7 @@ export function createApplicationConfig(runtimeConfig: RuntimeConfig): Applicati
         loader: TranslationLoader,
       }),
       { provide: RUNTIME_CONFIG, useValue: runtimeConfig },
+      { provide: RxStomp, useFactory: () => new RxStomp() },
       { provide: Keycloak, useFactory: () => new Keycloak(runtimeConfig.keycloak) },
       provideAppInitializer(async () => {
         const language = inject(LanguageService);

@@ -25,6 +25,7 @@
   },
   "situation": {
     "title": "Situation",
+    "availableVehicles": "Véhicules disponibles : {{ count }} sur {{ total }}",
     "description": "Les incidents à décider et les interventions en cours s'affichent ici.",
     "incidentReported": "Incident déclaré",
     "incidentsUnavailable": "Les incidents n'ont pas pu être chargés.",
@@ -41,6 +42,28 @@
     "title": "Connexion impossible",
     "description": "Le service de connexion ne répond pas correctement. Réessayez dans un instant.",
     "retry": "Réessayer"
+  },
+  "vehicleStatus": {
+    "available": "disponible",
+    "dispatched": "affecté",
+    "enRoute": "en route",
+    "onSite": "sur place",
+    "returning": "en retour",
+    "unavailable": "indisponible"
+  },
+  "vehicle": {
+    "description": "{{ name }}, {{ status }}",
+    "stalePosition": "position ancienne"
+  },
+  "station": {
+    "description": "Caserne {{ name }}, véhicules disponibles : {{ count }}",
+    "name": "Caserne",
+    "availableVehicles": "Véhicules"
+  },
+  "connectionLost": {
+    "title": "Connexion perdue",
+    "description": "Cette carte date de {{ time }}. La reconnexion est automatique.",
+    "neverConnected": "Les positions ne sont pas encore reçues. La reconnexion est automatique."
   },
   "vehicleType": {
     "FPT": {

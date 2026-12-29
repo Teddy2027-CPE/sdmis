@@ -66,7 +66,9 @@ export class CityMap {
   private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
   private readonly applicationRef = inject(ApplicationRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly map = signal<LeafletMap | null>(null);
+  private readonly createdMap = signal<LeafletMap | null>(null);
+
+  readonly map = this.createdMap.asReadonly();
 
   constructor() {
     afterNextRender(() => this.createMap());
@@ -113,7 +115,7 @@ export class CityMap {
         });
       }
     });
-    this.map.set(map);
+    this.createdMap.set(map);
   }
 
   private addIncident(map: LeafletMap, incident: Incident): () => void {

@@ -25,6 +25,7 @@
   },
   "situation": {
     "title": "Situation",
+    "availableVehicles": "Available vehicles: {{ count }} of {{ total }}",
     "description": "Incidents awaiting a decision and ongoing interventions appear here.",
     "incidentReported": "Incident reported",
     "incidentsUnavailable": "The incidents could not be loaded.",
@@ -41,6 +42,28 @@
     "title": "Unable to sign in",
     "description": "The sign-in service is not responding properly. Try again in a moment.",
     "retry": "Try again"
+  },
+  "vehicleStatus": {
+    "available": "available",
+    "dispatched": "dispatched",
+    "enRoute": "en route",
+    "onSite": "on site",
+    "returning": "returning",
+    "unavailable": "unavailable"
+  },
+  "vehicle": {
+    "description": "{{ name }}, {{ status }}",
+    "stalePosition": "old position"
+  },
+  "station": {
+    "description": "{{ name }} station, available vehicles: {{ count }}",
+    "name": "Station",
+    "availableVehicles": "Vehicles"
+  },
+  "connectionLost": {
+    "title": "Connection lost",
+    "description": "This map dates from {{ time }}. Reconnection is automatic.",
+    "neverConnected": "Positions are not received yet. Reconnection is automatic."
   },
   "vehicleType": {
     "FPT": {

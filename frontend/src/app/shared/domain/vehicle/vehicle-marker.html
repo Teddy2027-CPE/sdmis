@@ -1,0 +1,12 @@
+@let statusText = status() ? (status()!.labelKey | transloco) : vehicle().status;
+<div
+  role="img"
+  [class]="appearance()"
+  [attr.aria-label]="'vehicle.description' | transloco: { name: name(), status: statusText }"
+>
+  <span class="point"></span>
+  <span class="tag">{{ name() }}</span>
+  @if (isStale()) {
+    <span class="stale-text">{{ 'vehicle.stalePosition' | transloco }}</span>
+  }
+</div>
