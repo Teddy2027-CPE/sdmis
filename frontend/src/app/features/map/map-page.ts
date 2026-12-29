@@ -8,6 +8,7 @@ import { RealtimeService } from '../../core/realtime/realtime.service';
 import { formatParisTime } from '../../shared/date/paris-time';
 import { IncidentApi } from '../../shared/domain/incident/incident-api';
 import { findIncidentIcon } from '../../shared/domain/incident/incident-appearance';
+import { IncidentFeed } from '../../shared/domain/incident/incident-feed';
 import { IncidentList } from '../../shared/domain/incident/incident-list';
 import type { Position } from '../../shared/domain/incident/incident.dto';
 import { CityMap } from '../../shared/domain/map/city-map';
@@ -59,6 +60,7 @@ export class MapPage {
     { initialValue: new Date() },
   );
   private readonly incidentApi = inject(IncidentApi);
+  private readonly incidentFeed = inject(IncidentFeed);
   private readonly language = inject(LanguageService);
 
   protected readonly incidentTypes = rxResource({
@@ -67,7 +69,7 @@ export class MapPage {
   });
   protected readonly openIncidents = rxResource({
     params: () => this.language.current(),
-    stream: () => this.incidentApi.listOpenIncidents(),
+    stream: () => this.incidentFeed.watchOpenIncidents(),
   });
   protected readonly knownTypes = computed(() =>
     this.incidentTypes.hasValue() ? this.incidentTypes.value() : [],

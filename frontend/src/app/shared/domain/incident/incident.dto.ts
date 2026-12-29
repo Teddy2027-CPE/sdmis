@@ -42,6 +42,11 @@ export const incidentReportSchema = zod.object({
   description: zod.string().max(2000).optional(),
 });
 
+export const incidentMessageSchema = zod.object({
+  type: zod.literal('INCIDENT_CHANGED'),
+  incidentId: zod.number().int(),
+});
+
 export const incidentFilterSchema = zod.object({ status: zod.literal('OPEN') });
 export const incidentsSchema = zod.array(incidentSchema);
 export const reportableIncidentTypesSchema = zod.array(reportableIncidentTypeSchema);
