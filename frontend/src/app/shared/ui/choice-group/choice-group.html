@@ -1,0 +1,26 @@
+<fieldset [attr.aria-describedby]="error() ? groupId + '-error' : null">
+  <legend>{{ legend() }}</legend>
+  <div class="choices" [class.three-columns]="columns() === 3">
+    @for (choice of choices(); track choice.value) {
+      <label [class]="choice.tone" [class.stacked]="choice.tone">
+        <input
+          type="radio"
+          [name]="groupId"
+          [value]="choice.value"
+          [checked]="choice.value === selected()"
+          (change)="selected.set(choice.value)"
+        />
+        @if (choice.icon; as icon) {
+          <app-icon [name]="icon" [size]="22" />
+        }
+        <span class="label">{{ choice.label }}</span>
+        @if (choice.hint) {
+          <span class="hint">{{ choice.hint }}</span>
+        }
+      </label>
+    }
+  </div>
+  @if (error()) {
+    <p class="error" role="alert" [id]="groupId + '-error'">{{ error() }}</p>
+  }
+</fieldset>

@@ -1,0 +1,8 @@
+<h2>{{ label() }}</h2>
+<p class="value" [class.empty]="!value()" aria-live="polite">
+  <app-icon [name]="icon()" [size]="20" />
+  {{ value() ?? placeholder() }}
+</p>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

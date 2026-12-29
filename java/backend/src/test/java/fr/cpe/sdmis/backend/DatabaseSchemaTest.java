@@ -74,6 +74,15 @@ class DatabaseSchemaTest {
     }
 
     @Test
+    void decisionServiceCannotWriteTheIncidentJournal() {
+        assertThat(jdbcClient
+                        .sql("SELECT has_table_privilege('sdmis_decision', 'incident_event', 'INSERT')")
+                        .query(Boolean.class)
+                        .single())
+                .isFalse();
+    }
+
+    @Test
     @Transactional
     void databaseRejectsAVehicleTypeWithoutCrew() {
         assertThatThrownBy(() -> jdbcClient
