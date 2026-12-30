@@ -10,6 +10,8 @@ import { ProposalDecision } from '../intervention/proposal-decision';
 import { ProposalSummary } from '../intervention/proposal-summary';
 import { Proposal } from '../intervention/proposal.dto';
 import { UnansweredOrders } from '../intervention/unanswered-orders';
+import type { VehicleCrew } from '../intervention/vehicle-crew.dto';
+import { VehicleCrews } from '../intervention/vehicle-crews';
 import type { UnansweredOrder } from '../intervention/vehicle-order.dto';
 import { VehicleProgress } from '../intervention/vehicle-progress';
 import { Station } from '../station/station.dto';
@@ -27,6 +29,7 @@ import type { Incident } from './incident.dto';
     ProposalSummary,
     TranslocoPipe,
     UnansweredOrders,
+    VehicleCrews,
     VehicleProgress,
   ],
   templateUrl: './incident-list.html',
@@ -39,9 +42,12 @@ export class IncidentList {
   readonly stations = input<readonly Station[]>([]);
   readonly interventions = input<readonly DispatchedIntervention[]>([]);
   readonly unansweredOrders = input<readonly UnansweredOrder[]>([]);
+  readonly crews = input<readonly VehicleCrew[]>([]);
   readonly sending = input(false);
   readonly validated = output<Proposal>();
   readonly choiceRequested = output<Incident>();
+  readonly alertsResent = output<VehicleCrew>();
+  readonly reducedCrewAccepted = output<VehicleCrew>();
   readonly opened = output<Incident>();
 
   private readonly language = inject(LanguageService);
@@ -60,6 +66,10 @@ export class IncidentList {
 
   protected findUnansweredOrders(incident: Incident): readonly UnansweredOrder[] {
     return this.unansweredOrders().filter(({ incidentId }) => incidentId === incident.id);
+  }
+
+  protected findCrews(incident: Incident): readonly VehicleCrew[] {
+    return this.crews().filter(({ incidentId }) => incidentId === incident.id);
   }
 
   protected formatTime(reportedAt: string): string {

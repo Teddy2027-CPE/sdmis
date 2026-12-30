@@ -39,6 +39,7 @@ const availableVehicles = [
 const incidentsUrl = `${testApiUrl}/incidents?status=OPEN`;
 const proposalsUrl = `${testApiUrl}/interventions?status=PROPOSED`;
 const unansweredOrdersUrl = `${testApiUrl}/vehicle-orders?status=FAILED`;
+const crewsUrl = `${testApiUrl}/vehicle-crews?status=ACTIVE`;
 const validationUrl = `${testApiUrl}/interventions/5/validation`;
 const availableVehiclesUrl = `${testApiUrl}/incidents/1/available-vehicles`;
 
@@ -59,10 +60,12 @@ describe('MapPage vehicle dispatch', () => {
   let page: HTMLElement;
   let server: HttpTestingController;
   let unansweredOrders: object[];
+  let crews: object[];
 
   async function openPage(proposals: object[]): Promise<void> {
     stomp = new FakeStomp();
     unansweredOrders = [];
+    crews = [];
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -91,6 +94,9 @@ describe('MapPage vehicle dispatch', () => {
     }
     for (const request of server.match(unansweredOrdersUrl).filter(({ cancelled }) => !cancelled)) {
       request.flush(unansweredOrders);
+    }
+    for (const request of server.match(crewsUrl).filter(({ cancelled }) => !cancelled)) {
+      request.flush(crews);
     }
     for (const request of server.match(proposalsUrl).filter(({ cancelled }) => !cancelled)) {
       request.flush(proposals);
@@ -256,6 +262,7 @@ describe('MapPage vehicle dispatch', () => {
     ]);
 
     unansweredOrders = [];
+    crews = [];
     await announceAnotherSituation([engagedIncident], []);
 
     expect(page.querySelector('[role="alert"]')).toBeNull();
@@ -273,5 +280,52 @@ describe('MapPage vehicle dispatch', () => {
 
     expect(page.querySelector('[role="status"]')?.textContent).toContain('Véhicules engagés');
     expect(page.textContent).not.toContain('Un autre opérateur');
+  });
+
+  it('shows who accepted and lets the operator decide when nobody is left', async () => {
+    await openPage([]);
+    const crew = {
+      assignmentId: 9,
+      incidentId: awaitingIncident.id,
+      radioId: 1,
+      typeCode: 'FPT',
+      departed: false,
+      minimumSize: 4,
+      alertRound: 0,
+      complete: false,
+      pendingAlertCount: 3,
+      missingFirefighterCount: 0,
+      members: [{ firefighterId: 27, firstName: 'Camille', lastName: 'Martin' }],
+    };
+    const inProgress = { ...awaitingIncident, status: 'IN_PROGRESS' };
+    crews = [crew];
+    await announceAnotherSituation([inProgress], []);
+    const crewList = (): string => readText(page.querySelector('app-vehicle-crews'));
+    expect(crewList()).toContain('1 sur 4 pompiers Camille Martin');
+    expect(crewList()).toContain('Alertés, en attente');
+    expect(crewList()).not.toContain('Relancer');
+
+    crews = [{ ...crew, departed: true }];
+    await announceAnotherSituation([inProgress], []);
+    expect(crewList()).toContain('Parti incomplet');
+
+    crews = [{ ...crew, pendingAlertCount: 0, missingFirefighterCount: 3 }];
+    await announceAnotherSituation([inProgress], []);
+    expect(crewList()).toContain('Plus aucun pompier disponible pour FPT 1');
+    await click('Relancer les alertes');
+    const resend = server.expectOne(`${testApiUrl}/vehicle-crews/9/alert-rounds`);
+    expect(resend.request.body).toEqual({ alertRound: 0 });
+    resend.flush(...refuse('CREW_CHANGED', "L'équipage a changé"));
+    await fixture.whenStable();
+    expect(page.textContent).toContain("L'équipage a changé");
+
+    await click("Accepter l'équipage réduit");
+    server
+      .expectOne(`${testApiUrl}/vehicle-crews/9/reduced-crew`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    crews = [{ ...crew, pendingAlertCount: 0, complete: true }];
+    await announceAnotherSituation([inProgress], []);
+    expect(crewList()).toContain('Réduit, accepté');
+    expect(page.textContent).toContain('Équipage réduit accepté');
   });
 });

@@ -30,6 +30,12 @@
         @if (!isAwaitingDispatch(incident)) {
           <app-vehicle-progress [vehicles]="findEngagedVehicles(incident)" />
         }
+        <app-vehicle-crews
+          [crews]="findCrews(incident)"
+          [disabled]="sending()"
+          (alertsResent)="alertsResent.emit($event)"
+          (reducedCrewAccepted)="reducedCrewAccepted.emit($event)"
+        />
         <app-unanswered-orders [orders]="findUnansweredOrders(incident)" />
         @if (isAwaitingDispatch(incident)) {
           <app-proposal-decision

@@ -93,6 +93,8 @@ services:
       ALLOWED_ORIGINS: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SPRING_PROFILES_ACTIVE: ${BACKEND_PROFILES:-}
+      FIREFIGHTER_MOBILIZATION_ENABLED: ${FIREFIGHTER_MOBILIZATION_ENABLED:-false}
+      FIREBASE_ACCOUNT_BASE64: ${FIREBASE_ACCOUNT_BASE64:-}
       # Bornée ici aussi : Docker rootless n'applique pas toujours mem_limit.
       JAVA_TOOL_OPTIONS: -Xmx384m
     networks: [edge, data]

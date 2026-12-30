@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -34,6 +35,20 @@ class DemoDataTest {
     @Test
     void demoOperatorMatchesTheLocalKeycloakAccount() throws IOException {
         assertAccountMatchesKeycloak("demo-operator", "../../infra/keycloak/local/sdmis-users-0.json");
+    }
+
+    @Test
+    void demoFirefightersMatchTheLocalKeycloakAccounts() throws IOException {
+        List<String> usernames = jdbcClient.sql("""
+                        SELECT user_account.username
+                          FROM firefighter JOIN user_account ON user_account.id = firefighter.user_account_id
+                         WHERE firefighter.status = 'AVAILABLE'
+                        """).query(String.class).list();
+
+        assertThat(usernames).hasSize(6);
+        for (String username : usernames) {
+            assertAccountMatchesKeycloak(username, "../../infra/keycloak/local/sdmis-users-0.json");
+        }
     }
 
     @Test

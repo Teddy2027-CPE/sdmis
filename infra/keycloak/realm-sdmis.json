@@ -67,6 +67,22 @@
       "fullScopeAllowed": false
     },
     {
+      "clientId": "firefighter-app",
+      "name": "App Pompier",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "fr.cpe.sdmis.firefighter:/signed-in",
+        "fr.cpe.sdmis.firefighter:/signed-out"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "fullScopeAllowed": false
+    },
+    {
       "clientId": "gateway",
       "name": "Passerelle radio",
       "publicClient": false,
@@ -138,6 +154,12 @@
       "roles": [
         "operator",
         "administrator"
+      ]
+    },
+    {
+      "client": "firefighter-app",
+      "roles": [
+        "firefighter"
       ]
     },
     {

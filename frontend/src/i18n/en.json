@@ -165,6 +165,21 @@
     "computing": "Computing a proposal",
     "none": "No proposal. Choose the vehicles to send."
   },
+  "crew": {
+    "title": "Crews",
+    "size": "{{ size }} of {{ minimum }} firefighters",
+    "waiting": "Alerted, waiting",
+    "complete": "Complete",
+    "reduced": "Reduced, accepted",
+    "incomplete": "Incomplete",
+    "departedIncomplete": "Left incomplete",
+    "nobodyLeft": "No firefighter left for {{ vehicle }}",
+    "nobodyLeftDescription": "Send the alerts again, including to those who declined, or accept a reduced crew.",
+    "resendAlerts": "Send alerts again",
+    "acceptReduced": "Accept reduced crew",
+    "alertsResent": "Alerts sent again",
+    "reducedAccepted": "Reduced crew accepted"
+  },
   "unansweredOrder": {
     "missionOrder": "Mission order not answered: {{ vehicles }}",
     "cancellation": "Cancellation not answered: {{ vehicles }}",
@@ -180,6 +195,7 @@
     "contact": "Contact:",
     "dataTitle": "Personal data",
     "dataKept": "For each account, we keep the name, the username, the role, the email address if there is one, and the reported incidents with their date. Technical logs also contain IP addresses.",
+    "dataFirefighters": "For a firefighter, we also keep the station, the availability, the alerts received and the answers. The identifier of their phone is sent to Firebase (Google), which delivers the notifications; they contain no name and no address.",
     "dataPurpose": "This data is only used to run and protect the website (legitimate interest of the team). Only the project team can access it, and it is never sold.",
     "dataRetention": "It is erased by 15 January 2028 at the latest, one year after the end of the project. After that, the website only contains fictional data.",
     "dataRights": "You can ask to see, correct or erase your data, or object to its use, by writing to the contact address above.",

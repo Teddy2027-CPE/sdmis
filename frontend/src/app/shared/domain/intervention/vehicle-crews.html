@@ -1,0 +1,47 @@
+@if (rows().length) {
+  <h4>{{ 'crew.title' | transloco }}</h4>
+  <ul>
+    @for (row of rows(); track row.crew.assignmentId) {
+      <li>
+        <app-vehicle-tag appearance="dispatched" [name]="row.vehicle" />
+        <span>
+          {{
+            'crew.size'
+              | transloco: { size: row.crew.members.length, minimum: row.crew.minimumSize }
+          }}
+          <small>{{ row.names }}</small>
+        </span>
+        <span class="state">{{ row.stateKey | transloco }}</span>
+        @if (row.crew.missingFirefighterCount) {
+          <app-notice
+            [heading]="'crew.nobodyLeft' | transloco: { vehicle: row.vehicle }"
+            [description]="'crew.nobodyLeftDescription' | transloco"
+          >
+            <div class="decisions">
+              <button
+                appButton
+                variant="secondary"
+                type="button"
+                [disabled]="disabled()"
+                (click)="alertsResent.emit(row.crew)"
+              >
+                {{ 'crew.resendAlerts' | transloco }}
+              </button>
+              @if (row.crew.members.length) {
+                <button
+                  appButton
+                  variant="secondary"
+                  type="button"
+                  [disabled]="disabled()"
+                  (click)="reducedCrewAccepted.emit(row.crew)"
+                >
+                  {{ 'crew.acceptReduced' | transloco }}
+                </button>
+              }
+            </div>
+          </app-notice>
+        }
+      </li>
+    }
+  </ul>
+}
