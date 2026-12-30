@@ -55,6 +55,9 @@ class AccessRulesTest {
             Map.entry("GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter")),
             Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")),
             Map.entry("GET /api/v1/me", Set.of("firefighter")),
+            Map.entry("GET /api/v1/me/alerts", Set.of("firefighter")),
+            Map.entry("GET /api/v1/me/alerts/{alertId}", Set.of("firefighter")),
+            Map.entry("POST /api/v1/me/alerts/{alertId}/response", Set.of("firefighter")),
             Map.entry("PUT /api/v1/me/availability", Set.of("firefighter")),
             Map.entry("POST /api/v1/me/fcm-tokens", Set.of("firefighter")),
             Map.entry("DELETE /api/v1/me/fcm-tokens/{tokenId}", Set.of("firefighter")));
@@ -90,6 +93,9 @@ class AccessRulesTest {
             """),
             Map.entry("POST /api/v1/interventions/{interventionId}/cancellation", """
             {"version": 0}
+            """),
+            Map.entry("POST /api/v1/me/alerts/{alertId}/response", """
+            {"response": "ACCEPTED"}
             """),
             Map.entry("PUT /api/v1/me/availability", """
             {"available": true, "version": 0}

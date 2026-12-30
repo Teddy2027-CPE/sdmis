@@ -63,7 +63,7 @@ public final class FirefighterScenario {
     }
 
     public void deleteEverything() {
-        List.of("idempotency_key", "fcm_token", "firefighter")
+        List.of("idempotency_key", "incident_event", "crew_member", "alert", "fcm_token", "firefighter")
                 .forEach(table -> jdbcClient.sql("DELETE FROM " + table).update());
     }
 }

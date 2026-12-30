@@ -44,3 +44,5 @@ springdoc:
 sdmis:
   web:
     allowed-origins: ${ALLOWED_ORIGINS:http://localhost:4200}
+  firefighter-mobilization:
+    enabled: ${FIREFIGHTER_MOBILIZATION_ENABLED:false}
