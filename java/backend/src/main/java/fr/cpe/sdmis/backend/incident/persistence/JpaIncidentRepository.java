@@ -16,6 +16,9 @@ class JpaIncidentRepository implements IncidentRepository {
             .filter(IncidentStatus::isOpen)
             .toList();
 
+    private static final List<IncidentStatus> STATUSES_BEFORE_TREATMENT =
+            List.of(IncidentStatus.REPORTED, IncidentStatus.AWAITING_VALIDATION);
+
     private final IncidentEntityRepository incidentEntityRepository;
     private final IncidentTypeEntityRepository incidentTypeEntityRepository;
 
@@ -45,5 +48,17 @@ class JpaIncidentRepository implements IncidentRepository {
         return incidentEntityRepository.findByStatusInOrderByReportedAtDescIdDesc(OPEN_STATUSES).stream()
                 .map(IncidentEntity::toModel)
                 .toList();
+    }
+
+    @Override
+    public boolean startTreatment(long incidentId, int expectedVersion) {
+        return incidentEntityRepository.changeStatus(
+                        incidentId, expectedVersion, STATUSES_BEFORE_TREATMENT, IncidentStatus.IN_PROGRESS)
+                == 1;
+    }
+
+    @Override
+    public void endTreatmentIfNothingIsPending(long incidentId) {
+        incidentEntityRepository.endTreatmentIfNothingIsPending(incidentId);
     }
 }

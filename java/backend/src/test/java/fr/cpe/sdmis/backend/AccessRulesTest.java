@@ -37,30 +37,60 @@ class AccessRulesTest {
             Set.of("operator", "administrator", "firefighter", "simulated_operator", "gateway", "simulation");
     private static final Set<String> CONTROL_ROOM = Set.of("operator", "administrator");
 
-    private static final Map<String, Set<String>> ROLES_BY_ROUTE = Map.of(
-            "GET /api/v1/incident-types", CONTROL_ROOM,
-            "GET /api/v1/incidents", CONTROL_ROOM,
-            "GET /api/v1/incidents/{incidentId}", CONTROL_ROOM,
-            "POST /api/v1/incidents", Set.of("operator", "simulated_operator"),
-            "GET /api/v1/interventions", CONTROL_ROOM,
-            "GET /api/v1/stations", CONTROL_ROOM,
-            "GET /api/v1/vehicles", CONTROL_ROOM,
-            "GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter"),
-            "POST /api/v1/gateway/frames", Set.of("gateway"));
+    private static final Map<String, Set<String>> ROLES_BY_ROUTE = Map.ofEntries(
+            Map.entry("GET /api/v1/incident-types", CONTROL_ROOM),
+            Map.entry("GET /api/v1/incidents", CONTROL_ROOM),
+            Map.entry("GET /api/v1/incidents/{incidentId}", CONTROL_ROOM),
+            Map.entry("POST /api/v1/incidents", Set.of("operator", "simulated_operator")),
+            Map.entry("GET /api/v1/interventions", CONTROL_ROOM),
+            Map.entry("GET /api/v1/incidents/{incidentId}/available-vehicles", Set.of("operator")),
+            Map.entry("POST /api/v1/interventions", Set.of("operator")),
+            Map.entry("POST /api/v1/interventions/{interventionId}/validation", Set.of("operator")),
+            Map.entry("POST /api/v1/interventions/{interventionId}/rejection", Set.of("operator")),
+            Map.entry("POST /api/v1/interventions/{interventionId}/cancellation", Set.of("operator")),
+            Map.entry("GET /api/v1/vehicle-orders", CONTROL_ROOM),
+            Map.entry("GET /api/v1/stations", CONTROL_ROOM),
+            Map.entry("GET /api/v1/vehicles", CONTROL_ROOM),
+            Map.entry("GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter")),
+            Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")));
 
-    private static final Map<String, String> REQUIRED_STATUS_FILTERS =
-            Map.of("GET /api/v1/incidents", "OPEN", "GET /api/v1/interventions", "PROPOSED");
+    private static final Map<String, String> REQUIRED_STATUS_FILTERS = Map.of(
+            "GET /api/v1/incidents",
+            "OPEN",
+            "GET /api/v1/interventions",
+            "PROPOSED",
+            "GET /api/v1/vehicle-orders",
+            "FAILED");
 
-    private static final Map<String, String> VALID_REQUEST_BODIES =
-            Map.of("POST /api/v1/incidents", """
+    private static final Map<String, String> VALID_REQUEST_BODIES = Map.of(
+            "POST /api/v1/incidents",
+            """
             {
               "typeCode": "HOUSE_FIRE",
               "severity": 2,
               "position": {"lat": 45.7578, "lon": 4.8320},
               "address": "Place Bellecour, 69002 Lyon"
             }
-            """, "POST /api/v1/gateway/frames", """
+            """,
+            "POST /api/v1/gateway/frames",
+            """
             {"frame": "AwAqA/kHaxll6ATSAvG6", "receivedAt": "2026-12-30T10:00:00Z"}
+            """,
+            "POST /api/v1/interventions",
+            """
+            {"incidentId": 1, "incidentVersion": 0, "vehicleIds": [1]}
+            """,
+            "POST /api/v1/interventions/{interventionId}/validation",
+            """
+            {"version": 0, "vehicleIds": [1]}
+            """,
+            "POST /api/v1/interventions/{interventionId}/rejection",
+            """
+            {"version": 0}
+            """,
+            "POST /api/v1/interventions/{interventionId}/cancellation",
+            """
+            {"version": 0}
             """);
 
     @Autowired

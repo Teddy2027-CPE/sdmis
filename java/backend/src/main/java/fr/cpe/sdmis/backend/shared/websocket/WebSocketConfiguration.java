@@ -14,6 +14,7 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
 public class WebSocketConfiguration implements WebSocketMessageBrokerConfigurer {
 
     public static final String CONTROL_ROOM_PATH = "/ws/control-room";
+    public static final String GATEWAY_PATH = "/ws/gateway";
     public static final String TOPIC_PREFIX = "/topic";
 
     private static final long[] HEARTBEAT_IN_MILLISECONDS = {10_000, 10_000};

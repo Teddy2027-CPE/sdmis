@@ -180,6 +180,16 @@ class GatewayFrameApiTest {
     }
 
     @Test
+    void aDispatchedVehicleStaysDispatchedUntilItLeaves() throws Exception {
+        jdbcClient.sql("UPDATE vehicle SET status = 'DISPATCHED'").update();
+
+        submit(1, new StatusData(NOW, 0, VehicleStatusCode.AVAILABLE_AT_STATION), NOW)
+                .andExpect(status().isNoContent());
+
+        assertThat(vehicle()).isEqualTo(Map.of("status", "DISPATCHED", "version", 0));
+    }
+
+    @Test
     void savesAMeasurementWhenItChangesOrEveryMinute() throws Exception {
         submitFuelLevel(1, 80, NOW);
         submitFuelLevel(2, 80, NOW.plusSeconds(10));

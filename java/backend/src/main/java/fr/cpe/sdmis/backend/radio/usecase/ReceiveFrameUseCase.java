@@ -6,6 +6,8 @@ import fr.cpe.sdmis.backend.radio.model.UnknownVehicleException;
 import fr.cpe.sdmis.backend.radio.repository.RadioVehicleRepository;
 import fr.cpe.sdmis.backend.radio.repository.ReceivedFrameRepository;
 import fr.cpe.sdmis.backend.radio.repository.SensorMeasurementRepository;
+import fr.cpe.sdmis.backend.radio.repository.SentFrameRepository;
+import fr.cpe.sdmis.backend.radio.service.VehicleOrderService;
 import fr.cpe.sdmis.backend.vehicle.model.VehicleMoved;
 import fr.cpe.sdmis.backend.vehicle.model.VehiclePosition;
 import fr.cpe.sdmis.backend.vehicle.model.VehicleStatusChanged;
@@ -17,6 +19,7 @@ import fr.cpe.sdmis.common.frame.MissionOrderData;
 import fr.cpe.sdmis.common.frame.PositionData;
 import fr.cpe.sdmis.common.frame.StatusData;
 import fr.cpe.sdmis.common.frame.TelemetryData;
+import fr.cpe.sdmis.common.frame.VehicleStatusCode;
 import fr.cpe.sdmis.common.vehicle.VehicleStatus;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -33,6 +36,8 @@ public class ReceiveFrameUseCase {
     private final RadioVehicleRepository radioVehicleRepository;
     private final ReceivedFrameRepository receivedFrameRepository;
     private final SensorMeasurementRepository sensorMeasurementRepository;
+    private final SentFrameRepository sentFrameRepository;
+    private final VehicleOrderService vehicleOrderService;
     private final ApplicationEventPublisher eventPublisher;
     private final FrameDecoder frameDecoder = new FrameDecoder();
 
@@ -40,10 +45,14 @@ public class ReceiveFrameUseCase {
             RadioVehicleRepository radioVehicleRepository,
             ReceivedFrameRepository receivedFrameRepository,
             SensorMeasurementRepository sensorMeasurementRepository,
+            SentFrameRepository sentFrameRepository,
+            VehicleOrderService vehicleOrderService,
             ApplicationEventPublisher eventPublisher) {
         this.radioVehicleRepository = radioVehicleRepository;
         this.receivedFrameRepository = receivedFrameRepository;
         this.sensorMeasurementRepository = sensorMeasurementRepository;
+        this.sentFrameRepository = sentFrameRepository;
+        this.vehicleOrderService = vehicleOrderService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -58,8 +67,15 @@ public class ReceiveFrameUseCase {
         switch (frame.data()) {
             case PositionData position -> savePosition(vehicle, position, receivedFrame);
             case TelemetryData telemetry -> saveMeasurements(vehicle, telemetry, receivedFrame);
-            case StatusData status -> applyStatusOnce(vehicle, status, receivedFrame);
-            case AckData _, MissionOrderData _, CancellationData _ ->
+            case StatusData status -> {
+                applyStatusOnce(vehicle, status, receivedFrame);
+                vehicleOrderService.acknowledgeFrameOf(vehicle, frame.sequence());
+            }
+            case AckData acknowledgement ->
+                sentFrameRepository
+                        .findBySequence(vehicle.id(), acknowledgement.acknowledgedSequence())
+                        .ifPresent(vehicleOrderService::receiveAcknowledgement);
+            case MissionOrderData _, CancellationData _ ->
                 LOGGER.info("{} frame ignored for vehicle {}", frame.data().type(), vehicle.radioId());
         }
     }
@@ -92,6 +108,11 @@ public class ReceiveFrameUseCase {
         Instant recordedAt = receivedFrame.recordedAt(status.timestamp());
         if (!radioVehicleRepository.saveLastStatusTimeUnlessOlder(vehicle.id(), recordedAt)) {
             LOGGER.info("Late status {} ignored for vehicle {}", status.statusCode(), vehicle.radioId());
+            return;
+        }
+        if (status.statusCode() == VehicleStatusCode.AVAILABLE_AT_STATION
+                && vehicle.status() == VehicleStatus.DISPATCHED) {
+            LOGGER.info("Vehicle {} is still at its station, waiting for its departure", vehicle.radioId());
             return;
         }
         switch (status.statusCode()) {

@@ -54,6 +54,8 @@ REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en
 
 Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un schéma donne le type et vérifie la donnée. Une réponse inattendue donne une erreur claire dès sa réception ([`architecture.md`](architecture.md) §6).
 
+**Engagement des véhicules (UC03, UC04).** `POST /interventions/{id}/validation` reçoit la liste complète des véhicules à envoyer, proposés ou ajoutés ; `POST /interventions/{id}/rejection` refuse la proposition ; `POST /interventions` engage des véhicules choisis à la main. Si un autre opérateur a été plus rapide, ou si un véhicule n'est plus libre, la réponse est `409` et **rien n'est envoyé**, même pour les véhicules encore libres.
+
 ### 3.2 Temps réel vers l'App QG
 
 WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
@@ -64,7 +66,7 @@ Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs,
 | --- | --- | --- |
 | `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
 | `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
-| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions |
+| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions et les ordres sans réponse |
 | `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
 
 ### 3.3 App Pompier
@@ -173,7 +175,13 @@ En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (cli
 | Montée | `POST /api/v1/gateway/frames` | `{ "frame": "<base64>", "receivedAt": "…" }`, trame en clair (C18). `receivedAt` : heure de réception radio, sur une horloge synchronisée (NTP) |
 | Descente | WebSocket ouvert par la passerelle (`/ws/gateway`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
 
-Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
+Le backend émet les ACK (C20), y compris pour un STATUT reçu deux fois.
+
+**Suivi d'un ordre.** Chaque ordre est gardé dans `sent_frame` jusqu'à sa réponse. Abandon de la passerelle après 4 émissions, ou 15 s sans réponse : l'App QG affiche le véhicule concerné sous l'incident (`GET /vehicle-orders?status=FAILED`). Un ACK tardif retire l'alerte.
+
+**Annulation (RG23).** `POST /interventions/{id}/cancellation`, tant qu'aucun véhicule n'est sur place. Les véhicules pas encore partis redeviennent disponibles, les autres rentrent, et tous reçoivent la trame ANNULATION.
+
+Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
 
 ## 4. Radio
 

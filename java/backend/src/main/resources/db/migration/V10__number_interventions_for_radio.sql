@@ -1,0 +1,1 @@
+CREATE SEQUENCE intervention_radio_number_seq MINVALUE 1 MAXVALUE 65535 CYCLE;
