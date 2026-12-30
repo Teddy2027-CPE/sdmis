@@ -8,6 +8,7 @@ import {
   EnvironmentInjector,
   Type,
   afterNextRender,
+  computed,
   createComponent,
   effect,
   inject,
@@ -18,43 +19,32 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import {
-  LatLngTuple,
-  Map as LeafletMap,
-  Marker,
-  MarkerOptions,
-  map as createMap,
-  divIcon,
-  marker,
-  tileLayer,
-} from 'leaflet';
+import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
 import { IconName } from '../../ui/icon/icons';
+import { Notice } from '../../ui/notice/notice';
+import type { Coordinates } from '../geography/coordinates.dto';
 import type { Incident, Position } from '../incident/incident.dto';
 import { IncidentMarker } from '../incident/incident-marker';
+import { CITY_SCENE_LOADER } from './city-scene-loader';
+import { FlatMap } from './flat-map';
+import { MapCredits } from './map-credits';
+import type { MapSurface, MarkerPlacement } from './map-surface';
 import { PositionPin } from './position-pin';
 
-const cityCenter: LatLngTuple = [45.7605, 4.8605];
-const initialZoom = 13;
-const tileAddress = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-const tileAttribution =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
 const coordinateDecimals = 6;
 
-interface MarkerAppearance {
+type MarkerAppearance = Omit<MarkerPlacement, 'content' | 'coordinates'> & {
   readonly component: Type<unknown>;
   readonly bindings: Binding[];
-  readonly size: [number, number];
-  readonly anchor: [number, number];
-  readonly options?: MarkerOptions;
-}
+};
 
 @Component({
   selector: 'app-city-map',
-  imports: [Icon, TranslocoPipe],
+  imports: [Button, Icon, MapCredits, Notice, TranslocoPipe],
   templateUrl: './city-map.html',
   styleUrl: './city-map.css',
-  host: { '[class.picking]': 'picking()' },
+  host: { '[class.picking]': 'picking()', '[class.three-dimensional]': 'isThreeDimensional()' },
 })
 export class CityMap {
   readonly incidents = input<readonly Incident[]>([]);
@@ -63,63 +53,108 @@ export class CityMap {
   readonly pickedIcon = input<IconName>('incident');
   readonly positionPicked = output<Position>();
 
-  private readonly canvas = viewChild.required<ElementRef<HTMLElement>>('canvas');
+  private readonly flatCanvas = viewChild.required<ElementRef<HTMLElement>>('flatCanvas');
+  private readonly sceneCanvas = viewChild.required<ElementRef<HTMLElement>>('sceneCanvas');
   private readonly applicationRef = inject(ApplicationRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
-  private readonly createdMap = signal<LeafletMap | null>(null);
+  private readonly loadScene = inject(CITY_SCENE_LOADER);
 
-  readonly map = this.createdMap.asReadonly();
+  private readonly flatMap = signal<MapSurface | null>(null);
+  private readonly scene = signal<MapSurface | null>(null);
+  private readonly sceneLoading = signal<AbortController | null>(null);
+
+  readonly surface = computed(() => this.scene() ?? this.flatMap());
+  protected readonly isThreeDimensional = computed(() => this.scene() !== null);
+  protected readonly isSceneLoading = computed(() => this.sceneLoading() !== null);
+  protected readonly hasSceneFailed = signal(false);
 
   constructor() {
-    afterNextRender(() => this.createMap());
-    inject(DestroyRef).onDestroy(() => this.map()?.remove());
+    afterNextRender(() =>
+      this.flatMap.set(
+        new FlatMap(this.flatCanvas().nativeElement, (coordinates) => this.pick(coordinates)),
+      ),
+    );
     effect((onCleanup) => {
-      const map = this.map();
-      if (map) {
-        const removeMarkers = this.incidents().map((incident) => this.addIncident(map, incident));
+      const surface = this.surface();
+      if (surface) {
+        const removeMarkers = this.incidents().map((incident) =>
+          this.addIncident(surface, incident),
+        );
         onCleanup(() => removeMarkers.forEach((removeMarker) => removeMarker()));
       }
     });
     effect((onCleanup) => {
-      const map = this.map();
+      const surface = this.surface();
       const position = this.pickedPosition();
-      if (map && position) {
-        onCleanup(this.addPin(map, position));
+      if (surface && position) {
+        onCleanup(this.addPin(surface, position));
       }
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.sceneLoading()?.abort();
+      this.scene()?.destroy();
+      this.flatMap()?.destroy();
     });
   }
 
-  protected recenter(): void {
-    this.map()?.setView(cityCenter, initialZoom);
+  protected async toggleScene(): Promise<void> {
+    if (this.isSceneLoading() || this.isThreeDimensional()) {
+      this.closeScene();
+    } else {
+      await this.openScene();
+    }
   }
 
-  protected zoomIn(): void {
-    this.map()?.zoomIn();
-  }
-
-  protected zoomOut(): void {
-    this.map()?.zoomOut();
-  }
-
-  private createMap(): void {
-    const map = createMap(this.canvas().nativeElement, { zoomControl: false });
-    map.attributionControl.setPrefix(false);
-    tileLayer(tileAddress, { attribution: tileAttribution, maxZoom: 19 }).addTo(map);
-    map.setView(cityCenter, initialZoom);
-    map.on('click', ({ latlng }) => {
-      if (this.picking()) {
-        const { lat, lng } = latlng.wrap();
-        this.positionPicked.emit({
-          lat: Number(lat.toFixed(coordinateDecimals)),
-          lon: Number(lng.toFixed(coordinateDecimals)),
-        });
+  private async openScene(): Promise<void> {
+    const loading = new AbortController();
+    this.sceneLoading.set(loading);
+    this.hasSceneFailed.set(false);
+    try {
+      const scene = await this.loadScene(this.sceneCanvas().nativeElement, {
+        focus: this.pickedPosition() ?? this.findLatestIncident()?.position ?? null,
+        signal: loading.signal,
+        onClick: (coordinates) => this.pick(coordinates),
+      });
+      if (loading.signal.aborted) {
+        scene.destroy();
+        return;
       }
-    });
-    this.createdMap.set(map);
+      this.scene.set(scene);
+    } catch {
+      this.hasSceneFailed.set(!loading.signal.aborted);
+    }
+    if (this.sceneLoading() === loading) {
+      this.sceneLoading.set(null);
+    }
   }
 
-  private addIncident(map: LeafletMap, incident: Incident): () => void {
-    return this.addMarker(map, incident.position, {
+  private closeScene(): void {
+    this.sceneLoading()?.abort();
+    this.sceneLoading.set(null);
+    const scene = this.scene();
+    this.scene.set(null);
+    scene?.destroy();
+  }
+
+  private findLatestIncident(): Incident | undefined {
+    const [first, ...others] = this.incidents();
+    return others.reduce(
+      (latest, incident) => (latest && latest.reportedAt > incident.reportedAt ? latest : incident),
+      first,
+    );
+  }
+
+  private pick({ lat, lon }: Coordinates): void {
+    if (this.picking()) {
+      this.positionPicked.emit({
+        lat: Number(lat.toFixed(coordinateDecimals)),
+        lon: Number(lon.toFixed(coordinateDecimals)),
+      });
+    }
+  }
+
+  private addIncident(surface: MapSurface, incident: Incident): () => void {
+    return this.addMarker(surface, incident.position, {
       component: IncidentMarker,
       bindings: [
         inputBinding('icon', () => incident.type.icon),
@@ -127,42 +162,37 @@ export class CityMap {
       ],
       size: [36, 36],
       anchor: [18, 18],
-      options: { title: incident.type.label },
+      title: incident.type.label,
     });
   }
 
-  private addPin(map: LeafletMap, position: Position): () => void {
-    return this.addMarker(map, position, {
+  private addPin(surface: MapSurface, position: Position): () => void {
+    return this.addMarker(surface, position, {
       component: PositionPin,
       bindings: [inputBinding('icon', this.pickedIcon)],
       size: [44, 54],
       anchor: [22, 52],
-      options: { interactive: false, zIndexOffset: 1000 },
+      priority: 1000,
     });
   }
 
   private addMarker(
-    map: LeafletMap,
-    position: Position,
-    { component, bindings, size, anchor, options }: MarkerAppearance,
+    surface: MapSurface,
+    coordinates: Position,
+    { component, bindings, ...placement }: MarkerAppearance,
   ): () => void {
     const content: ComponentRef<unknown> = createComponent(component, {
       environmentInjector: this.environmentInjector,
       bindings,
     });
     this.applicationRef.attachView(content.hostView);
-    const mapMarker: Marker = marker([position.lat, position.lon], {
-      keyboard: false,
-      ...options,
-      icon: divIcon({
-        html: content.location.nativeElement,
-        className: '',
-        iconSize: size,
-        iconAnchor: anchor,
-      }),
-    }).addTo(map);
+    const placedMarker = surface.addMarker({
+      ...placement,
+      coordinates,
+      content: content.location.nativeElement as HTMLElement,
+    });
     return () => {
-      mapMarker.remove();
+      placedMarker.remove();
       content.destroy();
     };
   }

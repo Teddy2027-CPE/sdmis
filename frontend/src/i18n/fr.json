@@ -18,10 +18,25 @@
   },
   "map": {
     "label": "Carte de Lyon et Villeurbanne",
+    "sceneLabel": "Vue de Lyon et Villeurbanne en 3D",
     "tools": "Outils de la carte",
     "recenter": "Recentrer sur Lyon",
     "zoomIn": "Zoomer",
-    "zoomOut": "Dézoomer"
+    "zoomOut": "Dézoomer",
+    "showScene": "Vue 3D",
+    "showFlat": "Vue à plat",
+    "cancelScene": "Annuler",
+    "sceneLoading": "Chargement de la ville en 3D",
+    "sceneUnavailable": "La vue 3D n'a pas pu s'ouvrir.",
+    "sceneUnavailableHint": "La carte à plat reste utilisable. Vous pouvez réessayer plus tard.",
+    "credits": {
+      "show": "Sources de la carte",
+      "openStreetMap": "© OpenStreetMap",
+      "openMapTiles": "© OpenMapTiles",
+      "openFreeMap": "OpenFreeMap",
+      "cityModel": "Métropole de Lyon, vues aériennes 2023",
+      "cesium": "CesiumJS"
+    }
   },
   "situation": {
     "title": "Situation",

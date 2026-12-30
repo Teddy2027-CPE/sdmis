@@ -18,10 +18,25 @@
   },
   "map": {
     "label": "Map of Lyon and Villeurbanne",
+    "sceneLabel": "3D view of Lyon and Villeurbanne",
     "tools": "Map tools",
     "recenter": "Recenter on Lyon",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "showScene": "3D view",
+    "showFlat": "Flat view",
+    "cancelScene": "Cancel",
+    "sceneLoading": "Loading the city in 3D",
+    "sceneUnavailable": "The 3D view could not be opened.",
+    "sceneUnavailableHint": "The flat map still works. You can try again later.",
+    "credits": {
+      "show": "Map sources",
+      "openStreetMap": "© OpenStreetMap",
+      "openMapTiles": "© OpenMapTiles",
+      "openFreeMap": "OpenFreeMap",
+      "cityModel": "Métropole de Lyon, aerial photos 2023",
+      "cesium": "CesiumJS"
+    }
   },
   "situation": {
     "title": "Situation",

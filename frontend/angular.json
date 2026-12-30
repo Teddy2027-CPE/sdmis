@@ -22,10 +22,24 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "{approximateTerrainHeights.json,IAU2006_XYS/*,Images/ion-credit.png}",
+                "input": "node_modules/@cesium/engine/Source/Assets",
+                "output": "cesium/Assets"
               }
             ],
             "styles": ["src/styles/tokens.css", "src/styles/base.css"],
-            "allowedCommonJsDependencies": ["leaflet"]
+            "allowedCommonJsDependencies": [
+              "bitmap-sdf",
+              "grapheme-splitter",
+              "leaflet",
+              "lerc",
+              "maplibre-gl",
+              "mersenne-twister",
+              "protobufjs",
+              "urijs"
+            ]
           },
           "configurations": {
             "production": {

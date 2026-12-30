@@ -1,0 +1,20 @@
+@if (expanded()) {
+  <ul id="map-credits">
+    @for (credit of credits(); track credit.labelKey) {
+      <li>
+        <a [href]="credit.address" target="_blank" rel="noopener">{{
+          credit.labelKey | transloco
+        }}</a>
+      </li>
+    }
+  </ul>
+}
+<button
+  type="button"
+  aria-controls="map-credits"
+  [attr.aria-expanded]="expanded()"
+  [attr.aria-label]="'map.credits.show' | transloco"
+  (click)="toggle()"
+>
+  <span aria-hidden="true">i</span>
+</button>

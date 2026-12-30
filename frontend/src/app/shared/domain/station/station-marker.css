@@ -36,6 +36,9 @@
   position: absolute;
   top: -5px;
   left: 17px;
+  border-radius: 1px;
+  background: var(--marker-name-background, transparent);
+  box-shadow: 0 0 0 3px var(--marker-name-background, transparent);
   color: var(--ink-secondary);
   font-size: 13px;
   white-space: nowrap;
