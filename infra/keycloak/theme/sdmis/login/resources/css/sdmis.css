@@ -1,0 +1,296 @@
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../fonts/bricolage-grotesque-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* Mêmes valeurs que frontend/src/styles/tokens.css */
+:root {
+  --ink: #1b1b1d;
+  --ink-secondary: #46464b;
+  --surface: #ffffff;
+  --background-strong: #f3f3f4;
+  --field-line: #8b8b91;
+  --navy: #14233c;
+  --navy-hover: #1d3050;
+  --brand-red: #ed1c24;
+  --alert-hover: #a80f16;
+  --alert-background: #fdecec;
+  --radius-small: 7px;
+
+  --pf-v5-global--FontFamily--text: 'Atkinson Hyperlegible Next', Verdana, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--FontSize--md: 16px;
+  --pf-v5-global--Color--100: var(--ink);
+  --pf-v5-global--primary-color--100: var(--navy);
+  --pf-v5-global--link--Color: var(--navy);
+}
+
+.login-pf body {
+  height: auto;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.pf-v5-c-login {
+  display: grid;
+  grid-template-columns: minmax(0, 496px) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 100vh;
+  padding: 0;
+}
+
+.pf-v5-c-login::after {
+  content: '';
+  min-height: 100vh;
+  background: var(--navy) url('../img/lyon.svg') center bottom / cover no-repeat;
+}
+
+.pf-v5-c-login__container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: none;
+  margin: 0;
+  padding: 40px 72px 104px;
+}
+
+.pf-v5-c-login__header {
+  padding: 0;
+  margin: 0 0 40px;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 0 -6px;
+  color: var(--brand-red) !important;
+  font: 800 52px/1 'Bricolage Grotesque', Verdana, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  width: 96px;
+  height: 96px;
+  background: url('../img/sdmis-lion.svg') center / contain no-repeat;
+}
+
+.pf-v5-c-login__main {
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header,
+div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+.pf-v5-c-login__main-body {
+  margin-top: 26px;
+}
+
+#kc-page-title {
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.pf-v5-c-login__main-header-utilities {
+  position: absolute;
+  bottom: 28px;
+  left: 72px;
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control {
+  width: 130px;
+  border: 0;
+  background: var(--background-strong);
+}
+
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control__utilities {
+  align-self: center;
+  padding: 0 12px 0 0;
+}
+
+.pf-v5-c-form {
+  gap: 20px;
+}
+
+.pf-v5-c-form__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-v5-c-form__label-text {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pf-v5-c-form-control {
+  min-height: 48px;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: 45px;
+  border-radius: var(--radius-small);
+  outline: 0;
+  background: none;
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--navy);
+  box-shadow: 0 0 0 2px var(--navy);
+}
+
+.pf-v5-c-input-group {
+  position: relative;
+}
+
+.pf-v5-c-input-group input {
+  padding-inline-end: 52px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-input-group__item:last-child {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.pf-v5-c-button.pf-m-control {
+  width: 44px;
+  height: 44px;
+  background: none;
+  color: var(--ink-secondary);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  min-height: 50px;
+  border-radius: var(--radius-small);
+  background: var(--navy);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--navy-hover);
+}
+
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-check__input:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-form-control:has([aria-invalid='true']) {
+  border-color: var(--alert-hover);
+}
+
+/* L'erreur se lit avant le champ. */
+[id^='input-error-container-'] {
+  order: -1;
+}
+
+[id^='input-error-container-'] .pf-v5-c-form__helper-text {
+  margin: 0 0 18px;
+  padding: 13px 14px;
+  border-radius: 8px;
+  background: var(--alert-background);
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error {
+  color: var(--alert-hover);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.pf-v5-c-form-control__icon.pf-m-status {
+  display: none;
+}
+
+.pf-v5-c-alert {
+  margin-bottom: 22px !important;
+  border: 0;
+  border-radius: 8px;
+  background: var(--background-strong);
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  background: var(--alert-background);
+}
+
+.pf-v5-c-alert__title,
+.pf-v5-c-alert__icon {
+  color: var(--ink);
+  font-weight: 400;
+}
+
+.pf-v5-c-alert.pf-m-danger .pf-v5-c-alert__icon {
+  color: var(--alert-hover);
+}
+
+.forgotten-password {
+  margin-top: 20px;
+  color: var(--ink-secondary);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.forgotten-password strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+@media (max-width: 820px) {
+  .pf-v5-c-login {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-v5-c-login::after {
+    display: none;
+  }
+
+  .pf-v5-c-login__container {
+    justify-content: flex-start;
+    padding: 28px 24px 104px;
+  }
+
+  .pf-v5-c-login__header {
+    margin-bottom: 28px;
+  }
+
+  .pf-v5-c-login__main-header-utilities {
+    left: 24px;
+  }
+}

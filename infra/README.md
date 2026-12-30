@@ -5,7 +5,7 @@ Ce qui assemble et déploie tous les services :
 - `docker-compose.yml` : le serveur. Traefik (certificats Let's Encrypt), PostgreSQL + PostGIS, Keycloak, App QG, backend et service de décision.
 - `docker-compose.local.yml` : le poste de développement. PostgreSQL et Keycloak seulement.
 - `postgres/` : création des bases et des rôles SQL. Les tables viennent des migrations du backend.
-- `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console. `keycloak/local/` : compte de démonstration, absent de l'image du serveur.
+- `keycloak/` : realm `sdmis` (rôles et clients) et script de préparation de la console. `keycloak/theme/` : page de connexion ([`README`](keycloak/theme/README.md)). `keycloak/local/` : compte de démonstration, absent de l'image du serveur.
 - Les images de l'App QG et des services Java viennent de `frontend/Dockerfile` et `java/Dockerfile`.
 
 À venir :

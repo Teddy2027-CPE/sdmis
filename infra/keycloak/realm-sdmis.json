@@ -2,6 +2,7 @@
   "realm": "sdmis",
   "displayName": "SDMIS, projet CPE Lyon",
   "enabled": true,
+  "loginTheme": "sdmis",
   "sslRequired": "external",
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
