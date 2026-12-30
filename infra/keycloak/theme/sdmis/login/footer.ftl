@@ -36,4 +36,7 @@
       </ul>
     </details>
   </#if>
+  <#if (client.baseUrl)?has_content>
+    <p class="legal-notice"><a href="${client.baseUrl}legal-notice">${msg("legalNotice")}</a></p>
+  </#if>
 </#macro>

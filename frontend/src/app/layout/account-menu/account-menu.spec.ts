@@ -19,7 +19,7 @@ describe('AccountMenu', () => {
       providers: [provideTestTranslations(), provideFakeKeycloak(keycloak)],
     });
     await TestBed.inject(LanguageService).choose('fr');
-    await TestBed.inject(AuthenticationService).start();
+    await TestBed.inject(AuthenticationService).start({ signInRequired: true });
     fixture = TestBed.createComponent(AccountMenu);
     await fixture.whenStable();
   });

@@ -38,5 +38,9 @@ export const navigation = {
 
 export const navigationEntries: readonly NavigationEntry[] = Object.values(navigation);
 
-/** Hors du menu principal : ouverte depuis le menu du compte, pour tous les rôles. */
+/** Hors du menu principal : ouverte depuis le menu du compte et la page de connexion, même sans compte. */
 export const legalNoticePath = 'legal-notice';
+
+export function isPublicPage(address: string): boolean {
+  return address.split(/[?#]/)[0] === `/${legalNoticePath}`;
+}

@@ -22,14 +22,17 @@ export class AuthenticationService {
   readonly user = this.authenticatedUser.asReadonly();
   readonly hasSignInFailed = this.signInFailed.asReadonly();
 
-  async start(): Promise<void> {
+  async start(options: { signInRequired: boolean }): Promise<void> {
     try {
-      await this.keycloak.init({
-        onLoad: 'login-required',
+      const isSignedIn = await this.keycloak.init({
+        onLoad: options.signInRequired ? 'login-required' : 'check-sso',
         pkceMethod: 'S256',
         checkLoginIframe: false,
         locale: this.language.current(),
       });
+      if (!isSignedIn) {
+        return;
+      }
       const token = parseDto(tokenSchema, this.keycloak.tokenParsed, 'the Keycloak token');
       this.authenticatedUser.set(toAuthenticatedUser(token));
     } catch (error) {

@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { of } from 'rxjs';
-import { createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
+import { FakeKeycloak, createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
 import { FakeStomp, provideFakeStomp } from '../testing/fake-stomp';
 import { provideTestTranslations } from '../testing/translations';
 import { routes } from './app.routes';
@@ -14,11 +14,25 @@ import { LanguageService } from './core/language/language.service';
 import { IncidentApi } from './shared/domain/incident/incident-api';
 
 async function openAs(roles: string[], address: string): Promise<HTMLElement> {
+  return open(createFakeKeycloak(...roles), address, { signInRequired: true });
+}
+
+async function openAsVisitor(address: string): Promise<HTMLElement> {
+  const keycloak = createFakeKeycloak();
+  keycloak.init.mockResolvedValue(false);
+  return open(keycloak, address, { signInRequired: false });
+}
+
+async function open(
+  keycloak: FakeKeycloak,
+  address: string,
+  options: { signInRequired: boolean },
+): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes, withComponentInputBinding()),
       provideTestTranslations(),
-      provideFakeKeycloak(createFakeKeycloak(...roles)),
+      provideFakeKeycloak(keycloak),
       provideHttpClient(),
       provideHttpClientTesting(),
       provideFakeStomp(new FakeStomp()),
@@ -30,7 +44,7 @@ async function openAs(roles: string[], address: string): Promise<HTMLElement> {
     ],
   });
   await TestBed.inject(LanguageService).choose('fr');
-  await TestBed.inject(AuthenticationService).start();
+  await TestBed.inject(AuthenticationService).start(options);
   const harness = await RouterTestingHarness.create(address);
   return harness.fixture.nativeElement as HTMLElement;
 }
@@ -80,5 +94,23 @@ describe('routes', () => {
     expect(page.querySelector('h1')?.textContent).toBe('Mentions légales');
     expect(page.querySelector('a[href="https://www.openstreetmap.org/copyright"]')).not.toBeNull();
     expect(page.querySelector('tbody')?.textContent).toContain('Métropole de Lyon');
+  });
+
+  it('tells who runs the website and how long personal data is kept', async () => {
+    const page = await openAs(['operator'], '/legal-notice');
+
+    expect(page.textContent).toContain('netcup GmbH');
+    expect(page.textContent).toContain('15 janvier 2028');
+    expect(page.querySelector('a[href^="mailto:"]')).not.toBeNull();
+    expect(page.querySelector('a[href^="https://www.cnil.fr/"]')).not.toBeNull();
+    expect(page.querySelector('a[href="./"]')).toBeNull();
+  });
+
+  it('shows the legal notice and a way to sign in to visitors', async () => {
+    const page = await openAsVisitor('/legal-notice');
+
+    expect(page.querySelector('h1')?.textContent).toBe('Mentions légales');
+    expect(page.querySelector('a[href="./"]')?.textContent.trim()).toBe('Se connecter');
+    expect(page.querySelector('nav a')).toBeNull();
   });
 });
