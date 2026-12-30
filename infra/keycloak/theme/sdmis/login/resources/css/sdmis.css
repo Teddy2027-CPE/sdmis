@@ -206,6 +206,25 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
   background: var(--navy-hover);
 }
 
+#backToApplication {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: 26px;
+  border-radius: var(--radius-small);
+  background: var(--navy);
+  color: var(--surface);
+  font-size: 17px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#backToApplication:hover {
+  background: var(--navy-hover);
+}
+
+#backToApplication:focus-visible,
 .pf-v5-c-button:focus-visible,
 .pf-v5-c-check__input:focus-visible {
   outline: 3px solid var(--navy);
