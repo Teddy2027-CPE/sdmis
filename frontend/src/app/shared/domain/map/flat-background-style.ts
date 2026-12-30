@@ -4,8 +4,9 @@ import type {
   LayerSpecification,
   StyleSpecification,
 } from 'maplibre-gl';
+import type { Theme } from '../../../core/theme/theme';
 
-const palette = {
+const lightPalette = {
   land: '#eef1f5',
   green: '#dfe9e2',
   building: '#e1e6ed',
@@ -19,6 +20,25 @@ const palette = {
   placeName: '#46546a',
   nameHalo: '#f4f6f9',
 };
+
+type Palette = Readonly<Record<keyof typeof lightPalette, string>>;
+
+const darkPalette: Palette = {
+  land: '#131e35',
+  green: '#152a35',
+  building: '#1a2844',
+  water: '#0d3b66',
+  waterName: '#8fbde6',
+  rail: '#33476a',
+  road: '#2c3f62',
+  roadEdge: '#0f182b',
+  motorway: '#4c658f',
+  motorwayEdge: '#0f182b',
+  placeName: '#c6d4e6',
+  nameHalo: '#0f182b',
+};
+
+const palettes: Readonly<Record<Theme, Palette>> = { light: lightPalette, dark: darkPalette };
 
 type RoadWidths = readonly [atZoom10: number, atZoom13: number, atZoom16: number];
 
@@ -56,7 +76,7 @@ function road(
 
 const localName: ExpressionSpecification = ['coalesce', ['get', 'name:fr'], ['get', 'name']];
 
-function placeName(placeClass: string[], size: number): LayerSpecification {
+function placeName(palette: Palette, placeClass: string[], size: number): LayerSpecification {
   return {
     id: `name-${placeClass[0]}`,
     type: 'symbol',
@@ -78,97 +98,100 @@ function placeName(placeClass: string[], size: number): LayerSpecification {
   };
 }
 
-export const flatBackgroundStyle: StyleSpecification = {
-  version: 8,
-  glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-  sources: { map: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
-  layers: [
-    { id: 'land', type: 'background', paint: { 'background-color': palette.land } },
-    {
-      id: 'green',
-      type: 'fill',
-      source: 'map',
-      'source-layer': 'landcover',
-      filter: matchClasses('wood', 'grass'),
-      paint: { 'fill-color': palette.green },
-    },
-    {
-      id: 'park',
-      type: 'fill',
-      source: 'map',
-      'source-layer': 'park',
-      paint: { 'fill-color': palette.green, 'fill-opacity': 0.6 },
-    },
-    {
-      id: 'building',
-      type: 'fill',
-      source: 'map',
-      'source-layer': 'building',
-      minzoom: 13,
-      paint: { 'fill-color': palette.building },
-    },
-    {
-      id: 'water',
-      type: 'fill',
-      source: 'map',
-      'source-layer': 'water',
-      paint: { 'fill-color': palette.water },
-    },
-    {
-      id: 'rail',
-      type: 'line',
-      source: 'map',
-      'source-layer': 'transportation',
-      filter: matchClasses('rail'),
-      paint: { 'line-color': palette.rail, 'line-width': 1 },
-    },
-    road('street', ['minor', 'service'], palette.road, [0, 0.7, 6]),
-    road('avenue-edge', ['tertiary', 'secondary'], palette.roadEdge, [1, 3.4, 11.4]),
-    road('boulevard-edge', ['primary', 'trunk'], palette.roadEdge, [1.8, 4.6, 14.6]),
-    road('avenue', ['tertiary', 'secondary'], palette.road, [0.3, 2, 10]),
-    road('boulevard', ['primary', 'trunk'], palette.road, [1, 3, 13]),
-    road('motorway-edge', ['motorway'], palette.motorwayEdge, [2.3, 5.6, 15.6]),
-    road('motorway', ['motorway'], palette.motorway, [1.5, 4, 14]),
-    {
-      id: 'street-name',
-      type: 'symbol',
-      source: 'map',
-      'source-layer': 'transportation_name',
-      minzoom: 14.5,
-      layout: {
-        'symbol-placement': 'line',
-        'text-field': localName,
-        'text-font': ['Noto Sans Regular'],
-        'text-size': 11.5,
+export function createFlatBackgroundStyle(theme: Theme): StyleSpecification {
+  const palette = palettes[theme];
+  return {
+    version: 8,
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: { map: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    layers: [
+      { id: 'land', type: 'background', paint: { 'background-color': palette.land } },
+      {
+        id: 'green',
+        type: 'fill',
+        source: 'map',
+        'source-layer': 'landcover',
+        filter: matchClasses('wood', 'grass'),
+        paint: { 'fill-color': palette.green },
       },
-      paint: {
-        'text-color': palette.placeName,
-        'text-halo-color': palette.nameHalo,
-        'text-halo-width': 1.4,
+      {
+        id: 'park',
+        type: 'fill',
+        source: 'map',
+        'source-layer': 'park',
+        paint: { 'fill-color': palette.green, 'fill-opacity': 0.6 },
       },
-    },
-    {
-      id: 'river-name',
-      type: 'symbol',
-      source: 'map',
-      'source-layer': 'waterway',
-      filter: matchClasses('river'),
-      layout: {
-        'symbol-placement': 'line',
-        'symbol-spacing': 400,
-        'text-field': localName,
-        'text-font': ['Noto Sans Italic'],
-        'text-letter-spacing': 0.15,
-        'text-size': 14,
+      {
+        id: 'building',
+        type: 'fill',
+        source: 'map',
+        'source-layer': 'building',
+        minzoom: 13,
+        paint: { 'fill-color': palette.building },
       },
-      paint: {
-        'text-color': palette.waterName,
-        'text-halo-color': palette.nameHalo,
-        'text-halo-width': 1.6,
+      {
+        id: 'water',
+        type: 'fill',
+        source: 'map',
+        'source-layer': 'water',
+        paint: { 'fill-color': palette.water },
       },
-    },
-    placeName(['suburb'], 11.5),
-    placeName(['town', 'village'], 13),
-    placeName(['city'], 17),
-  ],
-};
+      {
+        id: 'rail',
+        type: 'line',
+        source: 'map',
+        'source-layer': 'transportation',
+        filter: matchClasses('rail'),
+        paint: { 'line-color': palette.rail, 'line-width': 1 },
+      },
+      road('street', ['minor', 'service'], palette.road, [0, 0.7, 6]),
+      road('avenue-edge', ['tertiary', 'secondary'], palette.roadEdge, [1, 3.4, 11.4]),
+      road('boulevard-edge', ['primary', 'trunk'], palette.roadEdge, [1.8, 4.6, 14.6]),
+      road('avenue', ['tertiary', 'secondary'], palette.road, [0.3, 2, 10]),
+      road('boulevard', ['primary', 'trunk'], palette.road, [1, 3, 13]),
+      road('motorway-edge', ['motorway'], palette.motorwayEdge, [2.3, 5.6, 15.6]),
+      road('motorway', ['motorway'], palette.motorway, [1.5, 4, 14]),
+      {
+        id: 'street-name',
+        type: 'symbol',
+        source: 'map',
+        'source-layer': 'transportation_name',
+        minzoom: 14.5,
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': localName,
+          'text-font': ['Noto Sans Regular'],
+          'text-size': 11.5,
+        },
+        paint: {
+          'text-color': palette.placeName,
+          'text-halo-color': palette.nameHalo,
+          'text-halo-width': 1.4,
+        },
+      },
+      {
+        id: 'river-name',
+        type: 'symbol',
+        source: 'map',
+        'source-layer': 'waterway',
+        filter: matchClasses('river'),
+        layout: {
+          'symbol-placement': 'line',
+          'symbol-spacing': 400,
+          'text-field': localName,
+          'text-font': ['Noto Sans Italic'],
+          'text-letter-spacing': 0.15,
+          'text-size': 14,
+        },
+        paint: {
+          'text-color': palette.waterName,
+          'text-halo-color': palette.nameHalo,
+          'text-halo-width': 1.6,
+        },
+      },
+      placeName(palette, ['suburb'], 11.5),
+      placeName(palette, ['town', 'village'], 13),
+      placeName(palette, ['city'], 17),
+    ],
+  };
+}

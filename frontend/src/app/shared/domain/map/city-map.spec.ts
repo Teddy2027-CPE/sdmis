@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, firstValueFrom } from 'rxjs';
 import { createIncident } from '../../../../testing/incidents';
 import { provideTestTranslations } from '../../../../testing/translations';
+import { provideFakeTheme } from '../../../../testing/fake-theme';
 import type { Position } from '../incident/incident.dto';
 import { CityMap } from './city-map';
 import { CITY_SCENE_LOADER, SceneLoader, SceneOptions } from './city-scene-loader';
@@ -33,7 +34,11 @@ describe('CityMap', () => {
   beforeEach(async () => {
     loadScene = vi.fn<SceneLoader>(async (container) => (scene = new FakeScene(container)));
     TestBed.configureTestingModule({
-      providers: [provideTestTranslations(), { provide: CITY_SCENE_LOADER, useValue: loadScene }],
+      providers: [
+        provideTestTranslations(),
+        provideFakeTheme(),
+        { provide: CITY_SCENE_LOADER, useValue: loadScene },
+      ],
     });
     fixture = TestBed.createComponent(CityMap);
     element = fixture.nativeElement as HTMLElement;

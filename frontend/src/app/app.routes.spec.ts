@@ -7,6 +7,7 @@ import { of } from 'rxjs';
 import { FakeKeycloak, createFakeKeycloak, provideFakeKeycloak } from '../testing/fake-keycloak';
 import { FakeStomp, provideFakeStomp } from '../testing/fake-stomp';
 import { provideTestTranslations } from '../testing/translations';
+import { provideFakeTheme } from '../testing/fake-theme';
 import { routes } from './app.routes';
 import { AuthenticationService } from './core/auth/authentication.service';
 import { RUNTIME_CONFIG } from './core/config/runtime-config';
@@ -32,6 +33,7 @@ async function open(
     providers: [
       provideRouter(routes, withComponentInputBinding()),
       provideTestTranslations(),
+      provideFakeTheme(),
       provideFakeKeycloak(keycloak),
       provideHttpClient(),
       provideHttpClientTesting(),

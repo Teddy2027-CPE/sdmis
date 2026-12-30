@@ -24,6 +24,18 @@
         </button>
       }
     </app-menu-group>
+    <app-menu-group [heading]="'account.theme' | transloco">
+      @for (option of themeChoices; track option) {
+        <button
+          type="button"
+          appMenuChoice
+          [checked]="option === theme.choice()"
+          (chosen)="theme.choose(option)"
+        >
+          {{ 'theme.' + option | transloco }}
+        </button>
+      }
+    </app-menu-group>
     <button type="button" appMenuItem separated (chosen)="openLegalNotice()">
       {{ 'legalNotice.title' | transloco }}
     </button>

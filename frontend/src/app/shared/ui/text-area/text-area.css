@@ -28,7 +28,7 @@ textarea {
 }
 
 textarea:focus-visible {
-  border-color: var(--navy);
-  outline: 2px solid var(--navy);
+  border-color: var(--action);
+  outline: 2px solid var(--action);
   outline-offset: 0;
 }

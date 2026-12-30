@@ -19,6 +19,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
+import { ThemeService } from '../../../core/theme/theme.service';
 import { Icon } from '../../ui/icon/icon';
 import { IconName } from '../../ui/icon/icons';
 import { Notice } from '../../ui/notice/notice';
@@ -65,7 +66,8 @@ export class CityMap {
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly loadScene = inject(CITY_SCENE_LOADER);
 
-  private readonly flatMap = signal<MapSurface | null>(null);
+  private readonly theme = inject(ThemeService).current;
+  private readonly flatMap = signal<FlatMap | null>(null);
   private readonly scene = signal<MapSurface | null>(null);
   private readonly sceneLoading = signal<AbortController | null>(null);
 
@@ -86,6 +88,7 @@ export class CityMap {
         new FlatMap(this.flatCanvas().nativeElement, (coordinates) => this.pick(coordinates)),
       ),
     );
+    effect(() => void this.flatMap()?.showTheme(this.theme()));
     effect((onCleanup) => {
       const surface = this.surface();
       if (surface) {

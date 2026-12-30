@@ -3,7 +3,7 @@
 }
 
 .empty {
-  --station-color: var(--severity-high);
+  --station-color: var(--severity-high-text);
 }
 
 .building {

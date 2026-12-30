@@ -16,6 +16,10 @@
   filter: grayscale(1) opacity(0.6);
 }
 
+.canvas ::ng-deep .raster-background.dark {
+  filter: grayscale(1) invert(1) opacity(0.35);
+}
+
 .scene {
   --marker-name-background: var(--surface);
   z-index: 1;
@@ -33,6 +37,10 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.scene ::ng-deep canvas {
+  filter: var(--map-photo-filter);
 }
 
 .scene ::ng-deep .scene-markers {

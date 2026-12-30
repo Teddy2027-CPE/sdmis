@@ -6,6 +6,8 @@ import { AuthenticationService } from '../../core/auth/authentication.service';
 import { LanguageService } from '../../core/language/language.service';
 import { supportedLanguages } from '../../core/language/supported-languages';
 import { legalNoticePath } from '../../core/navigation/navigation';
+import { themeChoices } from '../../core/theme/theme';
+import { ThemeService } from '../../core/theme/theme.service';
 import { Icon } from '../../shared/ui/icon/icon';
 import { Menu, MenuChoice, MenuGroup, MenuItem } from '../../shared/ui/menu/menu';
 
@@ -19,6 +21,8 @@ export class AccountMenu {
   protected readonly authentication = inject(AuthenticationService);
   protected readonly language = inject(LanguageService);
   protected readonly supportedLanguages = supportedLanguages;
+  protected readonly theme = inject(ThemeService);
+  protected readonly themeChoices = themeChoices;
   private readonly router = inject(Router);
 
   protected async openLegalNotice(): Promise<void> {

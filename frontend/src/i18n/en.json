@@ -10,11 +10,17 @@
   "account": {
     "open": "{{ name }}'s account",
     "language": "Language",
+    "theme": "Theme",
     "signOut": "Sign out"
   },
   "language": {
     "fr": "Français",
     "en": "English"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "device": "Same as device"
   },
   "map": {
     "label": "Map of Lyon and Villeurbanne",
@@ -208,7 +214,7 @@
     "dataFictional": "This website is a demonstration: do not enter any information about a real victim or a real incident.",
     "dataMap": "Map backgrounds come from external services, listed below, which receive the IP address of your browser.",
     "cookiesTitle": "Cookies",
-    "cookies": "The website only uses the cookies needed to sign in, and remembers the chosen language in your browser. There is no advertising and no audience measurement.",
+    "cookies": "The website only uses the cookies needed to sign in and one cookie for the chosen theme. The chosen language is remembered in your browser. There is no advertising and no audience measurement.",
     "mapSources": "Map sources",
     "source": "Source",
     "usage": "Used for",
