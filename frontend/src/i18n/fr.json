@@ -38,6 +38,11 @@
     "sceneUnavailable": "La vue 3D n'a pas pu s'ouvrir.",
     "sceneUnavailableHint": "La carte à plat reste utilisable. Vous pouvez réessayer plus tard.",
     "sources": {
+      "stations": {
+        "label": "SDMIS",
+        "usage": "Nom, adresse et position des casernes (septembre 2023)",
+        "license": "Licence Ouverte"
+      },
       "openStreetMap": {
         "label": "© OpenStreetMap",
         "usage": "Données de la carte à plat",
@@ -171,6 +176,21 @@
     "computing": "Proposition en calcul",
     "none": "Aucune proposition. Choisissez les véhicules à envoyer."
   },
+  "crew": {
+    "title": "Équipages",
+    "size": "{{ size }} sur {{ minimum }} pompiers",
+    "waiting": "Alertés, en attente",
+    "complete": "Complet",
+    "reduced": "Réduit, accepté",
+    "incomplete": "Incomplet",
+    "departedIncomplete": "Parti incomplet",
+    "nobodyLeft": "Plus aucun pompier disponible pour {{ vehicle }}",
+    "nobodyLeftDescription": "Relancez les alertes, y compris vers ceux qui ont refusé, ou acceptez un équipage réduit.",
+    "resendAlerts": "Relancer les alertes",
+    "acceptReduced": "Accepter l'équipage réduit",
+    "alertsResent": "Alertes relancées",
+    "reducedAccepted": "Équipage réduit accepté"
+  },
   "unansweredOrder": {
     "missionOrder": "Ordre de mission sans réponse : {{ vehicles }}",
     "cancellation": "Annulation sans réponse : {{ vehicles }}",
@@ -186,6 +206,7 @@
     "contact": "Contact :",
     "dataTitle": "Données personnelles",
     "dataKept": "Pour chaque compte, nous gardons le nom, l'identifiant, le rôle, l'adresse e-mail si elle est renseignée, et les incidents déclarés avec leur date. Les journaux techniques contiennent aussi des adresses IP.",
+    "dataFirefighters": "Pour un pompier, nous gardons aussi sa caserne, sa disponibilité, les alertes reçues et ses réponses. L'identifiant de son téléphone est transmis à Firebase (Google), qui affiche les notifications ; elles ne contiennent ni nom ni adresse.",
     "dataPurpose": "Ces données servent seulement à faire fonctionner et à protéger le site (intérêt légitime de l'équipe). Seule l'équipe du projet y a accès, et elles ne sont jamais vendues.",
     "dataRetention": "Elles sont effacées au plus tard le 15 janvier 2028, un an après la fin du projet. Ensuite, le site ne contient plus que des données fictives.",
     "dataRights": "Vous pouvez demander à consulter, corriger ou effacer vos données, ou vous opposer à leur utilisation, en écrivant à l'adresse de contact ci-dessus.",

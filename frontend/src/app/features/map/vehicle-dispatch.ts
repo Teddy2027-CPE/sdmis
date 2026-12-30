@@ -5,12 +5,15 @@ import { Problem, readProblem } from '../../core/api/problem.dto';
 import type { Incident } from '../../shared/domain/incident/incident.dto';
 import { DispatchApi } from '../../shared/domain/intervention/dispatch-api';
 import type { Proposal } from '../../shared/domain/intervention/proposal.dto';
+import { VehicleCrewApi } from '../../shared/domain/intervention/vehicle-crew-api';
+import type { VehicleCrew } from '../../shared/domain/intervention/vehicle-crew.dto';
 
 type Refusal = Pick<Problem, 'title' | 'detail'> & Partial<Pick<Problem, 'code'>>;
 
 @Injectable()
 export class VehicleDispatch {
   private readonly dispatchApi = inject(DispatchApi);
+  private readonly vehicleCrewApi = inject(VehicleCrewApi);
   private readonly transloco = inject(TranslocoService);
   private readonly openedIncidentId = signal<number | null>(null);
   private readonly pendingRequest = signal(false);
@@ -44,6 +47,14 @@ export class VehicleDispatch {
 
   reject(proposal: Proposal): void {
     this.run(this.dispatchApi.reject(proposal), 'dispatch.rejected');
+  }
+
+  resendAlerts(crew: VehicleCrew): void {
+    this.run(this.vehicleCrewApi.resendAlerts(crew), 'crew.alertsResent');
+  }
+
+  acceptReducedCrew(crew: VehicleCrew): void {
+    this.run(this.vehicleCrewApi.acceptReducedCrew(crew), 'crew.reducedAccepted');
   }
 
   private run(request: Observable<null>, confirmationKey: string): void {

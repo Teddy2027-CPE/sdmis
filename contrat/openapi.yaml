@@ -778,7 +778,7 @@ components:
             detail: Reconnectez-vous.
             code: UNAUTHENTICATED
     Forbidden:
-      description: Rôle insuffisant (`ACCESS_DENIED`), ou compte désactivé ou inconnu du QG (`INACTIVE_ACCOUNT`)
+      description: Rôle insuffisant (`ACCESS_DENIED`), ou compte désactivé ou inconnu du QG (`ACCOUNT_NOT_PROVISIONED`)
       content:
         application/problem+json:
           schema: { $ref: "#/components/schemas/Problem" }
@@ -787,7 +787,7 @@ components:
             title: Accès refusé
             status: 403
             detail: Votre compte n'est pas actif, contactez l'administrateur.
-            code: INACTIVE_ACCOUNT
+            code: ACCOUNT_NOT_PROVISIONED
     NotFound:
       description: N'existe pas, ou n'est pas visible par ce pompier
       content:
@@ -825,7 +825,7 @@ components:
         code:
           type: string
           description: |
-            `INVALID_REQUEST`, `UNAUTHENTICATED`, `ACCESS_DENIED`, `INACTIVE_ACCOUNT`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED`, `STALE_VERSION`, `STATUS_LOCKED`, `ALERT_EXPIRED`, `ALERT_ALREADY_HANDLED`, `VEHICLE_NOT_DISPATCHED`, `INCIDENT_CLOSED`, `MISSION_FULL`, `MISSION_OVERLAP`, `MISSION_CLOSED`, `REGISTRATION_CONFIRMED`, `INVALID_FRAME`, `UNKNOWN_VEHICLE`, `INTERNAL_ERROR`
+            `INVALID_REQUEST`, `UNAUTHENTICATED`, `ACCESS_DENIED`, `ACCOUNT_NOT_PROVISIONED`, `RESOURCE_NOT_FOUND`, `IDEMPOTENCY_KEY_REUSED`, `STALE_VERSION`, `STATUS_LOCKED`, `ALERT_EXPIRED`, `ALERT_ALREADY_HANDLED`, `VEHICLE_NOT_DISPATCHED`, `INCIDENT_CLOSED`, `MISSION_FULL`, `MISSION_OVERLAP`, `MISSION_CLOSED`, `REGISTRATION_CONFIRMED`, `INVALID_FRAME`, `UNKNOWN_VEHICLE`, `INTERNAL_ERROR`
 
     Position:
       type: object

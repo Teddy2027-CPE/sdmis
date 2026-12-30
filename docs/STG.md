@@ -66,12 +66,16 @@ Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs,
 | --- | --- | --- |
 | `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
 | `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
-| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions et les ordres sans réponse |
+| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions, les ordres sans réponse et les équipages |
 | `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
 
 ### 3.3 App Pompier
 
 HTTPS sur la 4G, en-tête `Idempotency-Key` sur chaque `POST`, clé gardée 24 h (C16). Notifications par Firebase Cloud Messaging : la notification ne contient qu'un type et un identifiant, le détail est lu par l'API (C17).
+
+**Alertes (UC07).** À l'engagement, le backend alerte autant de pompiers qu'il en manque à chaque véhicule, en commençant par sa caserne. Une tâche vérifie les délais chaque seconde : après 2 minutes sans réponse, le pompier suivant est alerté. S'il n'y a plus personne, l'App QG propose de relancer ou d'accepter un équipage réduit. Le retour du véhicule, sa panne ou l'annulation libère l'équipage. Désactivé par défaut (`FIREFIGHTER_MOBILIZATION_ENABLED`).
+
+**Connexion.** Client Keycloak `firefighter-app`, retour dans l'application par `fr.cpe.sdmis.firefighter:/signed-in` (🤝 adresse à confirmer par l'équipe Mobile).
 
 ### 3.4 Simulation
 
@@ -234,7 +238,7 @@ Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + 
 - **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5). Un test (`AccessRulesTest`) liste les rôles de chaque route et vérifie que tous les autres sont refusés : une route ajoutée sans y figurer le fait échouer.
 - **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH. La page de connexion est celle de Keycloak, aux couleurs du SDMIS, claire ou sombre selon l'appareil ou le choix de la personne (`infra/keycloak/theme/`) : l'App QG ne voit jamais le mot de passe.
 - **Essais de mot de passe :** après 5 échecs, le compte est bloqué 1 minute, puis plus longtemps, 5 minutes au plus. Le blocage reste court exprès : quelqu'un qui se trompe volontairement ne doit pas priver un opérateur de son compte. Traefik refuse aussi plus de 5 envois du formulaire par seconde et par adresse (`429`), avec une marge de 20.
-- **Données personnelles (C36) :** comptes, incidents déclarés et adresses IP des journaux, effacés à la main au plus tard le 15/01/2028, un an après la fin du projet. Ensuite, données fictives seulement. Pas de bandeau de cookies : seuls ceux de la connexion et celui du thème choisi (`sdmis.theme`) sont utilisés. La page « Mentions légales » se lit sans compte, depuis la page de connexion ; la compléter dès qu'une nouvelle donnée ou un nouveau service extérieur (Firebase) est ajouté.
+- **Données personnelles (C36) :** comptes, incidents déclarés, disponibilité et réponses des pompiers, identifiants de téléphone (transmis à Firebase) et adresses IP des journaux, effacés à la main au plus tard le 15/01/2028, un an après la fin du projet. Ensuite, données fictives seulement. Pas de bandeau de cookies : seuls ceux de la connexion et celui du thème choisi (`sdmis.theme`) sont utilisés. La page « Mentions légales » se lit sans compte, depuis la page de connexion ; la compléter dès qu'une nouvelle donnée ou un nouveau service extérieur (Firebase) est ajouté.
 - **Secrets (C9) :** chiffrés dans le dépôt avec dotenvx (`infra/.env.development`, `infra/.env.production`), clés de lecture hors dépôt. Secrets de la CI dans GitHub Actions Secrets. Chez un client, un `.env` classique hors dépôt. Guide : [`secrets.md`](secrets.md).
 
 ## 7. Qualité

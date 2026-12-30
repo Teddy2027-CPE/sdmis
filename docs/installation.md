@@ -77,7 +77,8 @@ Les trois premières adresses se changent une par une avec `CONTROL_ROOM_HOST`, 
    | Mots de passe PostgreSQL | Un pour l'administrateur `postgres`, puis un par rôle : `sdmis_app`, `sdmis_decision`, `keycloak`. Lus seulement à la création de la base |
    | Compte administrateur Keycloak | Utilisé une seule fois, au premier démarrage |
    | Secrets des clients Keycloak | `gateway`, `backend-admin` |
-   | Compte de service Firebase | Chemin du fichier JSON, hors dépôt |
+   | Compte de service Firebase | Fichier JSON en base64, dans `FIREBASE_ACCOUNT_BASE64`. Vide : pas de notification |
+   | Alertes des pompiers | `FIREFIGHTER_MOBILIZATION_ENABLED=true` quand l'App Pompier est installée |
    | Destination des sauvegardes | Stockage hors du serveur |
 
    Pour générer un mot de passe : `openssl rand -hex 32`.
@@ -189,7 +190,9 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | Le service de décision ne propose rien | `docker compose logs decision` ; vérifier qu'il joint PostgreSQL et OSRM |
 | Pas de temps de trajet réalistes | OSRM arrêté ou données absentes : le service passe au calcul à vol d'oiseau |
 | La passerelle n'envoie rien | Secret du client `gateway`, ou URL de l'API |
-| Les pompiers ne reçoivent pas d'alerte | Compte de service Firebase absent ou invalide : `docker compose logs backend` |
+| Les pompiers ne sont pas alertés | `FIREFIGHTER_MOBILIZATION_ENABLED` n'est pas à `true` |
+| L'App Pompier refuse la connexion | Realm créé avant elle : dans la console (§4), créer le client `firefighter-app` comme dans `infra/keycloak/realm-sdmis.json` |
+| Les téléphones ne sonnent pas | Colonne `result` de la table `push_notification`. Compte de service Firebase absent ou invalide : `docker compose logs backend` |
 
 Ajouter le compte `pompier` à un realm qui existe déjà, depuis `infra/` (mot de passe de l'administrateur de Keycloak demandé) :
 

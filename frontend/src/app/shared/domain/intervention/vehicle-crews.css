@@ -1,0 +1,46 @@
+:host {
+  display: block;
+}
+
+h4 {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: 400;
+}
+
+ul {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 76px 1fr auto;
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 34px;
+  font-size: var(--text-small);
+}
+
+small {
+  display: block;
+  color: var(--ink-secondary);
+  font-size: inherit;
+}
+
+.state {
+  font-weight: var(--weight-strong);
+}
+
+app-notice {
+  grid-column: 1 / -1;
+}
+
+.decisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-small);
+  margin-top: var(--space-small);
+}

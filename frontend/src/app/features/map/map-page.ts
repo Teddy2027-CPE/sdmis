@@ -15,6 +15,7 @@ import { isAwaitingDispatch } from '../../shared/domain/incident/incident-status
 import { DispatchedInterventionFeed } from '../../shared/domain/intervention/dispatched-intervention-feed';
 import type { Proposal } from '../../shared/domain/intervention/proposal.dto';
 import { ProposalFeed } from '../../shared/domain/intervention/proposal-feed';
+import { VehicleCrewApi } from '../../shared/domain/intervention/vehicle-crew-api';
 import { VehicleOrderFeed } from '../../shared/domain/intervention/vehicle-order-feed';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { MapMarker } from '../../shared/domain/map/map-marker';
@@ -126,6 +127,7 @@ export class MapPage {
   protected readonly unansweredOrders = toSignal(inject(VehicleOrderFeed).watchUnansweredOrders(), {
     initialValue: [],
   });
+  protected readonly crews = toSignal(inject(VehicleCrewApi).watchCrews(), { initialValue: [] });
   protected readonly proposedVehicleIds = computed(
     () =>
       new Set(

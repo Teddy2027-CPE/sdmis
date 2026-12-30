@@ -107,6 +107,9 @@
           [unansweredOrders]="unansweredOrders()"
           [sending]="dispatch.sending()"
           (validated)="validate($event)"
+          [crews]="crews()"
+          (alertsResent)="dispatch.resendAlerts($event)"
+          (reducedCrewAccepted)="dispatch.acceptReducedCrew($event)"
           (choiceRequested)="chooseVehicles($event)"
           (opened)="openIncident($event)"
         />

@@ -72,6 +72,7 @@ describe('MapPage incident follow-up', () => {
       { url: `${testApiUrl}/dispatched-interventions`, content: interventions },
       { url: `${testApiUrl}/interventions?status=PROPOSED`, content: [] },
       { url: `${testApiUrl}/vehicle-orders?status=FAILED`, content: [] },
+      { url: `${testApiUrl}/vehicle-crews?status=ACTIVE`, content: [] },
     ];
     for (const { url, content } of answers) {
       for (const request of server.match(url).filter(({ cancelled }) => !cancelled)) {

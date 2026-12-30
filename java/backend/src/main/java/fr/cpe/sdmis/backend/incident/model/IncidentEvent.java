@@ -8,6 +8,7 @@ public record IncidentEvent(
         long incidentId,
         Long interventionId,
         Long vehicleId,
+        Long firefighterId,
         IncidentEventType type,
         Long authorId,
         Instant recordedAt,
@@ -18,6 +19,7 @@ public record IncidentEvent(
     public static IncidentEvent reported(Incident incident, long authorId) {
         return new IncidentEvent(
                 incident.id(),
+                null,
                 null,
                 null,
                 IncidentEventType.INCIDENT_REPORTED,
@@ -31,7 +33,7 @@ public record IncidentEvent(
 
     public static IncidentEvent ofIncident(
             long incidentId, IncidentEventType type, Instant recordedAt, Map<String, Object> details) {
-        return new IncidentEvent(incidentId, null, null, type, null, recordedAt, withVersion(details));
+        return new IncidentEvent(incidentId, null, null, null, type, null, recordedAt, withVersion(details));
     }
 
     public static IncidentEvent ofIntervention(
@@ -40,11 +42,12 @@ public record IncidentEvent(
             IncidentEventType type,
             Instant recordedAt,
             Map<String, Object> details) {
-        return new IncidentEvent(incidentId, interventionId, null, type, null, recordedAt, withVersion(details));
+        return new IncidentEvent(incidentId, interventionId, null, null, type, null, recordedAt, withVersion(details));
     }
 
     public IncidentEvent decidedBy(long operatorId) {
-        return new IncidentEvent(incidentId, interventionId, vehicleId, type, operatorId, recordedAt, details);
+        return new IncidentEvent(
+                incidentId, interventionId, vehicleId, firefighterId, type, operatorId, recordedAt, details);
     }
 
     private static Map<String, Object> withVersion(Map<String, Object> details) {
@@ -54,6 +57,12 @@ public record IncidentEvent(
     }
 
     public IncidentEvent about(long concernedVehicleId) {
-        return new IncidentEvent(incidentId, interventionId, concernedVehicleId, type, authorId, recordedAt, details);
+        return new IncidentEvent(
+                incidentId, interventionId, concernedVehicleId, firefighterId, type, authorId, recordedAt, details);
+    }
+
+    public IncidentEvent concerning(long concernedFirefighterId) {
+        return new IncidentEvent(
+                incidentId, interventionId, vehicleId, concernedFirefighterId, type, authorId, recordedAt, details);
     }
 }

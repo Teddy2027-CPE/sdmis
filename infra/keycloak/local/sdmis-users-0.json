@@ -11,6 +11,72 @@
       "enabled": true,
       "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
       "realmRoles": ["operator"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b01",
+      "username": "demo-firefighter-1",
+      "firstName": "Camille",
+      "lastName": "Martin",
+      "email": "demo-firefighter-1@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b02",
+      "username": "demo-firefighter-2",
+      "firstName": "Sacha",
+      "lastName": "Bernard",
+      "email": "demo-firefighter-2@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b03",
+      "username": "demo-firefighter-3",
+      "firstName": "Alix",
+      "lastName": "Dubois",
+      "email": "demo-firefighter-3@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b04",
+      "username": "demo-firefighter-4",
+      "firstName": "Noa",
+      "lastName": "Moreau",
+      "email": "demo-firefighter-4@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b05",
+      "username": "demo-firefighter-5",
+      "firstName": "Lou",
+      "lastName": "Laurent",
+      "email": "demo-firefighter-5@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
+    },
+    {
+      "id": "5d0a1c52-6f0e-4b7e-9d53-0c6b8f1e2b06",
+      "username": "demo-firefighter-6",
+      "firstName": "Charlie",
+      "lastName": "Simon",
+      "email": "demo-firefighter-6@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "local-password", "temporary": false }],
+      "realmRoles": ["firefighter"]
     }
   ]
 }
