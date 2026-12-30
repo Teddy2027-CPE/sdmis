@@ -15,7 +15,7 @@
 }
 
 .warning app-icon {
-  color: var(--warning);
+  color: var(--warning-text);
 }
 
 .success {

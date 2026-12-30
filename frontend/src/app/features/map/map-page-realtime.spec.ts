@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-keycloak';
 import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { provideTestTranslations } from '../../../testing/translations';
+import { provideFakeTheme } from '../../../testing/fake-theme';
 import { createIncident, houseFire } from '../../../testing/incidents';
 import { createVehicleResponse, partDieuStation } from '../../../testing/vehicles';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
@@ -28,6 +29,7 @@ describe('MapPage in real time', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeTheme(),
         provideFakeKeycloak(createFakeKeycloak('operator')),
         provideFakeStomp(stomp),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl } },

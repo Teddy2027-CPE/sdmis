@@ -5,18 +5,25 @@ import {
   provideFakeKeycloak,
 } from '../../../testing/fake-keycloak';
 import { provideTestTranslations } from '../../../testing/translations';
+import { FakeTheme, createFakeTheme, provideFakeTheme } from '../../../testing/fake-theme';
 import { AuthenticationService } from '../../core/auth/authentication.service';
 import { LanguageService } from '../../core/language/language.service';
 import { AccountMenu } from './account-menu';
 
 describe('AccountMenu', () => {
   let keycloak: FakeKeycloak;
+  let theme: FakeTheme;
   let fixture: ComponentFixture<AccountMenu>;
 
   beforeEach(async () => {
     keycloak = createFakeKeycloak('operator');
+    theme = createFakeTheme();
     TestBed.configureTestingModule({
-      providers: [provideTestTranslations(), provideFakeKeycloak(keycloak)],
+      providers: [
+        provideTestTranslations(),
+        provideFakeTheme(theme),
+        provideFakeKeycloak(keycloak),
+      ],
     });
     await TestBed.inject(LanguageService).choose('fr');
     await TestBed.inject(AuthenticationService).start({ signInRequired: true });
@@ -40,6 +47,12 @@ describe('AccountMenu', () => {
     expect(fixture.nativeElement.querySelector('button').getAttribute('aria-label')).toBe(
       "L. Martin's account",
     );
+  });
+
+  it('changes the theme', async () => {
+    await clickItem('Sombre');
+
+    expect(theme.choose).toHaveBeenCalledExactlyOnceWith('dark');
   });
 
   it('signs the user out', async () => {

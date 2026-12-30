@@ -10,6 +10,7 @@ import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-k
 import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { createIncident, houseFire, testApiUrl } from '../../../testing/incidents';
 import { provideTestTranslations } from '../../../testing/translations';
+import { provideFakeTheme } from '../../../testing/fake-theme';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { LanguageService } from '../../core/language/language.service';
 import type { Incident } from '../../shared/domain/incident/incident.dto';
@@ -29,6 +30,7 @@ describe('MapPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeTheme(),
         provideFakeKeycloak(createFakeKeycloak('operator')),
         provideFakeStomp(new FakeStomp()),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl: testApiUrl } },

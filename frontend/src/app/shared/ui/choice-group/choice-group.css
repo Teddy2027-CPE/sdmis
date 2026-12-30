@@ -44,13 +44,13 @@ label:hover {
 }
 
 label:has(:checked) {
-  border-color: var(--navy);
+  border-color: var(--action);
   background: var(--background-strong);
   font-weight: var(--weight-strong);
 }
 
 label:has(:focus-visible) {
-  outline: 3px solid var(--navy);
+  outline: 3px solid var(--action);
   outline-offset: 2px;
 }
 
@@ -82,15 +82,15 @@ input {
 }
 
 .low {
-  --tone: var(--severity-low);
+  --tone: var(--severity-low-text);
 }
 
 .medium {
-  --tone: var(--severity-medium);
+  --tone: var(--severity-medium-text);
 }
 
 .high {
-  --tone: var(--severity-high);
+  --tone: var(--severity-high-text);
 }
 
 .hint {
@@ -102,7 +102,7 @@ input {
 
 .error {
   margin-top: 7px;
-  color: var(--severity-high);
+  color: var(--severity-high-text);
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
 }

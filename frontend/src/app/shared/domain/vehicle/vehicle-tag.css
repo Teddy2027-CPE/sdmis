@@ -14,27 +14,27 @@
 }
 
 :host(.proposed) {
-  border-color: var(--navy);
+  border-color: var(--vehicle);
   border-style: dashed;
-  color: var(--navy);
+  color: var(--vehicle);
 }
 
 :host(.dispatched) {
   border-width: 2.5px;
-  border-color: var(--navy);
-  color: var(--navy);
+  border-color: var(--vehicle);
+  color: var(--vehicle);
   line-height: 19px;
 }
 
 :host(.moving) {
-  border-color: var(--navy);
-  background: var(--navy);
-  color: var(--on-navy);
+  border-color: var(--vehicle);
+  background: var(--vehicle);
+  color: var(--on-vehicle);
 }
 
 :host(.on-site) {
   background: var(--ink);
-  color: var(--on-navy);
+  color: var(--on-ink);
 }
 
 :host(.returning) {
@@ -43,8 +43,8 @@
 }
 
 :host(.broken) {
-  border-color: var(--severity-high);
-  color: var(--severity-high);
+  border-color: var(--severity-high-text);
+  color: var(--severity-high-text);
 }
 
 :host(.stale) {

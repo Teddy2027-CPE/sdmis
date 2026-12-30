@@ -1,28 +1,24 @@
-import { Layer, Map as LeafletMap, tileLayer } from 'leaflet';
+import { Layer, tileLayer } from 'leaflet';
+import type { Theme } from '../../../core/theme/theme';
 
 const rasterTiles = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 /** Le fond vectoriel demande WebGL. Sans lui, les images d'OpenStreetMap gardent la carte utilisable. */
-export async function addFlatBackground(map: LeafletMap): Promise<void> {
-  let isMapRemoved = false;
-  map.once('unload', () => (isMapRemoved = true));
-  const background = await createVectorBackground().catch(createRasterBackground);
-  if (!isMapRemoved) {
-    background.addTo(map);
-  }
+export function createFlatBackground(theme: Theme): Promise<Layer> {
+  return createVectorBackground(theme).catch(() => createRasterBackground(theme));
 }
 
-async function createVectorBackground(): Promise<Layer> {
+async function createVectorBackground(theme: Theme): Promise<Layer> {
   if (!document.createElement('canvas').getContext('webgl2')) {
     throw new Error('WebGL is unavailable');
   }
-  const [{ maplibreGL }, { flatBackgroundStyle }] = await Promise.all([
+  const [{ maplibreGL }, { createFlatBackgroundStyle }] = await Promise.all([
     import('@maplibre/maplibre-gl-leaflet'),
     import('./flat-background-style'),
   ]);
-  return maplibreGL({ style: flatBackgroundStyle, interactive: false });
+  return maplibreGL({ style: createFlatBackgroundStyle(theme), interactive: false });
 }
 
-function createRasterBackground(): Layer {
-  return tileLayer(rasterTiles, { className: 'raster-background', maxZoom: 19 });
+function createRasterBackground(theme: Theme): Layer {
+  return tileLayer(rasterTiles, { className: `raster-background ${theme}`, maxZoom: 19 });
 }

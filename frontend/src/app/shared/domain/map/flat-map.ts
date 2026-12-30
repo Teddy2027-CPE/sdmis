@@ -1,6 +1,7 @@
-import { LatLngTuple, Map as LeafletMap, divIcon, map as createMap, marker } from 'leaflet';
+import { LatLngTuple, Layer, Map as LeafletMap, divIcon, map as createMap, marker } from 'leaflet';
+import type { Theme } from '../../../core/theme/theme';
 import type { Coordinates } from '../geography/coordinates.dto';
-import { addFlatBackground } from './flat-background';
+import { createFlatBackground } from './flat-background';
 import { flatMapSources } from './map-sources';
 import type { ClickListener, MapSurface, MarkerPlacement, PlacedMarker } from './map-surface';
 
@@ -11,6 +12,8 @@ export class FlatMap implements MapSurface {
   readonly sources = flatMapSources;
 
   private readonly map: LeafletMap;
+  private background: Layer | null = null;
+  private theme: Theme | null = null;
 
   constructor(container: HTMLElement, onClick: ClickListener) {
     this.map = createMap(container, {
@@ -22,7 +25,15 @@ export class FlatMap implements MapSurface {
       const { lat, lng } = latlng.wrap();
       onClick({ lat, lon: lng });
     });
-    void addFlatBackground(this.map);
+  }
+
+  async showTheme(theme: Theme): Promise<void> {
+    this.theme = theme;
+    const background = await createFlatBackground(theme);
+    if (this.theme === theme) {
+      this.background?.remove();
+      this.background = background.addTo(this.map);
+    }
   }
 
   addMarker(placement: MarkerPlacement): PlacedMarker {
@@ -64,6 +75,7 @@ export class FlatMap implements MapSurface {
   }
 
   destroy(): void {
+    this.theme = null;
     this.map.remove();
   }
 }

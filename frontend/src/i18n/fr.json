@@ -10,11 +10,17 @@
   "account": {
     "open": "Compte de {{ name }}",
     "language": "Langue",
+    "theme": "Thème",
     "signOut": "Se déconnecter"
   },
   "language": {
     "fr": "Français",
     "en": "English"
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "device": "Comme l'appareil"
   },
   "map": {
     "label": "Carte de Lyon et Villeurbanne",
@@ -186,7 +192,7 @@
     "dataFictional": "Ce site est une démonstration : n'y saisissez aucune information sur une vraie victime ou un vrai incident.",
     "dataMap": "Les fonds de carte viennent de services extérieurs, cités plus bas, qui reçoivent l'adresse IP de votre navigateur.",
     "cookiesTitle": "Cookies",
-    "cookies": "Le site utilise seulement les cookies nécessaires à la connexion, et retient dans votre navigateur la langue choisie. Il n'y a ni publicité ni mesure d'audience.",
+    "cookies": "Le site utilise seulement les cookies nécessaires à la connexion, et retient dans votre navigateur la langue et le thème choisis. Il n'y a ni publicité ni mesure d'audience.",
     "mapSources": "Sources de la carte",
     "source": "Source",
     "usage": "Utilisation",
