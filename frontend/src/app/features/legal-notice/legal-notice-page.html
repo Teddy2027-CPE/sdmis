@@ -1,5 +1,21 @@
 <app-page [heading]="'legalNotice.title' | transloco">
   <p>{{ 'legalNotice.project' | transloco }}</p>
+  @if (!authentication.user()) {
+    <p>
+      <a appButton href="./">{{ 'legalNotice.signIn' | transloco }}</a>
+    </p>
+  }
+  <h2>{{ 'legalNotice.publisherTitle' | transloco }}</h2>
+  <p>{{ 'legalNotice.publisher' | transloco }}</p>
+  <p>{{ 'legalNotice.host' | transloco }}</p>
+  <h2>{{ 'legalNotice.dataTitle' | transloco }}</h2>
+  <p>{{ 'legalNotice.dataKept' | transloco }}</p>
+  <p>{{ 'legalNotice.dataPurpose' | transloco }}</p>
+  <p>{{ 'legalNotice.dataRetention' | transloco }}</p>
+  <p>{{ 'legalNotice.dataFictional' | transloco }}</p>
+  <p>{{ 'legalNotice.dataMap' | transloco }}</p>
+  <h2>{{ 'legalNotice.cookiesTitle' | transloco }}</h2>
+  <p>{{ 'legalNotice.cookies' | transloco }}</p>
   <h2>{{ 'legalNotice.mapSources' | transloco }}</h2>
   <table appTable>
     <thead>
