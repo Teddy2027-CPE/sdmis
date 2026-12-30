@@ -108,7 +108,7 @@
           "secretData": "{\"value\": \"9L6Dg3cMBJnjO8LZ00rXxlaak9JGmzzF40GbJ3jkAdIvkuR22hsd7tK1HysWreRG7fqBcfL9gd9bASP7hXgaVw==\", \"salt\": \"agiJL2ZA8T5F66pRI7x2sg==\"}"
         }
       ],
-      "realmRoles": ["administrator"]
+      "realmRoles": ["administrator", "operator"]
     },
     {
       "username": "service-account-gateway",

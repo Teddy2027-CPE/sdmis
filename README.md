@@ -10,7 +10,7 @@ App QG : <https://qg.sdmis.christopher-bondier.com>
 
 | Identifiant | Mot de passe | Droits |
 | --- | --- | --- |
-| `pompier` | `pinpon` | Administrateur |
+| `pompier` | `pinpon` | Administrateur et opérateur : toutes les pages |
 
 Le même compte marche aussi en local. Il est public exprès : projet scolaire, données inventées. N'y mettre aucune vraie donnée.
 

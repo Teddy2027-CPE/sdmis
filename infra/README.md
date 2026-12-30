@@ -27,7 +27,7 @@ cd infra
 | PostgreSQL | `localhost:5432`, base `sdmis` | `sdmis_app` ou `sdmis_decision`, mot de passe `local` |
 | Keycloak | `http://localhost:8081`, realm `sdmis` | console `/admin/` : `admin`, mot de passe `local` |
 
-L'App QG lancée sur `http://localhost:4200` peut s'y connecter avec le compte `demo-operator`, mot de passe `local-password`. Sur une base créée avant ce compte, tout remettre à zéro : le realm n'est importé qu'une fois. Le compte administrateur `pompier`, mot de passe `pinpon`, existe partout, serveur compris (`keycloak/realm-sdmis.json`). Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
+L'App QG lancée sur `http://localhost:4200` peut s'y connecter avec le compte `demo-operator`, mot de passe `local-password`. Sur une base créée avant ce compte, tout remettre à zéro : le realm n'est importé qu'une fois. Le compte `pompier` (administrateur et opérateur), mot de passe `pinpon`, existe partout, serveur compris (`keycloak/realm-sdmis.json`). Port déjà pris : `PORT_LOCAL_POSTGRES` et `PORT_LOCAL_KEYCLOAK`. Tout remettre à zéro : `./compose.sh dev down -v`.
 
 Il faut dotenvx et la clé de lecture : [`docs/secrets.md`](../docs/secrets.md). Sous Windows, lancer la commande dans Git Bash ou WSL.
 
