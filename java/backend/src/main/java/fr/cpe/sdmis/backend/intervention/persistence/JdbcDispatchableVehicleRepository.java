@@ -69,9 +69,10 @@ class JdbcDispatchableVehicleRepository implements DispatchableVehicleRepository
                 .list();
     }
 
+    // NO KEY : une ligne d'historique liée au véhicule peut s'écrire pendant ce temps, sinon interblocage (UC07).
     private void lockVehicles(Set<Long> vehicleIds) {
         jdbcClient
-                .sql("SELECT id FROM vehicle WHERE id IN (:vehicleIds) ORDER BY id FOR UPDATE")
+                .sql("SELECT id FROM vehicle WHERE id IN (:vehicleIds) ORDER BY id FOR NO KEY UPDATE")
                 .param("vehicleIds", vehicleIds)
                 .query(Long.class)
                 .list();
