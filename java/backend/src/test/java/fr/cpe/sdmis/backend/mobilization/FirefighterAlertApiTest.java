@@ -3,6 +3,11 @@ package fr.cpe.sdmis.backend.mobilization;
 import static fr.cpe.sdmis.backend.firefighter.FirefighterScenario.signedInAs;
 import static fr.cpe.sdmis.backend.shared.security.KeycloakTokens.tokenWithRole;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -12,8 +17,14 @@ import fr.cpe.sdmis.backend.IntegrationTest;
 import fr.cpe.sdmis.backend.firefighter.FirefighterScenario;
 import fr.cpe.sdmis.backend.intervention.DispatchScenario;
 import fr.cpe.sdmis.backend.mobilization.usecase.ExpireAlertsUseCase;
+import fr.cpe.sdmis.backend.notification.model.DeliveryReport;
+import fr.cpe.sdmis.backend.notification.model.NotificationType;
+import fr.cpe.sdmis.backend.notification.model.PushNotification;
+import fr.cpe.sdmis.backend.notification.repository.PhoneNotifier;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
@@ -27,6 +38,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -39,6 +51,9 @@ class FirefighterAlertApiTest {
 
     @Autowired
     private JdbcClient jdbcClient;
+
+    @MockitoBean
+    private PhoneNotifier phoneNotifier;
 
     @Autowired
     private ExpireAlertsUseCase expireAlertsUseCase;
@@ -70,6 +85,7 @@ class FirefighterAlertApiTest {
 
     @AfterEach
     void deleteCommittedRows() {
+        await().atMost(Duration.ofSeconds(5)).until(this::areNotificationsRecorded);
         firefighters.deleteEverything();
         dispatch.deleteEverything();
     }
@@ -263,6 +279,49 @@ class FirefighterAlertApiTest {
                 .andExpect(jsonPath("$[0].members[0].firstName").value("alix"));
         assertThat(dispatch.journal(incidentId)).endsWith("REDUCED_CREW_ACCEPTED");
         decide(assignmentId, "reduced-crew", "").andExpect(status().isConflict());
+    }
+
+    @Test
+    void notifiesEveryPhoneOfAnAlertedFirefighterAndForgetsTheObsoleteOnes() throws Exception {
+        for (String phone : List.of("phone-of-camille", "old-phone")) {
+            jdbcClient
+                    .sql(
+                            "INSERT INTO fcm_token (user_account_id, token, platform) VALUES (:camille, :phone, 'ANDROID')")
+                    .param("camille", camilleId)
+                    .param("phone", phone)
+                    .update();
+        }
+        when(phoneNotifier.send(any(), any())).thenReturn(new DeliveryReport("UNREGISTERED", Set.of("old-phone")));
+
+        dispatchLadder();
+
+        verify(phoneNotifier, timeout(5000))
+                .send(
+                        new PushNotification(NotificationType.ALERT, alertOf(camilleId)),
+                        List.of("phone-of-camille", "old-phone"));
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(readNotifications())
+                        .containsExactlyInAnyOrder("camille 2 UNREGISTERED", "sacha 0 none"));
+        assertThat(jdbcClient
+                        .sql("SELECT token FROM fcm_token")
+                        .query(String.class)
+                        .list())
+                .containsExactly("phone-of-camille");
+    }
+
+    private boolean areNotificationsRecorded() {
+        return jdbcClient
+                .sql("SELECT (SELECT count(*) FROM push_notification) = (SELECT count(*) FROM alert)")
+                .query(Boolean.class)
+                .single();
+    }
+
+    private List<String> readNotifications() {
+        return jdbcClient.sql("""
+                        SELECT user_account.username || ' ' || token_count || ' ' || coalesce(result, 'none')
+                          FROM push_notification
+                          JOIN user_account ON user_account.id = push_notification.user_account_id
+                        """).query(String.class).list();
     }
 
     private void declineAsEveryoneExceptAlix() throws Exception {
