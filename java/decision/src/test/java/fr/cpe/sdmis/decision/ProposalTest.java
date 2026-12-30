@@ -58,7 +58,7 @@ class ProposalTest {
                 .query(Long.class)
                 .single();
         assertThat(notification).isEqualTo("{\"v\":1,\"interventionId\":%d}".formatted(interventionId));
-        assertThat(findProposedPlates()).containsExactly("DEMO-01", "DEMO-11", "DEMO-03", "DEMO-02");
+        assertThat(findProposedPlates()).containsExactly("DEMO-01", "DEMO-40", "DEMO-03", "DEMO-41");
         assertThat(findIncidentStatus()).isEqualTo("AWAITING_VALIDATION");
         assertThat(findMissingResources()).isNull();
     }
@@ -68,13 +68,14 @@ class ProposalTest {
         jdbcClient
                 .sql("UPDATE vehicle SET status = 'EN_ROUTE' WHERE license_plate = 'DEMO-01'")
                 .update();
-        jdbcClient
-                .sql("UPDATE vehicle SET in_service = false WHERE license_plate = 'DEMO-03'")
-                .update();
+        jdbcClient.sql("""
+                        UPDATE vehicle SET in_service = false
+                         WHERE vehicle_type_id = (SELECT id FROM vehicle_type WHERE code = 'EPA')
+                        """).update();
 
         reportAndWaitForTheProposal("HOUSE_FIRE", 2);
 
-        assertThat(findProposedPlates()).hasSize(1).doesNotContain("DEMO-01", "DEMO-03");
+        assertThat(findProposedPlates()).hasSize(1).doesNotContain("DEMO-01");
         assertThat(findMissingResources()).isEqualTo("{\"v\": 1, \"EPA\": 1}");
     }
 
