@@ -7,6 +7,7 @@ public record VehicleCrew(
         long vehicleId,
         int radioId,
         String typeCode,
+        boolean departed,
         int alertRound,
         boolean complete,
         int minimumSize,

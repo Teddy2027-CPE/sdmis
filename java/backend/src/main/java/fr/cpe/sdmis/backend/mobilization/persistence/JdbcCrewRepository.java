@@ -19,7 +19,7 @@ class JdbcCrewRepository implements CrewRepository {
               SELECT vehicle_assignment.id AS assignment_id, vehicle_assignment.intervention_id,
                      intervention.incident_id, vehicle.id AS vehicle_id,
                      vehicle.radio_id, vehicle_type.code AS type_code,
-                     vehicle_assignment.alert_round, vehicle_assignment.status AS assignment_status,
+                     vehicle_assignment.alert_round, vehicle_assignment.status <> 'DISPATCHED' AS departed, vehicle_assignment.status AS assignment_status,
                      vehicle_assignment.crew_complete_at IS NOT NULL AS complete,
                      vehicle_type.min_crew AS minimum_size,
                      (SELECT count(*) FROM crew_member

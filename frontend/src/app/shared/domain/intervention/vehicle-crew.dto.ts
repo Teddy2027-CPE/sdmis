@@ -6,6 +6,7 @@ const vehicleCrewSchema = zod
     incidentId: zod.number().int(),
     radioId: zod.number().int(),
     typeCode: zod.string(),
+    departed: zod.boolean(),
     minimumSize: zod.number().int(),
     alertRound: zod.number().int(),
     complete: zod.boolean(),

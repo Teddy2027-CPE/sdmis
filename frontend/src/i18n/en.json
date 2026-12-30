@@ -172,6 +172,7 @@
     "complete": "Complete",
     "reduced": "Reduced, accepted",
     "incomplete": "Incomplete",
+    "departedIncomplete": "Left incomplete",
     "nobodyLeft": "No firefighter left for {{ vehicle }}",
     "nobodyLeftDescription": "Send the alerts again, including to those who declined, or accept a reduced crew.",
     "resendAlerts": "Send alerts again",

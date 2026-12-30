@@ -13,6 +13,7 @@ record VehicleCrewResponse(
         @NotNull Long vehicleId,
         @NotNull Integer radioId,
         @NotNull String typeCode,
+        @NotNull Boolean departed,
         @NotNull Integer minimumSize,
         @NotNull Integer alertRound,
 
@@ -35,6 +36,7 @@ record VehicleCrewResponse(
                 crew.vehicleId(),
                 crew.radioId(),
                 crew.typeCode(),
+                crew.departed(),
                 crew.minimumSize(),
                 crew.alertRound(),
                 crew.complete(),

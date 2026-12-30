@@ -289,6 +289,7 @@ describe('MapPage vehicle dispatch', () => {
       incidentId: awaitingIncident.id,
       radioId: 1,
       typeCode: 'FPT',
+      departed: false,
       minimumSize: 4,
       alertRound: 0,
       complete: false,
@@ -303,6 +304,10 @@ describe('MapPage vehicle dispatch', () => {
     expect(crewList()).toContain('1 sur 4 pompiers Camille Martin');
     expect(crewList()).toContain('Alertés, en attente');
     expect(crewList()).not.toContain('Relancer');
+
+    crews = [{ ...crew, departed: true }];
+    await announceAnotherSituation([inProgress], []);
+    expect(crewList()).toContain('Parti incomplet');
 
     crews = [{ ...crew, pendingAlertCount: 0, missingFirefighterCount: 3 }];
     await announceAnotherSituation([inProgress], []);

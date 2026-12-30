@@ -21,7 +21,13 @@ import fr.cpe.sdmis.backend.notification.model.DeliveryReport;
 import fr.cpe.sdmis.backend.notification.model.NotificationType;
 import fr.cpe.sdmis.backend.notification.model.PushNotification;
 import fr.cpe.sdmis.backend.notification.repository.PhoneNotifier;
+import fr.cpe.sdmis.backend.radio.usecase.ReceiveFrameUseCase;
+import fr.cpe.sdmis.common.frame.Frame;
+import fr.cpe.sdmis.common.frame.FrameEncoder;
+import fr.cpe.sdmis.common.frame.StatusData;
+import fr.cpe.sdmis.common.frame.VehicleStatusCode;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
@@ -58,6 +64,10 @@ class FirefighterAlertApiTest {
     @Autowired
     private ExpireAlertsUseCase expireAlertsUseCase;
 
+    @Autowired
+    private ReceiveFrameUseCase receiveFrameUseCase;
+
+    private int frameCount;
     private DispatchScenario dispatch;
     private FirefighterScenario firefighters;
     private long ladderId;
@@ -307,6 +317,40 @@ class FirefighterAlertApiTest {
                         .query(String.class)
                         .list())
                 .containsExactly("phone-of-camille");
+    }
+
+    @Test
+    void followsTheCrewFromAnIncompleteDepartureToTheReturn() throws Exception {
+        dispatchLadder();
+        respond("camille", alertOf(camilleId), "ACCEPTED");
+
+        receiveStatus(VehicleStatusCode.EN_ROUTE);
+
+        assertThat(dispatch.journal(incidentId)).contains("CREW_INCOMPLETE_AT_DEPARTURE");
+        readCrews()
+                .andExpect(jsonPath("$[0].departed").value(true))
+                .andExpect(jsonPath("$[0].complete").value(false));
+
+        receiveStatus(VehicleStatusCode.ON_SITE);
+        receiveStatus(VehicleStatusCode.WORK_COMPLETED);
+        assertThat(alerts()).containsExactly("camille ACCEPTED", "sacha CANCELLED");
+        assertThat(firefighters.statusOf(camilleId)).isEqualTo("MOBILIZED");
+        assertThat(firefighters.statusOf(sachaId)).isEqualTo("AVAILABLE");
+
+        receiveStatus(VehicleStatusCode.AVAILABLE_AT_STATION);
+        assertThat(firefighters.statusOf(camilleId)).isEqualTo("AVAILABLE");
+    }
+
+    private void receiveStatus(VehicleStatusCode statusCode) {
+        frameCount++;
+        Instant sentAt = Instant.parse("2026-12-09T14:30:00Z").plusSeconds(10L * frameCount);
+        int interventionRadioNumber = jdbcClient
+                .sql("SELECT radio_number FROM intervention WHERE incident_id = :incidentId")
+                .param("incidentId", incidentId)
+                .query(Integer.class)
+                .single();
+        StatusData statusData = new StatusData(sentAt, interventionRadioNumber, statusCode);
+        receiveFrameUseCase.execute(new FrameEncoder().encode(new Frame(12, frameCount, statusData)), sentAt);
     }
 
     private boolean areNotificationsRecorded() {

@@ -10,6 +10,9 @@ function findStateKey(crew: VehicleCrew): string {
   if (crew.complete) {
     return crew.members.length < crew.minimumSize ? 'crew.reduced' : 'crew.complete';
   }
+  if (crew.departed) {
+    return 'crew.departedIncomplete';
+  }
   return crew.pendingAlertCount ? 'crew.waiting' : 'crew.incomplete';
 }
 

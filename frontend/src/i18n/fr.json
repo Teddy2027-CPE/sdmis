@@ -172,6 +172,7 @@
     "complete": "Complet",
     "reduced": "Réduit, accepté",
     "incomplete": "Incomplet",
+    "departedIncomplete": "Parti incomplet",
     "nobodyLeft": "Plus aucun pompier disponible pour {{ vehicle }}",
     "nobodyLeftDescription": "Relancez les alertes, y compris vers ceux qui ont refusé, ou acceptez un équipage réduit.",
     "resendAlerts": "Relancer les alertes",
