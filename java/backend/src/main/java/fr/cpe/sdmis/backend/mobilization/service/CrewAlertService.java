@@ -62,6 +62,10 @@ public class CrewAlertService {
         incidentJournal.record(event(crew, type, now));
     }
 
+    public void recordDecision(VehicleCrew crew, IncidentEventType type, long operatorId, Instant now) {
+        incidentJournal.record(event(crew, type, now).decidedBy(operatorId));
+    }
+
     public void announceChange(VehicleCrew crew) {
         eventPublisher.publishEvent(new InterventionChanged(crew.interventionId(), crew.incidentId()));
     }

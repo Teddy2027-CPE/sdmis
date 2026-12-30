@@ -55,6 +55,9 @@ class AccessRulesTest {
             Map.entry("GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter")),
             Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")),
             Map.entry("GET /api/v1/me", Set.of("firefighter")),
+            Map.entry("GET /api/v1/vehicle-crews", CONTROL_ROOM),
+            Map.entry("POST /api/v1/vehicle-crews/{assignmentId}/alert-rounds", Set.of("operator")),
+            Map.entry("POST /api/v1/vehicle-crews/{assignmentId}/reduced-crew", Set.of("operator")),
             Map.entry("GET /api/v1/me/alerts", Set.of("firefighter")),
             Map.entry("GET /api/v1/me/alerts/{alertId}", Set.of("firefighter")),
             Map.entry("POST /api/v1/me/alerts/{alertId}/response", Set.of("firefighter")),
@@ -68,7 +71,9 @@ class AccessRulesTest {
             "GET /api/v1/interventions",
             "PROPOSED",
             "GET /api/v1/vehicle-orders",
-            "FAILED");
+            "FAILED",
+            "GET /api/v1/vehicle-crews",
+            "ACTIVE");
 
     private static final Map<String, String> VALID_REQUEST_BODIES = Map.ofEntries(
             Map.entry("POST /api/v1/incidents", """
@@ -96,6 +101,9 @@ class AccessRulesTest {
             """),
             Map.entry("POST /api/v1/me/alerts/{alertId}/response", """
             {"response": "ACCEPTED"}
+            """),
+            Map.entry("POST /api/v1/vehicle-crews/{assignmentId}/alert-rounds", """
+            {"alertRound": 0}
             """),
             Map.entry("PUT /api/v1/me/availability", """
             {"available": true, "version": 0}

@@ -5,12 +5,17 @@ public record VehicleCrew(
         long interventionId,
         long incidentId,
         long vehicleId,
-        String vehicleName,
+        int radioId,
+        String typeCode,
         int alertRound,
         boolean complete,
         int minimumSize,
         int size,
         int pendingAlertCount) {
+
+    public String vehicleName() {
+        return typeCode + " " + radioId;
+    }
 
     public int missingFirefighterCount() {
         return complete ? 0 : Math.max(0, minimumSize - size - pendingAlertCount);

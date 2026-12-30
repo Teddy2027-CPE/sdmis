@@ -1,6 +1,6 @@
-package fr.cpe.sdmis.backend.mobilization.listener;
+package fr.cpe.sdmis.backend.mobilization;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("sdmis.firefighter-mobilization")
-record MobilizationProperties(boolean enabled) {}
+public record MobilizationProperties(boolean enabled) {}

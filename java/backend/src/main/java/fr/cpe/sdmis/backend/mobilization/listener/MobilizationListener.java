@@ -1,6 +1,7 @@
 package fr.cpe.sdmis.backend.mobilization.listener;
 
 import fr.cpe.sdmis.backend.intervention.model.VehiclesDispatched;
+import fr.cpe.sdmis.backend.mobilization.MobilizationProperties;
 import fr.cpe.sdmis.backend.mobilization.usecase.AlertCrewsUseCase;
 import fr.cpe.sdmis.backend.mobilization.usecase.ExpireAlertsUseCase;
 import fr.cpe.sdmis.backend.mobilization.usecase.ReleaseCrewUseCase;

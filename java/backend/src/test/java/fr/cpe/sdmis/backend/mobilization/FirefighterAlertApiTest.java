@@ -163,10 +163,7 @@ class FirefighterAlertApiTest {
 
     @Test
     void theOperatorIsWarnedWhenNobodyIsLeft() throws Exception {
-        dispatchLadder();
-        for (String username : List.of("camille", "sacha", "noa")) {
-            respond(username, alertOf(username), "DECLINED").andExpect(status().isOk());
-        }
+        declineAsEveryoneExceptAlix();
 
         assertThat(alerts()).containsExactly("camille DECLINED", "sacha DECLINED", "noa DECLINED", "alix SENT");
         assertThat(dispatch.journal(incidentId)).endsWith("ALERT_DECLINED", "NO_FIREFIGHTER_AVAILABLE");
@@ -228,6 +225,71 @@ class FirefighterAlertApiTest {
 
         assertThat(firefighters.statusOf(camilleId)).isEqualTo("AVAILABLE");
         assertThat(firefighters.statusOf(sachaId)).isEqualTo("AVAILABLE");
+    }
+
+    @Test
+    void theOperatorSendsTheAlertsAgain() throws Exception {
+        declineAsEveryoneExceptAlix();
+        long assignmentId = findAssignment();
+        readCrews()
+                .andExpect(jsonPath("$[0].typeCode").value("EPA"))
+                .andExpect(jsonPath("$[0].minimumSize").value(2))
+                .andExpect(jsonPath("$[0].pendingAlertCount").value(1))
+                .andExpect(jsonPath("$[0].missingFirefighterCount").value(1));
+
+        decide(assignmentId, "alert-rounds", "{\"alertRound\": 0}").andExpect(status().isNoContent());
+
+        assertThat(alerts()).endsWith("alix SENT", "camille SENT");
+        assertThat(dispatch.journal(incidentId)).endsWith("ALERTS_RESENT", "ALERT_SENT");
+        readCrews().andExpect(jsonPath("$[0].missingFirefighterCount").value(0));
+        decide(assignmentId, "alert-rounds", "{\"alertRound\": 0}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CREW_CHANGED"));
+    }
+
+    @Test
+    void theOperatorAcceptsAReducedCrew() throws Exception {
+        declineAsEveryoneExceptAlix();
+        long assignmentId = findAssignment();
+        decide(assignmentId, "reduced-crew", "").andExpect(status().isConflict());
+        respond("alix", alertOf("alix"), "ACCEPTED").andExpect(status().isOk());
+
+        decide(assignmentId, "reduced-crew", "").andExpect(status().isNoContent());
+
+        readCrews()
+                .andExpect(jsonPath("$[0].complete").value(true))
+                .andExpect(jsonPath("$[0].missingFirefighterCount").value(0))
+                .andExpect(jsonPath("$[0].members.length()").value(1))
+                .andExpect(jsonPath("$[0].members[0].firstName").value("alix"));
+        assertThat(dispatch.journal(incidentId)).endsWith("REDUCED_CREW_ACCEPTED");
+        decide(assignmentId, "reduced-crew", "").andExpect(status().isConflict());
+    }
+
+    private void declineAsEveryoneExceptAlix() throws Exception {
+        dispatchLadder();
+        for (String username : List.of("camille", "sacha", "noa")) {
+            respond(username, alertOf(username), "DECLINED").andExpect(status().isOk());
+        }
+    }
+
+    private long findAssignment() {
+        return jdbcClient
+                .sql("SELECT id FROM vehicle_assignment")
+                .query(Long.class)
+                .single();
+    }
+
+    private ResultActions readCrews() throws Exception {
+        return mockMvc.perform(
+                        get("/api/v1/vehicle-crews").param("status", "ACTIVE").with(tokenWithRole("operator")))
+                .andExpect(status().isOk());
+    }
+
+    private ResultActions decide(long assignmentId, String decision, String body) throws Exception {
+        return mockMvc.perform(post("/api/v1/vehicle-crews/{assignmentId}/{decision}", assignmentId, decision)
+                .with(tokenWithRole("operator"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private long dispatchLadder() throws Exception {

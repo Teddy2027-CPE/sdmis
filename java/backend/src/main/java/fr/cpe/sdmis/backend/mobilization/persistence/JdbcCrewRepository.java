@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.mobilization.persistence;
 
+import fr.cpe.sdmis.backend.mobilization.model.CrewMember;
 import fr.cpe.sdmis.backend.mobilization.model.VehicleCrew;
 import fr.cpe.sdmis.backend.mobilization.repository.CrewRepository;
 import java.sql.Timestamp;
@@ -17,7 +18,7 @@ class JdbcCrewRepository implements CrewRepository {
             SELECT * FROM (
               SELECT vehicle_assignment.id AS assignment_id, vehicle_assignment.intervention_id,
                      intervention.incident_id, vehicle.id AS vehicle_id,
-                     vehicle_type.code || ' ' || vehicle.radio_id AS vehicle_name,
+                     vehicle.radio_id, vehicle_type.code AS type_code,
                      vehicle_assignment.alert_round, vehicle_assignment.status AS assignment_status,
                      vehicle_assignment.crew_complete_at IS NOT NULL AS complete,
                      vehicle_type.min_crew AS minimum_size,
@@ -59,6 +60,37 @@ class JdbcCrewRepository implements CrewRepository {
                 .param("assignmentId", assignmentId)
                 .query(VehicleCrew.class)
                 .optional();
+    }
+
+    @Override
+    public List<VehicleCrew> findAllActive() {
+        return jdbcClient
+                .sql(CREWS + " WHERE true" + WITH_VEHICLE_AT_WORK + " ORDER BY assignment_id")
+                .query(VehicleCrew.class)
+                .list();
+    }
+
+    @Override
+    public List<CrewMember> findMembers(long assignmentId) {
+        return jdbcClient
+                .sql("""
+                        SELECT crew_member.firefighter_id, user_account.first_name, user_account.last_name
+                          FROM crew_member
+                          JOIN user_account ON user_account.id = crew_member.firefighter_id
+                         WHERE crew_member.vehicle_assignment_id = :assignmentId AND crew_member.released_at IS NULL
+                         ORDER BY crew_member.mobilized_at, crew_member.id
+                        """)
+                .param("assignmentId", assignmentId)
+                .query(CrewMember.class)
+                .list();
+    }
+
+    @Override
+    public void startNextAlertRound(long assignmentId) {
+        jdbcClient
+                .sql("UPDATE vehicle_assignment SET alert_round = alert_round + 1 WHERE id = :assignmentId")
+                .param("assignmentId", assignmentId)
+                .update();
     }
 
     @Override
