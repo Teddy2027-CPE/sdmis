@@ -1,6 +1,7 @@
 import base64
 import json
 import queue
+import struct
 import unittest
 from pathlib import Path
 
@@ -103,6 +104,41 @@ class OrderDeskTest(unittest.TestCase):
 
         self.assertTrue(self.reports.empty())
         self.assertEqual([], self.submitted_frames)
+
+    def play(self, actions):
+        frames = queue.Queue()
+        vehicle = fake_gateway.FakeVehicle(42, travelled_m=0, sequence=1020)
+        player = fake_gateway.MissionPlayer(frames.put, step_seconds=0.02)
+        for action in actions:
+            getattr(player, action)(vehicle, 1234)
+        return self.read_statuses(frames)
+
+    def read_statuses(self, frames):
+        statuses = []
+        while True:
+            try:
+                frame = frames.get(timeout=0.3)
+            except queue.Empty:
+                return statuses
+            if frame[0] == fake_gateway.STATUS_TYPE:
+                _, intervention_radio_number, status_code = struct.unpack(">IHB", frame[6:13])
+                statuses.append((intervention_radio_number, status_code))
+
+    def test_an_order_starts_the_mission_of_its_intervention(self):
+        frames = queue.Queue()
+        vehicle = fake_gateway.FakeVehicle(42, travelled_m=0, sequence=1020)
+        player = fake_gateway.MissionPlayer(frames.put, step_seconds=0.02)
+        desk = fake_gateway.OrderDesk([vehicle], (), frames.put, self.reports.put, mission_player=player)
+
+        desk.handle(self.order())
+
+        self.assertEqual([(1234, 1), (1234, 2), (1234, 3), (1234, 4)], self.read_statuses(frames))
+
+    def test_a_vehicle_plays_its_mission_once(self):
+        self.assertEqual([(1234, 1), (1234, 2), (1234, 3), (1234, 4)], self.play(["start", "start"]))
+
+    def test_a_vehicle_cancelled_before_leaving_stays_at_the_station(self):
+        self.assertEqual([], self.play(["start", "cancel"]))
 
     def test_finds_the_socket_next_to_the_api(self):
         self.assertEqual("wss://api.example.org/ws/gateway", fake_gateway.to_socket_url("https://api.example.org/api/v1"))

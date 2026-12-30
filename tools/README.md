@@ -19,6 +19,7 @@ dotenvx run --quiet --strict --no-armor --no-native -f .env.development -- pytho
 | `--interval` | Secondes entre deux positions | 10 (RG10) |
 | `--duration` | Arrêt après ce nombre de secondes | Sans fin |
 | `--out-of-range` | ID radio des véhicules qui ne répondent jamais à un ordre : `--out-of-range 3 7` | Aucun |
+| `--mission-step` | Joue les missions : secondes entre deux statuts (départ, sur place, fin, disponible) | Les véhicules acquittent seulement |
 | `--api-url`, `--token-url` | Adresses de l'API et du jeton Keycloak | Poste local |
 
 - Le secret du client `gateway` vient de la variable `KEYCLOAK_GATEWAY_SECRET`, jamais d'une option.

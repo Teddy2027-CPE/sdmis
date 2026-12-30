@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.radio.usecase;
 
+import fr.cpe.sdmis.backend.intervention.service.InterventionProgressService;
 import fr.cpe.sdmis.backend.radio.model.RadioVehicle;
 import fr.cpe.sdmis.backend.radio.model.ReceivedFrame;
 import fr.cpe.sdmis.backend.radio.model.UnknownVehicleException;
@@ -38,6 +39,7 @@ public class ReceiveFrameUseCase {
     private final SensorMeasurementRepository sensorMeasurementRepository;
     private final SentFrameRepository sentFrameRepository;
     private final VehicleOrderService vehicleOrderService;
+    private final InterventionProgressService interventionProgressService;
     private final ApplicationEventPublisher eventPublisher;
     private final FrameDecoder frameDecoder = new FrameDecoder();
 
@@ -47,12 +49,14 @@ public class ReceiveFrameUseCase {
             SensorMeasurementRepository sensorMeasurementRepository,
             SentFrameRepository sentFrameRepository,
             VehicleOrderService vehicleOrderService,
+            InterventionProgressService interventionProgressService,
             ApplicationEventPublisher eventPublisher) {
         this.radioVehicleRepository = radioVehicleRepository;
         this.receivedFrameRepository = receivedFrameRepository;
         this.sensorMeasurementRepository = sensorMeasurementRepository;
         this.sentFrameRepository = sentFrameRepository;
         this.vehicleOrderService = vehicleOrderService;
+        this.interventionProgressService = interventionProgressService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -115,15 +119,21 @@ public class ReceiveFrameUseCase {
             LOGGER.info("Vehicle {} is still at its station, waiting for its departure", vehicle.radioId());
             return;
         }
-        switch (status.statusCode()) {
-            case AVAILABLE_AT_STATION -> changeStatus(vehicle, VehicleStatus.AVAILABLE);
-            case UNAVAILABLE -> changeStatus(vehicle, VehicleStatus.UNAVAILABLE);
-            case EN_ROUTE, ON_SITE, WORK_COMPLETED ->
-                LOGGER.warn(
-                        "Status {} ignored: vehicle {} has no active assignment",
-                        status.statusCode(),
-                        vehicle.radioId());
+        if (!interventionProgressService.applyVehicleStatus(vehicle.id(), status, recordedAt)) {
+            LOGGER.warn("Status {} changes nothing for vehicle {}", status.statusCode(), vehicle.radioId());
+            return;
         }
+        changeStatus(vehicle, toVehicleStatus(status.statusCode()));
+    }
+
+    private static VehicleStatus toVehicleStatus(VehicleStatusCode statusCode) {
+        return switch (statusCode) {
+            case EN_ROUTE -> VehicleStatus.EN_ROUTE;
+            case ON_SITE -> VehicleStatus.ON_SITE;
+            case WORK_COMPLETED -> VehicleStatus.RETURNING;
+            case AVAILABLE_AT_STATION -> VehicleStatus.AVAILABLE;
+            case UNAVAILABLE -> VehicleStatus.UNAVAILABLE;
+        };
     }
 
     private void changeStatus(RadioVehicle vehicle, VehicleStatus status) {

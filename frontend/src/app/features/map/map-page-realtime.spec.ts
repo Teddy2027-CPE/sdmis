@@ -43,10 +43,12 @@ describe('MapPage in real time', () => {
     server.expectOne(`${apiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
     server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     stomp.open();
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
     server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${apiUrl}/vehicles`).flush([createVehicleResponse()]);
     await page.whenStable();
@@ -102,6 +104,7 @@ describe('MapPage in real time', () => {
       incidentId: 1,
     });
     server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([
       {
         id: 5,

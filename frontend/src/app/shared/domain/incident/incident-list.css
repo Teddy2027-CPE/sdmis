@@ -42,3 +42,7 @@ p {
   color: var(--ink-secondary);
   font-size: var(--text-small);
 }
+
+.open {
+  margin-top: 10px;
+}

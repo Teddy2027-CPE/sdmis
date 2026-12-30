@@ -37,6 +37,36 @@
         <ng-container [ngTemplateOutlet]="refusalNotice" />
       </app-dispatch-form>
     </app-panel>
+  } @else if (openedIncident(); as incident) {
+    <app-panel
+      [heading]="
+        (isAwaitingDispatch(incident) ? 'cancellation.title' : 'followUp.title') | transloco
+      "
+      [description]="incident.type.label"
+      [focusHeading]="true"
+    >
+      <ng-container panelBanner [ngTemplateOutlet]="connectionBanner" />
+      @if (isAwaitingDispatch(incident)) {
+        <app-incident-ending-form
+          action="cancellation"
+          [sending]="ending.sending()"
+          (confirmed)="ending.cancel(incident, $event)"
+          (left)="ending.clear()"
+        >
+          <ng-container [ngTemplateOutlet]="endingRefusalNotice" />
+        </app-incident-ending-form>
+      } @else {
+        <app-incident-follow-up
+          [incident]="incident"
+          [interventions]="interventions()"
+          [sending]="ending.sending()"
+          (closed)="ending.close(incident, $event)"
+          (left)="ending.clear()"
+        >
+          <ng-container [ngTemplateOutlet]="endingRefusalNotice" />
+        </app-incident-follow-up>
+      }
+    </app-panel>
   } @else {
     <app-panel
       [heading]="'situation.title' | transloco"
@@ -49,7 +79,14 @@
       @if (dispatch.confirmationKey(); as key) {
         <app-notice tone="success" [heading]="key | transloco" />
       }
+      @if (ending.confirmationKey(); as key) {
+        <app-notice tone="success" [heading]="key | transloco" />
+      }
       <ng-container [ngTemplateOutlet]="refusalNotice" />
+      <ng-container [ngTemplateOutlet]="endingRefusalNotice" />
+      @if (ending.incidentId() !== null && !ending.sending()) {
+        <app-notice [heading]="'followUp.endedElsewhere' | transloco" />
+      }
       @if (dispatch.incidentId() !== null) {
         <app-notice [heading]="'dispatch.handledElsewhere' | transloco" />
       }
@@ -66,10 +103,12 @@
           [incidents]="knownIncidents()"
           [proposals]="proposals()"
           [stations]="knownStations()"
+          [interventions]="interventions()"
           [unansweredOrders]="unansweredOrders()"
           [sending]="dispatch.sending()"
           (validated)="validate($event)"
-          (choiceRequested)="dispatch.open($event)"
+          (choiceRequested)="chooseVehicles($event)"
+          (opened)="openIncident($event)"
         />
       }
       <table appTable>
@@ -103,7 +142,7 @@
     [pickedIcon]="pinIcon()"
     (positionPicked)="position.set($event)"
   >
-    @if (!reporting() && !dispatchedIncident()) {
+    @if (!reporting() && !dispatchedIncident() && !openedIncident()) {
       <button appButton variant="alert" type="button" (click)="startReport()">
         <app-icon name="plus" [size]="20" />
         {{ 'incidentForm.title' | transloco }}
@@ -145,6 +184,12 @@
 
 <ng-template #refusalNotice>
   @if (dispatch.refusal(); as refusal) {
+    <app-notice [heading]="refusal.title" [description]="refusal.detail" />
+  }
+</ng-template>
+
+<ng-template #endingRefusalNotice>
+  @if (ending.refusal(); as refusal) {
     <app-notice [heading]="refusal.title" [description]="refusal.detail" />
   }
 </ng-template>
