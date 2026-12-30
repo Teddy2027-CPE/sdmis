@@ -225,6 +225,7 @@ Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + 
 - **App QG :** connexion avec `keycloak-js`, jetons gardés en mémoire seulement. Toute donnée échangée est vérifiée par un schéma (§3.1).
 - **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5). Un test (`AccessRulesTest`) liste les rôles de chaque route et vérifie que tous les autres sont refusés : une route ajoutée sans y figurer le fait échouer.
 - **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH. La page de connexion est celle de Keycloak, aux couleurs du SDMIS (`infra/keycloak/theme/`) : l'App QG ne voit jamais le mot de passe.
+- **Données personnelles (C36) :** comptes, incidents déclarés et adresses IP des journaux, effacés à la main au plus tard le 15/01/2028, un an après la fin du projet. Ensuite, données fictives seulement. Pas de bandeau de cookies : seuls ceux de la connexion sont utilisés. La page « Mentions légales » se lit sans compte, depuis la page de connexion ; la compléter dès qu'une nouvelle donnée ou un nouveau service extérieur (Firebase) est ajouté.
 - **Secrets (C9) :** chiffrés dans le dépôt avec dotenvx (`infra/.env.development`, `infra/.env.production`), clés de lecture hors dépôt. Secrets de la CI dans GitHub Actions Secrets. Chez un client, un `.env` classique hors dépôt. Guide : [`secrets.md`](secrets.md).
 
 ## 7. Qualité

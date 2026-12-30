@@ -116,7 +116,7 @@ Ces points engagent les deux équipes : ce sont les contrats entre elles. À tra
 | C33 | Rôles | Rôles humains (opérateur, administrateur, pompier) ; comptes techniques (passerelle, simulation) ; finesse des droits | Partiel (RG12, CDC §3.1 : droits limités pour la simulation) |
 | C34 | Durée des jetons et sessions mobiles | Durée du jeton d'accès ; durée de la session et du jeton de rafraîchissement sur l'App Pompier | Non |
 | C35 | Analyse statique (SAST) | SonarQube ; SonarCloud ; GitHub CodeQL ; SpotBugs | Pour aller plus loin (CDC §5.2) |
-| C36 | Données personnelles (RGPD) | Données concernées (nom, téléphone, inscriptions, disponibilités) ; durée de conservation ; qui y accède | Partiel (souveraineté, CDC §5.2) |
+| C36 | Données personnelles (RGPD) | Décidé le 30/12, voir la STG §6. Données concernées (nom, téléphone, inscriptions, disponibilités) ; durée de conservation ; qui y accède | Partiel (souveraineté, CDC §5.2) |
 
 
 ## A.5 Qualité et documentation
