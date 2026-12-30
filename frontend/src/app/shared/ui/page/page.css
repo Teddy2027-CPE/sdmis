@@ -1,0 +1,7 @@
+:host {
+  display: grid;
+  align-content: start;
+  gap: var(--space-medium);
+  max-width: 860px;
+  padding: 32px 36px;
+}

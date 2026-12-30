@@ -1,0 +1,26 @@
+<app-page [heading]="'legalNotice.title' | transloco">
+  <p>{{ 'legalNotice.project' | transloco }}</p>
+  <h2>{{ 'legalNotice.mapSources' | transloco }}</h2>
+  <table appTable>
+    <thead>
+      <tr>
+        <th scope="col">{{ 'legalNotice.source' | transloco }}</th>
+        <th scope="col">{{ 'legalNotice.usage' | transloco }}</th>
+        <th scope="col">{{ 'legalNotice.license' | transloco }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (source of mapSources; track source.labelKey) {
+        <tr>
+          <th scope="row">{{ source.labelKey | transloco }}</th>
+          <td>{{ source.usageKey | transloco }}</td>
+          <td>
+            <a [href]="source.address" target="_blank" rel="noopener">{{
+              source.licenseKey | transloco
+            }}</a>
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</app-page>

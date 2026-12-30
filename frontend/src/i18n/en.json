@@ -18,10 +18,46 @@
   },
   "map": {
     "label": "Map of Lyon and Villeurbanne",
+    "sceneLabel": "3D view of Lyon and Villeurbanne",
     "tools": "Map tools",
     "recenter": "Recenter on Lyon",
     "zoomIn": "Zoom in",
-    "zoomOut": "Zoom out"
+    "zoomOut": "Zoom out",
+    "showScene": "3D view",
+    "showFlat": "Flat view",
+    "cancelScene": "Cancel loading the 3D view",
+    "sceneShort": "3D",
+    "flatShort": "2D",
+    "sceneLoading": "Loading the city in 3D",
+    "sceneUnavailable": "The 3D view could not be opened.",
+    "sceneUnavailableHint": "The flat map still works. You can try again later.",
+    "sources": {
+      "openStreetMap": {
+        "label": "© OpenStreetMap",
+        "usage": "Flat map data",
+        "license": "ODbL"
+      },
+      "openMapTiles": {
+        "label": "© OpenMapTiles",
+        "usage": "Structure of the flat map data",
+        "license": "CC BY 4.0 and BSD"
+      },
+      "openFreeMap": {
+        "label": "OpenFreeMap",
+        "usage": "Flat map hosting",
+        "license": "OpenFreeMap website"
+      },
+      "cityModel": {
+        "label": "Métropole de Lyon, aerial photos 2023",
+        "usage": "Model of the 3D view",
+        "license": "Licence Ouverte 2.0"
+      },
+      "cesium": {
+        "label": "CesiumJS",
+        "usage": "Display of the 3D view",
+        "license": "Apache 2.0"
+      }
+    }
   },
   "situation": {
     "title": "Situation",
@@ -125,5 +161,13 @@
     "title": "Proposed vehicles",
     "missing": "Missing: {{ vehicles }}",
     "computing": "Computing a proposal"
+  },
+  "legalNotice": {
+    "title": "Legal notice",
+    "project": "Student project from CPE Lyon (4IRC). This website is not an official SDMIS service.",
+    "mapSources": "Map sources",
+    "source": "Source",
+    "usage": "Used for",
+    "license": "Licence"
   }
 }

@@ -1,14 +1,61 @@
-<div #canvas class="canvas" role="region" [attr.aria-label]="'map.label' | transloco"></div>
+<div
+  #flatCanvas
+  class="canvas"
+  role="region"
+  [attr.aria-label]="'map.label' | transloco"
+  [inert]="isThreeDimensional()"
+  (pointerdown)="hideCredits()"
+  (wheel)="hideCredits()"
+></div>
+<div
+  #sceneCanvas
+  class="canvas scene"
+  role="region"
+  [attr.aria-label]="'map.sceneLabel' | transloco"
+  [inert]="!isThreeDimensional()"
+  (pointerdown)="hideCredits()"
+  (wheel)="hideCredits()"
+></div>
 <div class="main-action"><ng-content /></div>
+@if (isSceneLoading()) {
+  <p class="message loading" role="status">{{ 'map.sceneLoading' | transloco }}</p>
+}
+@if (hasSceneFailed()) {
+  <app-notice
+    class="message"
+    [heading]="'map.sceneUnavailable' | transloco"
+    [description]="'map.sceneUnavailableHint' | transloco"
+  />
+}
 <div class="tools" role="group" [attr.aria-label]="'map.tools' | transloco">
-  <button type="button" [attr.aria-label]="'map.recenter' | transloco" (click)="recenter()">
+  <button
+    type="button"
+    class="view"
+    [attr.aria-label]="viewActionKey() | transloco"
+    [title]="viewActionKey() | transloco"
+    (click)="toggleScene()"
+  >
+    {{ (isThreeDimensional() ? 'map.flatShort' : 'map.sceneShort') | transloco }}
+  </button>
+  <button
+    type="button"
+    [attr.aria-label]="'map.recenter' | transloco"
+    (click)="surface()?.recenter()"
+  >
     <app-icon name="recenter" [size]="20" />
   </button>
-  <button type="button" [attr.aria-label]="'map.zoomIn' | transloco" (click)="zoomIn()">
+  <button type="button" [attr.aria-label]="'map.zoomIn' | transloco" (click)="surface()?.zoomIn()">
     <app-icon name="plus" [size]="20" />
   </button>
-  <button type="button" [attr.aria-label]="'map.zoomOut' | transloco" (click)="zoomOut()">
+  <button
+    type="button"
+    [attr.aria-label]="'map.zoomOut' | transloco"
+    (click)="surface()?.zoomOut()"
+  >
     <app-icon name="minus" [size]="20" />
   </button>
 </div>
+@if (surface(); as surface) {
+  <app-map-credits class="credits" [sources]="surface.sources" />
+}
 <div hidden><ng-content select="app-map-marker" /></div>

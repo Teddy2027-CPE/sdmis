@@ -28,6 +28,9 @@
   --warning-background: #fdf1e4;
   --success: #296944;
 
+  --map-land: #eef1f5;
+  --map-sky: #cfe2f2;
+
   --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
   --font-brand: 'Bricolage Grotesque', var(--font-text);
   --text-small: 14px;
