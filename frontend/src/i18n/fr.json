@@ -164,6 +164,20 @@
     "computing": "Proposition en calcul",
     "none": "Aucune proposition. Choisissez les véhicules à envoyer."
   },
+  "crew": {
+    "title": "Équipages",
+    "size": "{{ size }} sur {{ minimum }} pompiers",
+    "waiting": "Alertés, en attente",
+    "complete": "Complet",
+    "reduced": "Réduit, accepté",
+    "incomplete": "Incomplet",
+    "nobodyLeft": "Plus aucun pompier disponible pour {{ vehicle }}",
+    "nobodyLeftDescription": "Relancez les alertes, y compris vers ceux qui ont refusé, ou acceptez un équipage réduit.",
+    "resendAlerts": "Relancer les alertes",
+    "acceptReduced": "Accepter l'équipage réduit",
+    "alertsResent": "Alertes relancées",
+    "reducedAccepted": "Équipage réduit accepté"
+  },
   "unansweredOrder": {
     "missionOrder": "Ordre de mission sans réponse : {{ vehicles }}",
     "cancellation": "Annulation sans réponse : {{ vehicles }}",

@@ -164,6 +164,20 @@
     "computing": "Computing a proposal",
     "none": "No proposal. Choose the vehicles to send."
   },
+  "crew": {
+    "title": "Crews",
+    "size": "{{ size }} of {{ minimum }} firefighters",
+    "waiting": "Alerted, waiting",
+    "complete": "Complete",
+    "reduced": "Reduced, accepted",
+    "incomplete": "Incomplete",
+    "nobodyLeft": "No firefighter left for {{ vehicle }}",
+    "nobodyLeftDescription": "Send the alerts again, including to those who declined, or accept a reduced crew.",
+    "resendAlerts": "Send alerts again",
+    "acceptReduced": "Accept reduced crew",
+    "alertsResent": "Alerts sent again",
+    "reducedAccepted": "Reduced crew accepted"
+  },
   "unansweredOrder": {
     "missionOrder": "Mission order not answered: {{ vehicles }}",
     "cancellation": "Cancellation not answered: {{ vehicles }}",

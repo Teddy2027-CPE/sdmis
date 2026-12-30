@@ -27,6 +27,7 @@ li {
 }
 
 app-proposal-summary,
+app-vehicle-crews:not(:empty),
 app-unanswered-orders:not(:empty) {
   display: block;
   margin-top: 10px;
