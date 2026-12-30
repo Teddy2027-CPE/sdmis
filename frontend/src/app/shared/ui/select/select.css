@@ -9,7 +9,7 @@
   font-weight: var(--weight-strong);
 }
 
-button {
+.trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -21,25 +21,21 @@ button {
   background: var(--option-button);
 }
 
-.empty {
+.trigger.empty {
   color: var(--ink-secondary);
 }
 
-button:hover,
-button[aria-expanded='true'] {
+.trigger:hover,
+.trigger[aria-expanded='true'] {
   background: var(--option-button-hover);
 }
 
-button[aria-expanded='true'] app-icon {
+.trigger[aria-expanded='true'] app-icon {
   transform: rotate(180deg);
 }
 
 .options {
   margin: 8px 0;
-}
-
-.options button {
-  background: none;
 }
 
 .error {
