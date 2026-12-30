@@ -32,6 +32,11 @@
     "sceneUnavailable": "The 3D view could not be opened.",
     "sceneUnavailableHint": "The flat map still works. You can try again later.",
     "sources": {
+      "stations": {
+        "label": "SDMIS",
+        "usage": "Name, address and position of the stations (September 2023)",
+        "license": "Open Licence (Etalab)"
+      },
       "openStreetMap": {
         "label": "© OpenStreetMap",
         "usage": "Flat map data",

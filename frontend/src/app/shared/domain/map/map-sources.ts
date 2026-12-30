@@ -41,4 +41,16 @@ export const citySceneSources: readonly MapSource[] = [
   },
 ];
 
-export const mapSources: readonly MapSource[] = [...flatMapSources, ...citySceneSources];
+const stationSource: MapSource = {
+  labelKey: 'map.sources.stations.label',
+  usageKey: 'map.sources.stations.usage',
+  licenseKey: 'map.sources.stations.license',
+  address:
+    'https://data.grandlyon.com/portail/fr/jeux-de-donnees/casernes-sur-le-territoire-du-departement-du-rhone-et-de-la-metropole-de-lyon/info',
+};
+
+export const mapSources: readonly MapSource[] = [
+  ...flatMapSources,
+  ...citySceneSources,
+  stationSource,
+];

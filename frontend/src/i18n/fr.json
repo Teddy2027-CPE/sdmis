@@ -32,6 +32,11 @@
     "sceneUnavailable": "La vue 3D n'a pas pu s'ouvrir.",
     "sceneUnavailableHint": "La carte à plat reste utilisable. Vous pouvez réessayer plus tard.",
     "sources": {
+      "stations": {
+        "label": "SDMIS",
+        "usage": "Nom, adresse et position des casernes (septembre 2023)",
+        "license": "Licence Ouverte"
+      },
       "openStreetMap": {
         "label": "© OpenStreetMap",
         "usage": "Données de la carte à plat",
