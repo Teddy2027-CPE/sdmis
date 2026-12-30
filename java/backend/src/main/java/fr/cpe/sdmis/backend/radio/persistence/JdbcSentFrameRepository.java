@@ -222,9 +222,15 @@ class JdbcSentFrameRepository implements SentFrameRepository {
                           JOIN incident ON incident.id = intervention.incident_id
                           JOIN vehicle ON vehicle.id = last_order.vehicle_id
                           JOIN vehicle_type ON vehicle_type.id = vehicle.vehicle_type_id
+                          JOIN vehicle_assignment ON vehicle_assignment.intervention_id = last_order.intervention_id
+                                                 AND vehicle_assignment.vehicle_id = last_order.vehicle_id
                          WHERE last_order.status = 'FAILED' AND incident.status NOT IN ('CLOSED', 'CANCELLED')
+                           AND CASE last_order.frame_type
+                                 WHEN :missionOrder THEN vehicle_assignment.status = 'DISPATCHED'
+                                 ELSE vehicle_assignment.status <> 'COMPLETED' END
                          ORDER BY vehicle.radio_id
                         """)
+                .param("missionOrder", FrameType.MISSION_ORDER.code())
                 .query((resultSet, rowNumber) -> new UnansweredOrder(
                         resultSet.getLong("id"),
                         resultSet.getInt("radio_id"),
