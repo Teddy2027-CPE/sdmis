@@ -1,5 +1,7 @@
 import * as zod from 'zod';
 
+export const maxEndingTextLength = 2000;
+
 const incidentTypeSchema = zod.object({
   code: zod.string(),
   label: zod.string(),
@@ -45,6 +47,15 @@ export const incidentReportSchema = zod.object({
 export const incidentMessageSchema = zod.object({
   type: zod.literal('INCIDENT_CHANGED'),
   incidentId: zod.number().int(),
+});
+
+export const incidentClosureSchema = zod.object({
+  version: zod.number().int(),
+  note: zod.string().max(maxEndingTextLength).optional(),
+});
+export const incidentCancellationSchema = zod.object({
+  version: zod.number().int(),
+  reason: zod.string().min(1).max(maxEndingTextLength),
 });
 
 export const incidentFilterSchema = zod.object({ status: zod.literal('OPEN') });

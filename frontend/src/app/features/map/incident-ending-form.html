@@ -1,0 +1,23 @@
+<form appFormLayout (submit)="submit($event)">
+  <ng-content />
+  <app-text-area
+    [label]="action() + '.text' | transloco"
+    [note]="(isTextRequired() ? 'cancellation.required' : 'closure.optional') | transloco"
+    [maxLength]="maxTextLength"
+    [(value)]="text"
+  />
+  <ng-container formActions>
+    <button appButton type="submit" [disabled]="sending() || isIncomplete()">
+      {{ action() + '.submit' | transloco }}
+    </button>
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="sending()"
+      (click)="left.emit()"
+    >
+      {{ 'followUp.back' | transloco }}
+    </button>
+  </ng-container>
+</form>
