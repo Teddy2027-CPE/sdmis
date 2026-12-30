@@ -38,6 +38,8 @@ class SecurityConfiguration {
                         .permitAll()
                         .requestMatchers(WebSocketConfiguration.CONTROL_ROOM_PATH)
                         .permitAll()
+                        .requestMatchers(WebSocketConfiguration.GATEWAY_PATH)
+                        .hasRole("GATEWAY")
                         .requestMatchers(ApiPathConfiguration.API_PREFIX + "/**")
                         .authenticated()
                         .anyRequest()

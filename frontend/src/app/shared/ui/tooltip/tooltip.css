@@ -1,0 +1,11 @@
+:host {
+  display: block;
+  max-width: 260px;
+  padding: 7px 11px;
+  border-radius: var(--radius-small);
+  background: var(--action);
+  box-shadow: var(--shadow);
+  color: var(--on-action);
+  font-size: var(--text-small);
+  line-height: 1.35;
+}

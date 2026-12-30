@@ -26,7 +26,10 @@ li {
   min-width: 0;
 }
 
-app-proposal-summary {
+app-proposal-summary,
+app-vehicle-crews:not(:empty),
+app-unanswered-orders:not(:empty) {
+  display: block;
   margin-top: 10px;
 }
 
@@ -39,4 +42,8 @@ h3 {
 p {
   color: var(--ink-secondary);
   font-size: var(--text-small);
+}
+
+.open {
+  margin-top: 10px;
 }

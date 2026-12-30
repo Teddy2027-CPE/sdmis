@@ -10,18 +10,65 @@
   "account": {
     "open": "Compte de {{ name }}",
     "language": "Langue",
+    "theme": "Thème",
     "signOut": "Se déconnecter"
   },
   "language": {
     "fr": "Français",
     "en": "English"
   },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "device": "Comme l'appareil"
+  },
   "map": {
     "label": "Carte de Lyon et Villeurbanne",
+    "sceneLabel": "Vue de Lyon et Villeurbanne en 3D",
     "tools": "Outils de la carte",
     "recenter": "Recentrer sur Lyon",
     "zoomIn": "Zoomer",
-    "zoomOut": "Dézoomer"
+    "zoomOut": "Dézoomer",
+    "showScene": "Vue 3D",
+    "showFlat": "Vue à plat",
+    "cancelScene": "Annuler le chargement de la vue 3D",
+    "sceneShort": "3D",
+    "flatShort": "2D",
+    "sceneLoading": "Chargement de la ville en 3D",
+    "sceneUnavailable": "La vue 3D n'a pas pu s'ouvrir.",
+    "sceneUnavailableHint": "La carte à plat reste utilisable. Vous pouvez réessayer plus tard.",
+    "sources": {
+      "stations": {
+        "label": "SDMIS",
+        "usage": "Nom, adresse et position des casernes (septembre 2023)",
+        "license": "Licence Ouverte"
+      },
+      "openStreetMap": {
+        "label": "© OpenStreetMap",
+        "usage": "Données de la carte à plat",
+        "license": "ODbL"
+      },
+      "openMapTiles": {
+        "label": "© OpenMapTiles",
+        "usage": "Découpage des données de la carte à plat",
+        "license": "CC BY 4.0 et BSD"
+      },
+      "openFreeMap": {
+        "label": "OpenFreeMap",
+        "usage": "Hébergement de la carte à plat",
+        "license": "Site d'OpenFreeMap"
+      },
+      "cityModel": {
+        "label": "Métropole de Lyon, vues aériennes 2023",
+        "usage": "Modèle de la vue 3D",
+        "license": "Licence Ouverte 2.0"
+      },
+      "cesium": {
+        "label": "CesiumJS",
+        "usage": "Affichage de la vue 3D",
+        "license": "Apache 2.0"
+      }
+    }
   },
   "situation": {
     "title": "Situation",
@@ -119,11 +166,119 @@
     }
   },
   "incident": {
-    "summary": "Gravité {{ severity }}, déclaré à {{ time }}"
+    "summary": "Gravité {{ severity }}, déclaré à {{ time }}",
+    "inProgress": "Véhicules engagés",
+    "resolved": "Intervention terminée"
   },
   "proposal": {
-    "title": "Véhicules proposés",
+    "title": "Véhicules proposés, pour {{ firefighterCount }} pompiers",
     "missing": "Il manque {{ vehicles }}",
-    "computing": "Proposition en calcul"
+    "computing": "Proposition en calcul",
+    "none": "Aucune proposition. Choisissez les véhicules à envoyer."
+  },
+  "crew": {
+    "title": "Équipages",
+    "size": "{{ size }} sur {{ minimum }} pompiers",
+    "waiting": "Alertés, en attente",
+    "complete": "Complet",
+    "reduced": "Réduit, accepté",
+    "incomplete": "Incomplet",
+    "departedIncomplete": "Parti incomplet",
+    "nobodyLeft": "Plus aucun pompier disponible pour {{ vehicle }}",
+    "nobodyLeftDescription": "Relancez les alertes, y compris vers ceux qui ont refusé, ou acceptez un équipage réduit.",
+    "resendAlerts": "Relancer les alertes",
+    "acceptReduced": "Accepter l'équipage réduit",
+    "alertsResent": "Alertes relancées",
+    "reducedAccepted": "Équipage réduit accepté"
+  },
+  "unansweredOrder": {
+    "missionOrder": "Ordre de mission sans réponse : {{ vehicles }}",
+    "cancellation": "Annulation sans réponse : {{ vehicles }}",
+    "warnCrew": "Prévenez l'équipage par un autre moyen."
+  },
+  "legalNotice": {
+    "title": "Mentions légales",
+    "project": "Projet scolaire de CPE Lyon (4IRC). Ce site n'est pas un service officiel du SDMIS.",
+    "signIn": "Se connecter",
+    "publisherTitle": "Éditeur et hébergeur",
+    "publisher": "Site édité par l'équipe étudiante du projet SDMIS (4IRC, CPE Lyon).",
+    "host": "Hébergeur : netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Allemagne, téléphone +49 721 7540755 0.",
+    "contact": "Contact :",
+    "dataTitle": "Données personnelles",
+    "dataKept": "Pour chaque compte, nous gardons le nom, l'identifiant, le rôle, l'adresse e-mail si elle est renseignée, et les incidents déclarés avec leur date. Les journaux techniques contiennent aussi des adresses IP.",
+    "dataFirefighters": "Pour un pompier, nous gardons aussi sa caserne, sa disponibilité, les alertes reçues et ses réponses. L'identifiant de son téléphone est transmis à Firebase (Google), qui affiche les notifications ; elles ne contiennent ni nom ni adresse.",
+    "dataPurpose": "Ces données servent seulement à faire fonctionner et à protéger le site (intérêt légitime de l'équipe). Seule l'équipe du projet y a accès, et elles ne sont jamais vendues.",
+    "dataRetention": "Elles sont effacées au plus tard le 15 janvier 2028, un an après la fin du projet. Ensuite, le site ne contient plus que des données fictives.",
+    "dataRights": "Vous pouvez demander à consulter, corriger ou effacer vos données, ou vous opposer à leur utilisation, en écrivant à l'adresse de contact ci-dessus.",
+    "dataComplaint": "En cas de désaccord, vous pouvez saisir la CNIL",
+    "dataFictional": "Ce site est une démonstration : n'y saisissez aucune information sur une vraie victime ou un vrai incident.",
+    "dataMap": "Les fonds de carte viennent de services extérieurs, cités plus bas, qui reçoivent l'adresse IP de votre navigateur.",
+    "cookiesTitle": "Cookies",
+    "cookies": "Le site utilise seulement les cookies nécessaires à la connexion et un cookie pour le thème choisi. La langue choisie est retenue dans votre navigateur. Il n'y a ni publicité ni mesure d'audience.",
+    "mapSources": "Sources de la carte",
+    "source": "Source",
+    "usage": "Utilisation",
+    "license": "Licence"
+  },
+  "dispatch": {
+    "title": "Véhicules à envoyer",
+    "expectedVehicles": "Prévus pour ce type d'incident",
+    "otherVehicles": "Autres véhicules disponibles",
+    "send": {
+      "none": "Choisissez un véhicule",
+      "one": "Envoyer 1 véhicule",
+      "other": "Envoyer {{ count }} véhicules"
+    },
+    "adjust": "Modifier",
+    "choose": "Choisir les véhicules",
+    "reject": "Refuser la proposition",
+    "cancel": "Annuler",
+    "done": "Véhicules engagés",
+    "rejected": "Proposition refusée",
+    "handledElsewhere": "Un autre opérateur vient de traiter cet incident.",
+    "noVehicle": "Aucun véhicule n'est disponible.",
+    "vehiclesUnavailable": "Les véhicules disponibles n'ont pas pu être chargés.",
+    "unexpectedVehicle": "Véhicule non prévu pour ce type d'incident",
+    "unexpectedVehicleHint": "Vous pouvez l'envoyer quand même.",
+    "failure": {
+      "title": "L'envoi n'a pas été confirmé",
+      "description": "Le serveur n'a pas répondu correctement. Vérifiez l'incident avant de recommencer."
+    }
+  },
+  "assignmentStatus": {
+    "completed": "rentré",
+    "cancelled": "annulé",
+    "interrupted": "en panne"
+  },
+  "vehicleStep": {
+    "departed": "Départ",
+    "arrived": "Sur place",
+    "workCompleted": "Fin",
+    "returned": "Rentré"
+  },
+  "followUp": {
+    "title": "Suivi de l'incident",
+    "open": "Voir le suivi",
+    "sentAt": "Véhicules envoyés à {{ time }}",
+    "notFinished": "Vous pourrez clôturer l'incident quand tous les véhicules auront terminé.",
+    "back": "Retour",
+    "endedElsewhere": "Un autre opérateur vient de terminer cet incident."
+  },
+  "closure": {
+    "text": "Note de clôture",
+    "optional": "facultatif",
+    "submit": "Clôturer l'incident",
+    "done": "Incident clos"
+  },
+  "cancellation": {
+    "title": "Annuler l'incident",
+    "text": "Pourquoi annuler cet incident ?",
+    "required": "fausse alerte, doublon...",
+    "submit": "Confirmer l'annulation",
+    "done": "Incident annulé"
+  },
+  "endingFailure": {
+    "title": "L'action n'a pas été confirmée",
+    "description": "Le serveur n'a pas répondu correctement. Vérifiez l'incident avant de recommencer."
   }
 }

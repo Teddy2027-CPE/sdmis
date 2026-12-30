@@ -14,7 +14,7 @@ cd ../java && ./mvnw -pl common,backend install -DskipTests
 - Swagger : `http://localhost:8080/swagger-ui.html` (profil `local` seulement)
 - État : `http://localhost:8080/actuator/health`
 
-Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage. Le profil `local` active aussi `demo`, qui ajoute 5 casernes, 14 véhicules simulés et le compte `demo-operator` (`db/demo`). **Jamais sur une base réelle.**
+Les migrations de `src/main/resources/db/migration` s'appliquent au démarrage. Le profil `local` active aussi `demo`, qui ajoute les 30 casernes de la Métropole de Lyon (données du SDMIS), 70 véhicules simulés inventés et les comptes `demo-operator` et `pompier` (`db/demo`). **Jamais sur une base réelle.**
 
 Une base créée avec `demo` ne démarre plus sans ce profil (`Detected applied migration not resolved locally: demo vehicles`) : garder le profil, ou repartir d'une base vide.
 

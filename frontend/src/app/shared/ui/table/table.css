@@ -23,6 +23,10 @@
     border-bottom: 1px solid var(--line);
   }
 
+  td a {
+    text-decoration: underline;
+  }
+
   .numeric {
     text-align: right;
   }

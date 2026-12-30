@@ -20,7 +20,47 @@
           <app-proposal-summary [proposal]="proposal" [stations]="stations()" />
         } @else if (incident.status === 'REPORTED') {
           <p>{{ 'proposal.computing' | transloco }}</p>
+        } @else if (incident.status === 'AWAITING_VALIDATION') {
+          <p>{{ 'proposal.none' | transloco }}</p>
+        } @else if (incident.status === 'IN_PROGRESS') {
+          <p>{{ 'incident.inProgress' | transloco }}</p>
+        } @else if (incident.status === 'RESOLVED') {
+          <p>{{ 'incident.resolved' | transloco }}</p>
         }
+        @if (!isAwaitingDispatch(incident)) {
+          <app-vehicle-progress [vehicles]="findEngagedVehicles(incident)" />
+        }
+        <app-vehicle-crews
+          [crews]="findCrews(incident)"
+          [disabled]="sending()"
+          (alertsResent)="alertsResent.emit($event)"
+          (reducedCrewAccepted)="reducedCrewAccepted.emit($event)"
+        />
+        <app-unanswered-orders [orders]="findUnansweredOrders(incident)" />
+        @if (isAwaitingDispatch(incident)) {
+          <app-proposal-decision
+            [proposal]="findProposal(incident)"
+            [disabled]="sending()"
+            (validated)="validated.emit($event)"
+            (choiceRequested)="choiceRequested.emit(incident)"
+          />
+        }
+        <button
+          appButton
+          class="open"
+          [variant]="incident.status === 'RESOLVED' ? 'primary' : 'secondary'"
+          type="button"
+          [disabled]="sending()"
+          (click)="opened.emit(incident)"
+        >
+          @if (isAwaitingDispatch(incident)) {
+            {{ 'cancellation.title' | transloco }}
+          } @else if (incident.status === 'RESOLVED') {
+            {{ 'closure.submit' | transloco }}
+          } @else {
+            {{ 'followUp.open' | transloco }}
+          }
+        </button>
       </div>
     </li>
   }

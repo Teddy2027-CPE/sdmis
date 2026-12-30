@@ -23,7 +23,7 @@ h2 {
 }
 
 .error {
-  color: var(--severity-high);
+  color: var(--severity-high-text);
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
 }

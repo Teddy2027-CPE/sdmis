@@ -36,7 +36,7 @@ La STG décrit **comment** le système est construit. Le **quoi** est dans le SF
 | Service de décision | Spring Boot sans couche web (W25) | `java/decision` |
 | Simulation (incidents, opérateurs, pompiers) | Java (CDC §4.4) | `java/simulation` |
 | Simulateur de camions | Programme relié en série à un micro:bit dédié (langage à choisir) | `iot/` |
-| App QG | Angular, Leaflet, tuiles OpenStreetMap (W2 à W4) | `frontend/` |
+| App QG | Angular ; carte Leaflet et OpenFreeMap, vue 3D CesiumJS (W2 à W4) | `frontend/` |
 | App Pompier, App Terrain | Kotlin Multiplatform (M1, M2) | `mobile/` |
 | Firmware des micro:bit | MicroPython + module C pour AES-CCM (M4) | `iot/` |
 | Passerelle | Python, pyserial (M3) | `passerelle/` |
@@ -54,6 +54,8 @@ REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en
 
 Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un schéma donne le type et vérifie la donnée. Une réponse inattendue donne une erreur claire dès sa réception ([`architecture.md`](architecture.md) §6).
 
+**Engagement des véhicules (UC03, UC04).** `POST /interventions/{id}/validation` reçoit la liste complète des véhicules à envoyer, proposés ou ajoutés ; `POST /interventions/{id}/rejection` refuse la proposition ; `POST /interventions` engage des véhicules choisis à la main. Si un autre opérateur a été plus rapide, ou si un véhicule n'est plus libre, la réponse est `409` et **rien n'est envoyé**, même pour les véhicules encore libres.
+
 ### 3.2 Temps réel vers l'App QG
 
 WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.
@@ -64,12 +66,16 @@ Adresse : `/ws/control-room`, réservée aux opérateurs et aux administrateurs,
 | --- | --- | --- |
 | `/topic/vehicles` | `VEHICLE_MOVED` | `vehicleId`, `coordinates`, `speedKmh`, `headingDeg`, `recordedAt` |
 | `/topic/vehicles` | `VEHICLE_STATUS_CHANGED` | `vehicleId`, `status`, `version` |
-| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions |
+| `/topic/interventions` | `INTERVENTION_CHANGED` | `interventionId`, `incidentId` ; l'App QG recharge les propositions, les ordres sans réponse et les équipages |
 | `/topic/incidents` | `INCIDENT_CHANGED` | `incidentId` ; l'App QG recharge les incidents ouverts, traduits dans sa langue |
 
 ### 3.3 App Pompier
 
 HTTPS sur la 4G, en-tête `Idempotency-Key` sur chaque `POST`, clé gardée 24 h (C16). Notifications par Firebase Cloud Messaging : la notification ne contient qu'un type et un identifiant, le détail est lu par l'API (C17).
+
+**Alertes (UC07).** À l'engagement, le backend alerte autant de pompiers qu'il en manque à chaque véhicule, en commençant par sa caserne. Une tâche vérifie les délais chaque seconde : après 2 minutes sans réponse, le pompier suivant est alerté. S'il n'y a plus personne, l'App QG propose de relancer ou d'accepter un équipage réduit. Le retour du véhicule, sa panne ou l'annulation libère l'équipage. Désactivé par défaut (`FIREFIGHTER_MOBILIZATION_ENABLED`).
+
+**Connexion.** Client Keycloak `firefighter-app`, retour dans l'application par `fr.cpe.sdmis.firefighter:/signed-in` (🤝 adresse à confirmer par l'équipe Mobile).
 
 ### 3.4 Simulation
 
@@ -173,7 +179,13 @@ En HTTPS sur Internet, avec un jeton Keycloak obtenu par client credentials (cli
 | Montée | `POST /api/v1/gateway/frames` | `{ "frame": "<base64>", "receivedAt": "…" }`, trame en clair (C18). `receivedAt` : heure de réception radio, sur une horloge synchronisée (NTP) |
 | Descente | WebSocket ouvert par la passerelle (`/ws/gateway`) | ORDRE DE MISSION, ANNULATION et ACK à émettre (C19). Messages : `contrat/messages.md` |
 
-Le backend émet les ACK (C20). Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
+Le backend émet les ACK (C20), y compris pour un STATUT reçu deux fois.
+
+**Suivi d'un ordre.** Chaque ordre est gardé dans `sent_frame` jusqu'à sa réponse. Abandon de la passerelle après 4 émissions, ou 15 s sans réponse : l'App QG affiche le véhicule concerné sous l'incident (`GET /vehicle-orders?status=FAILED`). Un ACK tardif retire l'alerte.
+
+**Annulation (RG23).** `POST /interventions/{id}/cancellation`, tant qu'aucun véhicule n'est sur place. Les véhicules pas encore partis redeviennent disponibles, les autres rentrent, et tous reçoivent la trame ANNULATION.
+
+Un tunnel IPsec ou WireGuard entre la passerelle et le serveur est une idée à approfondir : `tunnel-passerelle.md`.
 
 ## 4. Radio
 
@@ -223,8 +235,10 @@ PostgreSQL + PostGIS (W6), JPA / Hibernate + Hibernate Spatial (W12), migrations
 Keycloak, un realm `sdmis` exporté en JSON (C31). Flux : code d'autorisation + PKCE pour l'App QG et l'App Pompier, client credentials pour la passerelle et pour le backend (`backend-admin`, création des comptes, UC13), mot de passe direct pour les comptes de test de la simulation, hors production seulement (C32). Rôles `operator`, `administrator`, `firefighter`, `simulated_operator`, et comptes techniques `gateway`, `simulation` (C33). OWASP Top 10, échanges chiffrés (CDC §5.2). Analyse statique SonarCloud (C35), à mettre en place.
 
 - **App QG :** connexion avec `keycloak-js`, jetons gardés en mémoire seulement. Toute donnée échangée est vérifiée par un schéma (§3.1).
-- **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5).
-- **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH.
+- **API :** tout est refusé par défaut, chaque route déclare son rôle ([`architecture.md`](architecture.md) §5). Un test (`AccessRulesTest`) liste les rôles de chaque route et vérifie que tous les autres sont refusés : une route ajoutée sans y figurer le fait échouer.
+- **Keycloak :** seuls le realm `sdmis` et ses pages de connexion sont publics. La console d'administration passe par un tunnel SSH. La page de connexion est celle de Keycloak, aux couleurs du SDMIS, claire ou sombre selon l'appareil ou le choix de la personne (`infra/keycloak/theme/`) : l'App QG ne voit jamais le mot de passe.
+- **Essais de mot de passe :** après 5 échecs, le compte est bloqué 1 minute, puis plus longtemps, 5 minutes au plus. Le blocage reste court exprès : quelqu'un qui se trompe volontairement ne doit pas priver un opérateur de son compte. Traefik refuse aussi plus de 5 envois du formulaire par seconde et par adresse (`429`), avec une marge de 20.
+- **Données personnelles (C36) :** comptes, incidents déclarés, disponibilité et réponses des pompiers, identifiants de téléphone (transmis à Firebase) et adresses IP des journaux, effacés à la main au plus tard le 15/01/2028, un an après la fin du projet. Ensuite, données fictives seulement. Pas de bandeau de cookies : seuls ceux de la connexion et celui du thème choisi (`sdmis.theme`) sont utilisés. La page « Mentions légales » se lit sans compte, depuis la page de connexion ; la compléter dès qu'une nouvelle donnée ou un nouveau service extérieur (Firebase) est ajouté.
 - **Secrets (C9) :** chiffrés dans le dépôt avec dotenvx (`infra/.env.development`, `infra/.env.production`), clés de lecture hors dépôt. Secrets de la CI dans GitHub Actions Secrets. Chez un client, un `.env` classique hors dépôt. Guide : [`secrets.md`](secrets.md).
 
 ## 7. Qualité

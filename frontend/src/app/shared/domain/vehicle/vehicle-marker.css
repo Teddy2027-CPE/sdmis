@@ -1,9 +1,9 @@
 :host {
-  --vehicle-point: var(--navy);
+  --vehicle-point: var(--vehicle);
 }
 
 .broken {
-  --vehicle-point: var(--severity-high);
+  --vehicle-point: var(--severity-high-text);
 }
 
 .stale {

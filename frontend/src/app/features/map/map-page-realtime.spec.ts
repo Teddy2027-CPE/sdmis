@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-keycloak';
 import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { provideTestTranslations } from '../../../testing/translations';
+import { provideFakeTheme } from '../../../testing/fake-theme';
 import { createIncident, houseFire } from '../../../testing/incidents';
 import { createVehicleResponse, partDieuStation } from '../../../testing/vehicles';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
@@ -28,6 +29,7 @@ describe('MapPage in real time', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeTheme(),
         provideFakeKeycloak(createFakeKeycloak('operator')),
         provideFakeStomp(stomp),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl } },
@@ -40,9 +42,15 @@ describe('MapPage in real time', () => {
     server.expectOne(`${apiUrl}/stations`).flush([partDieuStation]);
     server.expectOne(`${apiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
+    server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     stomp.open();
     server.expectOne(`${apiUrl}/incidents?status=OPEN`).flush([]);
+    server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${apiUrl}/vehicles`).flush([createVehicleResponse()]);
     await page.whenStable();
@@ -97,6 +105,9 @@ describe('MapPage in real time', () => {
       interventionId: 5,
       incidentId: 1,
     });
+    server.expectOne(`${apiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${apiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${apiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${apiUrl}/interventions?status=PROPOSED`).flush([
       {
         id: 5,

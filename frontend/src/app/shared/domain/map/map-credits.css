@@ -1,0 +1,15 @@
+ul {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 12px;
+  list-style: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}

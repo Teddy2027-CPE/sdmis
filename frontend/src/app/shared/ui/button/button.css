@@ -12,12 +12,12 @@
 }
 
 :host(.primary) {
-  background: var(--navy);
-  color: var(--on-navy);
+  background: var(--action);
+  color: var(--on-action);
 }
 
 :host(.primary:hover) {
-  background: var(--navy-active);
+  background: var(--action-hover);
 }
 
 :host(.alert) {

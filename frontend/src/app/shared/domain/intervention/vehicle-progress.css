@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 4px 10px;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 0;
+  font-size: var(--text-small);
+}
+
+dl {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: 4px 18px;
+  margin: 0;
+}
+
+dt {
+  color: var(--ink-secondary);
+}
+
+dd {
+  margin: 0;
+  font-weight: var(--weight-strong);
+}

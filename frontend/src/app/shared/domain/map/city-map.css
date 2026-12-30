@@ -7,21 +7,56 @@
 .canvas {
   position: absolute;
   inset: 0;
-  background: var(--surface);
+  z-index: 0;
+  background: var(--map-land);
   font: inherit;
 }
 
-.canvas ::ng-deep .leaflet-tile-pane {
+.canvas ::ng-deep .raster-background {
   filter: grayscale(1) opacity(0.6);
 }
 
-.canvas ::ng-deep .leaflet-control-attribution {
-  color: var(--ink-muted);
-  font-size: 12px;
+.canvas ::ng-deep .raster-background.dark {
+  filter: grayscale(1) invert(1) opacity(0.35);
 }
 
-.canvas ::ng-deep .leaflet-control-attribution a {
-  color: inherit;
+.scene {
+  --marker-name-background: var(--surface);
+  z-index: 1;
+  overflow: hidden;
+  background: var(--map-sky);
+  visibility: hidden;
+}
+
+:host(.three-dimensional) .scene {
+  visibility: visible;
+}
+
+.scene ::ng-deep .cesium-widget,
+.scene ::ng-deep canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.scene ::ng-deep canvas {
+  filter: var(--map-photo-filter);
+}
+
+.scene ::ng-deep .scene-markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.scene ::ng-deep .scene-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.scene ::ng-deep .scene-marker.hoverable {
+  pointer-events: auto;
 }
 
 :host(.picking) .canvas {
@@ -29,7 +64,8 @@
 }
 
 /* Un incident déjà affiché ne doit pas bloquer le clic qui place le nouveau. */
-:host(.picking) .canvas ::ng-deep .leaflet-marker-icon {
+:host(.picking) .canvas ::ng-deep .leaflet-marker-icon,
+:host(.picking) .canvas ::ng-deep .scene-marker {
   pointer-events: none;
 }
 
@@ -40,10 +76,25 @@
   z-index: 1000;
 }
 
+.message {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  z-index: 1000;
+  max-width: 340px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.loading {
+  padding: 12px 14px;
+}
+
 .tools {
   position: absolute;
   right: 20px;
-  bottom: 36px;
+  bottom: 44px;
   z-index: 1000;
   display: grid;
   border-radius: 8px;
@@ -56,6 +107,7 @@
   place-items: center;
   width: var(--control-height);
   height: var(--control-height);
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -63,4 +115,19 @@
 
 .tools button:hover {
   background: var(--background);
+}
+
+.tools .view {
+  font-weight: var(--weight-strong);
+}
+
+:host(.scene-loading) .view {
+  color: var(--ink-muted);
+}
+
+.credits {
+  position: absolute;
+  right: 20px;
+  bottom: 12px;
+  z-index: 1000;
 }

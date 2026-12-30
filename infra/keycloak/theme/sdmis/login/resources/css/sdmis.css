@@ -1,0 +1,823 @@
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('../fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('../fonts/bricolage-grotesque-latin-800-normal.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+/* Thème clair : mêmes valeurs que frontend/src/styles/tokens.css */
+:root {
+  color-scheme: light;
+
+  --ink: #1b1b1d;
+  --ink-secondary: #3b3b40;
+  --brand: #ed1c24;
+  --field: #ffffff;
+  --field-line: #8b8b91;
+  --focus: #14233c;
+  --action: #14233c;
+  --action-hover: #1d3050;
+  --on-action: #ffffff;
+  --option: #ffffff;
+  --option-hover: #e4eaf2;
+  --advice: #e4eaf2;
+  --alert: #a80f16;
+  --alert-background: #fdecec;
+  --on-alert-background: #a80f16;
+  --sky: #f1f5fa;
+  --radius-small: 7px;
+  --shadow: 0 1px 2px rgb(16 30 45 / 14%), 0 4px 14px rgb(16 30 45 / 13%);
+
+  --pf-v5-global--FontFamily--text: 'Atkinson Hyperlegible Next', Verdana, sans-serif;
+  --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+  --pf-v5-global--FontSize--md: 16px;
+  --pf-v5-global--Color--100: var(--ink);
+  --pf-v5-global--primary-color--100: var(--action);
+  --pf-v5-global--link--Color: var(--ink);
+  --pf-v5-global--link--Color--hover: var(--ink);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --ink: #ffffff;
+  --ink-secondary: #c6d4e6;
+  --brand: #ffffff;
+  --field: #14233c;
+  --field-line: #7f9ac0;
+  --focus: #ffffff;
+  --action: #ffffff;
+  --action-hover: #dde6f1;
+  --on-action: #14233c;
+  --option: #263c60;
+  --option-hover: #2a4673;
+  --advice: #263c60;
+  --alert: #ff9da3;
+  --alert-background: #561722;
+  --on-alert-background: #ffd5d8;
+  --sky: #14233c;
+  --shadow: 0 4px 14px rgb(0 0 0 / 40%);
+}
+
+.login-pf body {
+  height: auto;
+  background: var(--sky);
+  color: var(--ink);
+}
+
+.pf-v5-c-login {
+  position: relative;
+  display: grid;
+  align-items: start;
+  justify-items: center;
+  min-height: 100vh;
+  padding: 44px 20px 19vw;
+  background: var(--sky) url('../img/lyon-day.svg') center bottom / cover no-repeat;
+}
+
+.pf-v5-c-login__container {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  margin: 0;
+  padding: 0;
+}
+
+.pf-v5-c-login__header {
+  padding: 0;
+  margin: 0 0 18px;
+}
+
+#kc-header-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--brand) !important;
+  font: 800 42px/1 'Bricolage Grotesque', Verdana, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+#kc-header-wrapper::before {
+  content: '';
+  width: 72px;
+  height: 72px;
+  background: url('../img/sdmis-lion.svg') center / contain no-repeat;
+}
+
+[data-page-id='login-login-update-password'] .pf-v5-c-login {
+  padding-top: 20px;
+  padding-bottom: 16vw;
+}
+
+[data-page-id='login-login-update-password'] #kc-header-wrapper::before {
+  width: 56px;
+  height: 56px;
+}
+
+.pf-v5-c-login__main {
+  margin: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pf-v5-c-login__main-header,
+div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
+  display: block;
+  padding: 0;
+  border: 0;
+}
+
+.pf-v5-c-login__main-body,
+.pf-v5-c-login__main-footer {
+  padding: 0;
+}
+
+.pf-v5-c-login__main-body {
+  margin-top: 22px;
+}
+
+#kc-page-title {
+  font-size: 28px;
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.pf-v5-c-login__main-header-utilities {
+  display: none;
+}
+
+.language-menu {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  font-size: 15px;
+}
+
+.theme-button {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--option);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* La largeur du menu change avec la langue : le bouton du thème reste dans le coin. */
+.theme-button ~ .language-menu {
+  right: 80px;
+}
+
+.theme-button:hover {
+  background: var(--option-hover);
+}
+
+.theme-button > span {
+  display: grid;
+  place-items: center;
+}
+
+[data-theme='light'] .to-light,
+[data-theme='dark'] .to-dark {
+  display: none;
+}
+
+.language-menu summary,
+.language-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.language-menu summary {
+  gap: 10px;
+  padding: 0 14px;
+  background: var(--option);
+  cursor: pointer;
+  list-style: none;
+}
+
+.language-menu summary::-webkit-details-marker {
+  display: none;
+}
+
+.language-menu summary:hover,
+.language-menu[open] summary {
+  background: var(--option-hover);
+}
+
+.language-menu[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.hidden-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.language-menu ul {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1;
+  width: 210px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--option);
+  box-shadow: var(--shadow);
+  list-style: none;
+}
+
+.language-menu a {
+  padding: 0 10px;
+}
+
+.language-menu a:hover,
+.language-menu a:focus-visible {
+  background: var(--option-hover);
+}
+
+.language-menu a[aria-current] {
+  font-weight: 650;
+}
+
+.theme-button:focus-visible,
+.legal-notice a:focus-visible,
+.language-menu summary:focus-visible,
+.language-menu a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.theme-button svg,
+.language-menu svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pf-v5-c-form {
+  gap: 18px;
+}
+
+.pf-v5-c-form__group {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-v5-c-form__label-text {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pf-v5-c-form-control {
+  min-height: 48px;
+  border: 1.5px solid var(--field-line);
+  border-radius: var(--radius-small);
+  background: var(--field);
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::after {
+  display: none;
+}
+
+.pf-v5-c-form-control > input,
+.pf-v5-c-form-control > select {
+  min-height: 45px;
+  border-radius: var(--radius-small);
+  outline: 0;
+  padding-inline: 14px;
+  background: none;
+  color: var(--ink);
+}
+
+.pf-v5-c-form-control:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1.5px var(--focus);
+}
+
+.pf-v5-c-input-group {
+  position: relative;
+}
+
+.pf-v5-c-input-group input {
+  padding-inline-end: 52px;
+}
+
+.pf-v5-c-input-group .pf-v5-c-input-group__item:last-child {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+}
+
+.pf-v5-c-button.pf-m-control {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  color: var(--ink-secondary);
+}
+
+[data-password-toggle] i {
+  width: 20px;
+  height: 20px;
+  background: currentcolor;
+  mask: url('../img/eye.svg') center / contain no-repeat;
+}
+
+[data-password-toggle] .fa-eye-slash {
+  mask-image: url('../img/eye-off.svg');
+}
+
+[data-password-toggle] i::before {
+  content: none;
+}
+
+.pf-v5-c-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.pf-v5-c-check__input {
+  appearance: none;
+  display: grid;
+  align-self: center;
+  transform: none;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--field-line);
+  border-radius: 4px;
+  background: var(--field);
+}
+
+.pf-v5-c-check__input:checked {
+  border-color: var(--action);
+  background: var(--action);
+}
+
+.pf-v5-c-check__input:checked::before {
+  content: '';
+  width: 10px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--on-action);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+
+.pf-v5-c-check__label {
+  line-height: 1.4;
+  color: var(--ink);
+}
+
+.pf-v5-c-button.pf-m-primary {
+  min-height: 50px;
+  border-radius: var(--radius-small);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--action-hover);
+  color: var(--on-action);
+}
+
+#backToApplication {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin-top: 26px;
+  border-radius: var(--radius-small);
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 17px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#backToApplication:hover {
+  background: var(--action-hover);
+}
+
+#backToApplication:focus-visible,
+.pf-v5-c-button:focus-visible,
+.pf-v5-c-check__input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.pf-v5-c-form-control:has([aria-invalid='true']),
+.pf-v5-c-form:has(#input-error-username) .pf-v5-c-form-control:not(:focus-within) {
+  border-color: var(--alert);
+}
+
+/* L'erreur se lit avant le champ. */
+[id^='input-error-container-'] {
+  order: -1;
+}
+
+[id^='input-error-container-'] .pf-v5-c-form__helper-text {
+  margin: 0 0 18px;
+  padding: 13px 14px;
+  border-radius: 8px;
+  background: var(--alert-background);
+}
+
+[id^='input-error-container-']:has(.field-error) {
+  order: 0;
+}
+
+.field-error {
+  margin: 7px 0 0;
+  color: var(--alert);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.pf-v5-c-helper-text__item-text.pf-m-error {
+  color: var(--on-alert-background);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.pf-v5-c-form-control__icon.pf-m-status {
+  display: none;
+}
+
+.pf-v5-c-alert {
+  display: block;
+  margin-bottom: 18px !important;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--advice);
+}
+
+.pf-v5-c-alert.pf-m-danger {
+  background: var(--alert-background);
+}
+
+.pf-v5-c-alert__icon {
+  display: none;
+}
+
+.pf-v5-c-alert__title {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.forgotten-password {
+  margin-top: 18px;
+  color: var(--ink-secondary);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.forgotten-password strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.kc-login-tooltip .kc-tooltip-text {
+  top: auto;
+  right: 0;
+  bottom: calc(100% + 8px);
+  left: auto;
+  width: max-content;
+  min-width: 0;
+  max-width: 260px;
+  padding: 7px 11px;
+  border-radius: var(--radius-small);
+  background: var(--action);
+  box-shadow: var(--shadow);
+  color: var(--on-action);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.kc-login-tooltip:hover .kc-tooltip-text,
+.kc-login-tooltip:focus-visible .kc-tooltip-text {
+  visibility: visible;
+  opacity: 1;
+}
+
+.kc-login-tooltip .kc-tooltip-text::after {
+  display: none;
+}
+
+.legal-notice {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  margin: 0;
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
+.forgotten-password {
+  text-shadow:
+    0 0 3px var(--sky),
+    0 0 5px var(--sky),
+    0 0 8px var(--sky);
+}
+
+.legal-notice a {
+  display: block;
+  padding: 6px 12px;
+  border-radius: var(--radius-small);
+  background: var(--option);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.legal-notice a:hover {
+  background: var(--option-hover);
+}
+
+@media (min-width: 601px) {
+  [data-theme='dark'] .pf-v5-c-login {
+    align-items: center;
+    padding: 40px 20px 64px;
+    background-image: url('../img/lyon-night.svg');
+  }
+
+  [data-theme='dark'] .pf-v5-c-login__container {
+    max-width: 440px;
+    padding: 34.5px 42.5px 30.5px;
+    border: 1.5px solid #41639a;
+    border-radius: 12px;
+    background: #1b2c4a;
+  }
+
+  [data-theme='dark'] .forgotten-password {
+    text-shadow: none;
+  }
+
+  [data-theme='dark'] #kc-header-wrapper::before {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* Sur un écran bas, le dessin descend pour laisser le texte sur le ciel. */
+@media (min-width: 601px) and (max-height: 780px) {
+  .pf-v5-c-login,
+  [data-page-id='login-login-update-password'] .pf-v5-c-login {
+    --text-bottom: 500px;
+    min-height: 100dvh;
+    padding: 20px 20px 60px;
+    background-position: center max(100dvh - 62.5vw, var(--text-bottom) - 43vw);
+    background-size: 100% auto;
+  }
+
+  [data-page-id='login-login-update-password'] .pf-v5-c-login,
+  .pf-v5-c-login:has([aria-invalid='true']) {
+    --text-bottom: 570px;
+  }
+
+  #kc-page-title {
+    font-size: 24px;
+  }
+
+  [data-theme='dark'] .pf-v5-c-login {
+    padding: 16px 20px 60px;
+    background-position: center bottom;
+    background-size: cover;
+  }
+
+  [data-theme='dark'] .pf-v5-c-login__container {
+    padding-block: 20px 18px;
+  }
+
+  .pf-v5-c-login__header {
+    margin-bottom: 12px;
+  }
+
+  .pf-v5-c-login__main-body {
+    margin-top: 14px;
+  }
+
+  .pf-v5-c-form {
+    gap: 14px;
+  }
+}
+
+/* Sur téléphone, tout tient sans défilement : le texte passe devant le dessin s'il le faut. */
+@media (max-width: 600px) {
+  .pf-v5-c-login,
+  [data-page-id='login-login-update-password'] .pf-v5-c-login {
+    min-height: 100dvh;
+    padding: 76px 20px 60px;
+    background-position: 5% bottom;
+    background-size: 150% auto;
+  }
+
+  [data-page-id='login-login-update-password'] .pf-v5-c-login,
+  .pf-v5-c-login:has([aria-invalid='true'], .pf-v5-c-alert) {
+    background-size: 108% auto;
+  }
+
+  [data-theme='dark'] .pf-v5-c-login {
+    background-image: url('../img/lyon-night-phone.svg');
+  }
+
+  #kc-header-wrapper {
+    font-size: 34px;
+  }
+
+  #kc-header-wrapper::before {
+    width: 56px;
+    height: 56px;
+  }
+
+  #kc-page-title {
+    font-size: 26px;
+  }
+
+  .theme-button,
+  .language-menu {
+    top: 16px;
+    right: 16px;
+  }
+
+  .theme-button ~ .language-menu {
+    right: 68px;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 780px) {
+  .pf-v5-c-login,
+  [data-page-id='login-login-update-password'] .pf-v5-c-login {
+    padding: 12px 20px 46px;
+    background-size: 108% auto;
+  }
+
+  .pf-v5-c-login__header {
+    margin-bottom: 12px;
+  }
+
+  #kc-header-wrapper {
+    justify-content: flex-start;
+    gap: 8px;
+    height: 44px;
+    font-size: 26px;
+  }
+
+  #kc-header-wrapper::before,
+  [data-page-id='login-login-update-password'] #kc-header-wrapper::before {
+    width: 40px;
+    height: 40px;
+  }
+
+  #kc-page-title {
+    font-size: 22px;
+  }
+
+  .theme-button,
+  .language-menu {
+    top: 12px;
+  }
+
+  .pf-v5-c-login__main-body {
+    margin-top: 12px;
+  }
+
+  .pf-v5-c-form {
+    gap: 10px;
+  }
+
+  .pf-v5-c-form-control {
+    min-height: 44px;
+  }
+
+  .pf-v5-c-form-control > input {
+    min-height: 41px;
+  }
+
+  .pf-v5-c-input-group .pf-v5-c-input-group__item:last-child {
+    top: 0;
+  }
+
+  .pf-v5-c-button.pf-m-primary {
+    min-height: 46px;
+  }
+
+  .pf-v5-c-alert,
+  [id^='input-error-container-'] .pf-v5-c-form__helper-text {
+    margin-bottom: 10px !important;
+    padding: 9px 12px;
+  }
+
+  .field-error {
+    margin-top: 4px;
+  }
+
+  .forgotten-password {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .legal-notice {
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 600px) {
+  .pf-v5-c-login__header {
+    margin-bottom: 6px;
+  }
+
+  .pf-v5-c-login__main-body {
+    margin-top: 8px;
+  }
+
+  .pf-v5-c-form {
+    gap: 6px;
+  }
+
+  .pf-v5-c-check {
+    min-height: 32px;
+  }
+
+  .pf-v5-c-form__label-text {
+    font-size: 15px;
+  }
+
+  .pf-v5-c-alert__title {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+
+  .pf-v5-c-form-control {
+    min-height: 40px;
+  }
+
+  .pf-v5-c-form-control > input {
+    min-height: 37px;
+  }
+
+  .pf-v5-c-input-group .pf-v5-c-input-group__item:last-child {
+    top: -2px;
+  }
+
+  .pf-v5-c-button.pf-m-primary {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 359px) {
+  #kc-page-title {
+    font-size: 19px;
+  }
+
+  #kc-header-wrapper {
+    font-size: 22px;
+  }
+
+  .language-menu summary {
+    gap: 4px;
+    padding: 0 8px;
+  }
+}

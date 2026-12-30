@@ -1,0 +1,20 @@
+@for (group of groups(); track group.labelKey) {
+  <fieldset>
+    <legend>{{ group.labelKey | transloco }}</legend>
+    @for (choice of group.choices; track choice.id) {
+      <label>
+        <input
+          type="checkbox"
+          [checked]="selectedIds().has(choice.id)"
+          (change)="toggle(choice.id)"
+        />
+        <app-vehicle-tag
+          [appearance]="selectedIds().has(choice.id) ? 'proposed' : 'outlined'"
+          [name]="choice.name"
+        />
+        <span>{{ choice.stationName }}</span>
+        <span class="distance">{{ choice.distance }}</span>
+      </label>
+    }
+  </fieldset>
+}

@@ -10,6 +10,7 @@ import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-k
 import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { createIncident, houseFire, testApiUrl } from '../../../testing/incidents';
 import { provideTestTranslations } from '../../../testing/translations';
+import { provideFakeTheme } from '../../../testing/fake-theme';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { LanguageService } from '../../core/language/language.service';
 import type { Incident } from '../../shared/domain/incident/incident.dto';
@@ -29,6 +30,7 @@ describe('MapPage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeTheme(),
         provideFakeKeycloak(createFakeKeycloak('operator')),
         provideFakeStomp(new FakeStomp()),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl: testApiUrl } },
@@ -45,6 +47,9 @@ describe('MapPage', () => {
 
   async function answerWith(incidents: Incident[]): Promise<void> {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
+    server.expectOne(`${testApiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${testApiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${testApiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${testApiUrl}/incidents?status=OPEN`).flush(incidents);
@@ -133,6 +138,9 @@ describe('MapPage', () => {
 
   it('offers to reload the incidents after a failure', async () => {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
+    server.expectOne(`${testApiUrl}/vehicle-orders?status=FAILED`).flush([]);
+    server.expectOne(`${testApiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${testApiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server

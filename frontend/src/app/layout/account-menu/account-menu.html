@@ -11,30 +11,35 @@
 }
 
 <ng-template #menu>
-  <div class="menu" cdkMenu>
-    <div cdkMenuGroup [attr.aria-label]="'account.language' | transloco">
-      <p aria-hidden="true">{{ 'account.language' | transloco }}</p>
+  <div appMenu class="menu">
+    <app-menu-group [heading]="'account.language' | transloco">
       @for (option of supportedLanguages; track option) {
         <button
           type="button"
-          class="item"
-          cdkMenuItemRadio
-          [cdkMenuItemChecked]="option === language.current()"
-          (cdkMenuItemTriggered)="language.choose(option)"
+          appMenuChoice
+          [checked]="option === language.current()"
+          (chosen)="language.choose(option)"
         >
           {{ 'language.' + option | transloco }}
-          @if (option === language.current()) {
-            <app-icon name="check" [size]="18" />
-          }
         </button>
       }
-    </div>
-    <button
-      type="button"
-      class="item"
-      cdkMenuItem
-      (cdkMenuItemTriggered)="authentication.signOut()"
-    >
+    </app-menu-group>
+    <app-menu-group [heading]="'account.theme' | transloco">
+      @for (option of themeChoices; track option) {
+        <button
+          type="button"
+          appMenuChoice
+          [checked]="option === theme.choice()"
+          (chosen)="theme.choose(option)"
+        >
+          {{ 'theme.' + option | transloco }}
+        </button>
+      }
+    </app-menu-group>
+    <button type="button" appMenuItem separated (chosen)="openLegalNotice()">
+      {{ 'legalNotice.title' | transloco }}
+    </button>
+    <button type="button" appMenuItem separated (chosen)="authentication.signOut()">
       {{ 'account.signOut' | transloco }}
     </button>
   </div>

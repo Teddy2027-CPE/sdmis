@@ -93,6 +93,8 @@ services:
       ALLOWED_ORIGINS: https://${CONTROL_ROOM_HOST:-qg.${DOMAIN}}
       SERVER_FORWARD_HEADERS_STRATEGY: native
       SPRING_PROFILES_ACTIVE: ${BACKEND_PROFILES:-}
+      FIREFIGHTER_MOBILIZATION_ENABLED: ${FIREFIGHTER_MOBILIZATION_ENABLED:-false}
+      FIREBASE_ACCOUNT_BASE64: ${FIREBASE_ACCOUNT_BASE64:-}
       # Bornée ici aussi : Docker rootless n'applique pas toujours mem_limit.
       JAVA_TOOL_OPTIONS: -Xmx384m
     networks: [edge, data]
@@ -176,6 +178,14 @@ services:
       # Seulement le realm sdmis et ses pages de connexion : ni /admin, ni le realm master des administrateurs.
       traefik.http.routers.auth.rule: Host(`${AUTH_HOST:-auth.${DOMAIN}}`) && (PathPrefix(`/realms/sdmis/`) || PathPrefix(`/resources/`))
       traefik.http.routers.auth.entrypoints: https
+      # Envois du formulaire de connexion : 5 par seconde et par adresse, 20 d'un coup au plus. Volontairement large :
+      # sur le VPS, Traefik voit la même adresse pour tout le monde. Le blocage par compte est dans le realm.
+      traefik.http.routers.sign-in.rule: Host(`${AUTH_HOST:-auth.${DOMAIN}}`) && Method(`POST`) && PathPrefix(`/realms/sdmis/login-actions/`)
+      traefik.http.routers.sign-in.entrypoints: https
+      traefik.http.routers.sign-in.priority: "1000"
+      traefik.http.routers.sign-in.middlewares: sign-in-limit
+      traefik.http.middlewares.sign-in-limit.ratelimit.average: "5"
+      traefik.http.middlewares.sign-in-limit.ratelimit.burst: "20"
       traefik.http.services.keycloak.loadbalancer.server.port: "8080"
 
   postgres:

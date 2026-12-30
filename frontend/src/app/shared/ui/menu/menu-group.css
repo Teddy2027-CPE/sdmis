@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+p {
+  padding: 8px 10px 4px;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
+}

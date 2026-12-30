@@ -91,7 +91,7 @@ flowchart TD
 
 | Niveau | Exemples | Règle |
 | --- | --- | --- |
-| `shared/ui` | Bouton, champ, badge, tableau, panneau, fenêtre, notification | Ne connaît rien au métier. Petit, réglé par quelques paramètres |
+| `shared/ui` | Bouton, champ, liste d'options, menu, infobulle, badge, tableau, panneau, fenêtre, notification | Ne connaît rien au métier. Petit, réglé par quelques paramètres |
 | `shared/domain` | Badge de statut, fiche véhicule, carte | Assemble des composants globaux |
 | `features/<sujet>` | Déclaration, validation, missions | Pages. Aucun style propre |
 

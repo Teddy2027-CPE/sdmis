@@ -1,0 +1,16 @@
+@if (proposal(); as proposal) {
+  @if (proposal.vehicles.length; as count) {
+    <button appButton type="button" [disabled]="disabled()" (click)="validated.emit(proposal)">
+      {{ (count === 1 ? 'dispatch.send.one' : 'dispatch.send.other') | transloco: { count } }}
+    </button>
+  }
+}
+<button
+  appButton
+  variant="secondary"
+  type="button"
+  [disabled]="disabled()"
+  (click)="choiceRequested.emit()"
+>
+  {{ (proposal()?.vehicles?.length ? 'dispatch.adjust' : 'dispatch.choose') | transloco }}
+</button>

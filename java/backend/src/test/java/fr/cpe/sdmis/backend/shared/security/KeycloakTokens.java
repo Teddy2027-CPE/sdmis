@@ -10,8 +10,12 @@ public final class KeycloakTokens {
     private KeycloakTokens() {}
 
     public static JwtRequestPostProcessor tokenWithRole(String keycloakRole) {
+        return tokenWithRole(keycloakRole, "user");
+    }
+
+    public static JwtRequestPostProcessor tokenWithRole(String keycloakRole, String subject) {
         return SecurityMockMvcRequestPostProcessors.jwt()
-                .jwt(token -> token.claim("realm_access", Map.of("roles", List.of(keycloakRole))))
+                .jwt(token -> token.subject(subject).claim("realm_access", Map.of("roles", List.of(keycloakRole))))
                 .authorities(new KeycloakAuthoritiesConverter());
     }
 }

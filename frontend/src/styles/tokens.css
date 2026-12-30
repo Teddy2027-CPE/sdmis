@@ -1,14 +1,28 @@
 :root {
-  --ink: #1b1b1d;
-  --ink-secondary: #46464b;
-  --ink-muted: #5f5f65;
-  --surface: #ffffff;
-  --background: #f5f5f6;
-  --background-strong: #f3f3f4;
-  --returning: #dbe2ea;
-  --line: #e2e2e5;
-  --line-strong: #b9b9be;
+  color-scheme: light;
 
+  --ink: light-dark(#1b1b1d, #ffffff);
+  --ink-secondary: light-dark(#46464b, #c6d4e6);
+  --ink-muted: light-dark(#5f5f65, #a3b5ce);
+  --surface: light-dark(#ffffff, #1b2c4a);
+  --background: light-dark(#f5f5f6, #14233c);
+  --background-strong: light-dark(#f3f3f4, #263c60);
+  /* Transparent : reste visible sur fond blanc comme sur fond gris. */
+  --option-button: light-dark(rgb(27 27 29 / 6%), rgb(255 255 255 / 10%));
+  --option-button-hover: light-dark(rgb(27 27 29 / 12%), rgb(255 255 255 / 18%));
+  --returning: light-dark(#dbe2ea, #3d5682);
+  --line: light-dark(#e2e2e5, #30456b);
+  --line-strong: light-dark(#b9b9be, #7f9ac0);
+
+  /* Boutons, choix sélectionnés et contour du clavier. */
+  --action: light-dark(#14233c, #ffffff);
+  --action-hover: light-dark(#263c60, #dde6f1);
+  --on-action: light-dark(#ffffff, #14233c);
+  --on-ink: light-dark(#ffffff, #14233c);
+  --vehicle: light-dark(#14233c, #9cc4f5);
+  --on-vehicle: light-dark(#ffffff, #14233c);
+
+  /* Menu, identique dans les deux thèmes. */
   --navy: #14233c;
   --navy-hover: #1d3050;
   --navy-active: #263c60;
@@ -21,12 +35,20 @@
   --alert: #d9141c;
   --alert-hover: #a80f16;
 
-  --severity-low: #596877;
-  --severity-medium: #bf5504;
-  --severity-high: #7a0a10;
+  --severity-low: light-dark(#596877, #6b7c8f);
+  --severity-medium: light-dark(#bf5504, #c85a06);
+  --severity-high: light-dark(#7a0a10, #cf1820);
+  --severity-low-text: light-dark(#596877, #b4c2d2);
+  --severity-medium-text: light-dark(#bf5504, #ffab66);
+  --severity-high-text: light-dark(#7a0a10, #ff9da3);
   --warning: #984500;
-  --warning-background: #fdf1e4;
-  --success: #296944;
+  --warning-text: light-dark(#984500, #ffb870);
+  --warning-background: light-dark(#fdf1e4, #4a2f17);
+  --success: light-dark(#296944, #7fd0a0);
+
+  --map-land: light-dark(#eef1f5, #131e35);
+  --map-sky: #cfe2f2;
+  --map-photo-filter: none;
 
   --font-text: 'Atkinson Hyperlegible Next Variable', Verdana, sans-serif;
   --font-brand: 'Bricolage Grotesque', var(--font-text);
@@ -44,5 +66,13 @@
   --control-height: 44px;
   --menu-width: 90px;
   --panel-width: 412px;
-  --shadow: 0 1px 2px rgb(16 30 45 / 14%), 0 4px 14px rgb(16 30 45 / 13%);
+  --shadow:
+    0 1px 2px light-dark(rgb(16 30 45 / 14%), rgb(0 0 0 / 30%)),
+    0 4px 14px light-dark(rgb(16 30 45 / 13%), rgb(0 0 0 / 35%));
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --map-photo-filter: brightness(0.5) saturate(0.75);
 }

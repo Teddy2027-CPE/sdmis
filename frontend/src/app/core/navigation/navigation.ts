@@ -37,3 +37,10 @@ export const navigation = {
 } as const satisfies Record<string, NavigationEntry>;
 
 export const navigationEntries: readonly NavigationEntry[] = Object.values(navigation);
+
+/** Hors du menu principal : ouverte depuis le menu du compte et la page de connexion, même sans compte. */
+export const legalNoticePath = 'legal-notice';
+
+export function isPublicPage(address: string): boolean {
+  return address.split(/[?#]/)[0] === `/${legalNoticePath}`;
+}

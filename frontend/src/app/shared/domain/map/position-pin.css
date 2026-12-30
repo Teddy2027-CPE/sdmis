@@ -1,7 +1,7 @@
 :host {
   position: relative;
   display: block;
-  color: var(--navy);
+  color: var(--action);
 }
 
 svg {

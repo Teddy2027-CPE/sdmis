@@ -2,11 +2,15 @@
   "realm": "sdmis",
   "displayName": "SDMIS, projet CPE Lyon",
   "enabled": true,
+  "loginTheme": "sdmis",
   "sslRequired": "external",
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 300,
   "passwordPolicy": "length(12) and notUsername",
   "internationalizationEnabled": true,
   "supportedLocales": [
@@ -49,11 +53,28 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
+      "baseUrl": "${CONTROL_ROOM_URL}/",
       "redirectUris": [
         "${CONTROL_ROOM_URL}/*"
       ],
       "webOrigins": [
         "${CONTROL_ROOM_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "fullScopeAllowed": false
+    },
+    {
+      "clientId": "firefighter-app",
+      "name": "App Pompier",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "fr.cpe.sdmis.firefighter:/signed-in",
+        "fr.cpe.sdmis.firefighter:/signed-out"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
@@ -89,6 +110,23 @@
   ],
   "users": [
     {
+      "id": "b7c4f0de-2a63-4d18-8e95-31d6a7f0c118",
+      "username": "pompier",
+      "firstName": "Compte",
+      "lastName": "Démo",
+      "email": "pompier@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "credentialData": "{\"hashIterations\": 210000, \"algorithm\": \"pbkdf2-sha512\"}",
+          "secretData": "{\"value\": \"9L6Dg3cMBJnjO8LZ00rXxlaak9JGmzzF40GbJ3jkAdIvkuR22hsd7tK1HysWreRG7fqBcfL9gd9bASP7hXgaVw==\", \"salt\": \"agiJL2ZA8T5F66pRI7x2sg==\"}"
+        }
+      ],
+      "realmRoles": ["administrator", "operator"]
+    },
+    {
       "username": "service-account-gateway",
       "enabled": true,
       "serviceAccountClientId": "gateway",
@@ -116,6 +154,12 @@
       "roles": [
         "operator",
         "administrator"
+      ]
+    },
+    {
+      "client": "firefighter-app",
+      "roles": [
+        "firefighter"
       ]
     },
     {

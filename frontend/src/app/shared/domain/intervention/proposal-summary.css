@@ -30,7 +30,7 @@ li {
 
 .missing {
   margin-top: 6px;
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
 }
