@@ -1,0 +1,53 @@
+<form appFormLayout (submit)="submit($event)">
+  <ng-content />
+  @if (availableVehicles.error()) {
+    <app-notice [heading]="'dispatch.vehiclesUnavailable' | transloco">
+      <button appButton variant="secondary" type="button" (click)="availableVehicles.reload()">
+        {{ 'loading.retry' | transloco }}
+      </button>
+    </app-notice>
+  } @else if (availableVehicles.hasValue() && !choices().length) {
+    <app-notice [heading]="'dispatch.noVehicle' | transloco" />
+  }
+  <app-vehicle-picker
+    [vehicles]="choices()"
+    [stations]="stations()"
+    [(selectedIds)]="selectedIds"
+  />
+  @if (includesUnexpectedVehicle()) {
+    <app-notice
+      [heading]="'dispatch.unexpectedVehicle' | transloco"
+      [description]="'dispatch.unexpectedVehicleHint' | transloco"
+    />
+  }
+  @if (proposal(); as proposal) {
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="sending()"
+      (click)="rejected.emit(proposal)"
+    >
+      {{ 'dispatch.reject' | transloco }}
+    </button>
+  }
+  <ng-container formActions>
+    @let count = selectedVehicles().length;
+    <button appButton type="submit" [disabled]="sending() || count === 0">
+      @if (count === 0) {
+        {{ 'dispatch.send.none' | transloco }}
+      } @else {
+        {{ (count === 1 ? 'dispatch.send.one' : 'dispatch.send.other') | transloco: { count } }}
+      }
+    </button>
+    <button
+      appButton
+      variant="secondary"
+      type="button"
+      [disabled]="sending()"
+      (click)="cancelled.emit()"
+    >
+      {{ 'dispatch.cancel' | transloco }}
+    </button>
+  </ng-container>
+</form>

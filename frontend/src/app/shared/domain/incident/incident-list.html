@@ -20,6 +20,18 @@
           <app-proposal-summary [proposal]="proposal" [stations]="stations()" />
         } @else if (incident.status === 'REPORTED') {
           <p>{{ 'proposal.computing' | transloco }}</p>
+        } @else if (incident.status === 'AWAITING_VALIDATION') {
+          <p>{{ 'proposal.rejected' | transloco }}</p>
+        } @else if (incident.status === 'IN_PROGRESS') {
+          <p>{{ 'incident.inProgress' | transloco }}</p>
+        }
+        @if (isAwaitingDispatch(incident)) {
+          <app-proposal-decision
+            [proposal]="findProposal(incident)"
+            [disabled]="sending()"
+            (validated)="validated.emit($event)"
+            (choiceRequested)="choiceRequested.emit(incident)"
+          />
         }
       </div>
     </li>

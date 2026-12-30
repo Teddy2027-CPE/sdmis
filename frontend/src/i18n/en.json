@@ -155,12 +155,14 @@
     }
   },
   "incident": {
-    "summary": "Severity {{ severity }}, reported at {{ time }}"
+    "summary": "Severity {{ severity }}, reported at {{ time }}",
+    "inProgress": "Vehicles dispatched"
   },
   "proposal": {
-    "title": "Proposed vehicles",
+    "title": "Proposed vehicles, for {{ firefighterCount }} firefighters",
     "missing": "Missing: {{ vehicles }}",
-    "computing": "Computing a proposal"
+    "computing": "Computing a proposal",
+    "rejected": "Proposal rejected. Choose the vehicles to send."
   },
   "legalNotice": {
     "title": "Legal notice",
@@ -169,5 +171,30 @@
     "source": "Source",
     "usage": "Used for",
     "license": "Licence"
+  },
+  "dispatch": {
+    "title": "Vehicles to send",
+    "expectedVehicles": "Expected for this type of incident",
+    "otherVehicles": "Other available vehicles",
+    "send": {
+      "none": "Choose a vehicle",
+      "one": "Send 1 vehicle",
+      "other": "Send {{ count }} vehicles"
+    },
+    "adjust": "Change",
+    "choose": "Choose the vehicles",
+    "reject": "Reject the proposal",
+    "cancel": "Cancel",
+    "done": "Vehicles dispatched",
+    "rejected": "Proposal rejected",
+    "handledElsewhere": "Another operator has just handled this incident.",
+    "noVehicle": "No vehicle is available.",
+    "vehiclesUnavailable": "The available vehicles could not be loaded.",
+    "unexpectedVehicle": "Vehicle not expected for this type of incident",
+    "unexpectedVehicleHint": "You can still send it.",
+    "failure": {
+      "title": "The dispatch was not confirmed",
+      "description": "The server did not answer correctly. Check the incident before trying again."
+    }
   }
 }

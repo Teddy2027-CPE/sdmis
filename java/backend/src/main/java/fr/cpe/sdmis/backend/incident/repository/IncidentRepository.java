@@ -12,4 +12,6 @@ public interface IncidentRepository {
     Optional<Incident> findById(long incidentId);
 
     List<Incident> findAllOpen();
+
+    boolean startTreatment(long incidentId, int expectedVersion);
 }

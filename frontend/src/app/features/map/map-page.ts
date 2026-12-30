@@ -10,7 +10,9 @@ import { IncidentApi } from '../../shared/domain/incident/incident-api';
 import { findIncidentIcon } from '../../shared/domain/incident/incident-appearance';
 import { IncidentFeed } from '../../shared/domain/incident/incident-feed';
 import { IncidentList } from '../../shared/domain/incident/incident-list';
-import type { Position } from '../../shared/domain/incident/incident.dto';
+import type { Incident, Position } from '../../shared/domain/incident/incident.dto';
+import { isAwaitingDispatch } from '../../shared/domain/incident/incident-status';
+import type { Proposal } from '../../shared/domain/intervention/proposal.dto';
 import { ProposalFeed } from '../../shared/domain/intervention/proposal-feed';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { MapMarker } from '../../shared/domain/map/map-marker';
@@ -25,7 +27,9 @@ import { Notice } from '../../shared/ui/notice/notice';
 import { Panel } from '../../shared/ui/panel/panel';
 import { SplitLayout } from '../../shared/ui/split-layout/split-layout';
 import { Table } from '../../shared/ui/table/table';
+import { DispatchForm } from './dispatch-form';
 import { IncidentForm } from './incident-form';
+import { VehicleDispatch } from './vehicle-dispatch';
 import { describeStations, describeVehiclesOutsideStations } from './map-situation';
 
 const refreshIntervalInMilliseconds = 5000;
@@ -36,6 +40,7 @@ const refreshIntervalInMilliseconds = 5000;
     Banner,
     Button,
     CityMap,
+    DispatchForm,
     Icon,
     IncidentForm,
     IncidentList,
@@ -49,7 +54,7 @@ const refreshIntervalInMilliseconds = 5000;
     TranslocoPipe,
     VehicleMarker,
   ],
-  providers: [StationStore, VehicleStore],
+  providers: [StationStore, VehicleDispatch, VehicleStore],
   templateUrl: './map-page.html',
 })
 export class MapPage {
@@ -81,6 +86,14 @@ export class MapPage {
 
   protected readonly reporting = signal(false);
   protected readonly justReported = signal(false);
+  protected readonly dispatch = inject(VehicleDispatch);
+  protected readonly dispatchedIncident = computed(() =>
+    this.knownIncidents().find(
+      (incident) =>
+        incident.id === this.dispatch.incidentId() &&
+        (isAwaitingDispatch(incident) || this.dispatch.sending()),
+    ),
+  );
   protected readonly position = signal<Position | null>(null);
   protected readonly typeCode = signal<string | null>(null);
   protected readonly pinIcon = computed(() =>
@@ -89,6 +102,7 @@ export class MapPage {
     ),
   );
 
+  protected readonly knownVehicles = this.vehicleStore.vehicles;
   protected readonly knownStations = this.stationStore.stations;
   protected readonly proposals = toSignal(inject(ProposalFeed).watchProposals(), {
     initialValue: [],
@@ -124,6 +138,7 @@ export class MapPage {
     this.position.set(null);
     this.typeCode.set(null);
     this.justReported.set(false);
+    this.dispatch.clear();
     this.reporting.set(true);
   }
 
@@ -136,5 +151,21 @@ export class MapPage {
     this.stopReport();
     this.justReported.set(true);
     this.openIncidents.reload();
+  }
+
+  protected findProposal(incident: Incident): Proposal | undefined {
+    return this.proposals().find(({ incidentId }) => incidentId === incident.id);
+  }
+
+  protected validate(proposal: Proposal): void {
+    const incident = this.knownIncidents().find(({ id }) => id === proposal.incidentId);
+    if (incident) {
+      this.justReported.set(false);
+      this.dispatch.send(
+        incident,
+        proposal,
+        proposal.vehicles.map(({ vehicleId }) => vehicleId),
+      );
+    }
   }
 }

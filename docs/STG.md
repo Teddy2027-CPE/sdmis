@@ -54,6 +54,8 @@ REST + JSON sous `/api/v1` (C10, C12). Erreurs RFC 9457 (C13). Dates ISO 8601 en
 
 Côté App QG, toute donnée reçue ou envoyée passe par un **DTO Zod** : un schéma donne le type et vérifie la donnée. Une réponse inattendue donne une erreur claire dès sa réception ([`architecture.md`](architecture.md) §6).
 
+**Engagement des véhicules (UC03, UC04).** `POST /interventions/{id}/validation` reçoit la liste complète des véhicules à envoyer, proposés ou ajoutés ; `POST /interventions/{id}/rejection` refuse la proposition ; `POST /interventions` engage des véhicules choisis à la main. Si un autre opérateur a été plus rapide, ou si un véhicule n'est plus libre, la réponse est `409` et **rien n'est envoyé**, même pour les véhicules encore libres.
+
 ### 3.2 Temps réel vers l'App QG
 
 WebSocket + STOMP, un sujet par type d'objet (`/topic/incidents`, `/topic/vehicles`, `/topic/interventions`…), jeton Keycloak dans la trame `CONNECT` (W16). Les actions de l'opérateur restent en REST.

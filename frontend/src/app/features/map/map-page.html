@@ -17,6 +17,26 @@
         (cancelled)="stopReport()"
       />
     </app-panel>
+  } @else if (dispatchedIncident(); as incident) {
+    <app-panel
+      [heading]="'dispatch.title' | transloco"
+      [description]="incident.type.label"
+      [focusHeading]="true"
+    >
+      <ng-container panelBanner [ngTemplateOutlet]="connectionBanner" />
+      <app-dispatch-form
+        [incident]="incident"
+        [proposal]="findProposal(incident)"
+        [stations]="knownStations()"
+        [knownVehicles]="knownVehicles()"
+        [sending]="dispatch.sending()"
+        (chosen)="dispatch.send(incident, findProposal(incident), $event)"
+        (rejected)="dispatch.reject($event)"
+        (cancelled)="dispatch.clear()"
+      >
+        <ng-container [ngTemplateOutlet]="refusalNotice" />
+      </app-dispatch-form>
+    </app-panel>
   } @else {
     <app-panel
       [heading]="'situation.title' | transloco"
@@ -25,6 +45,13 @@
       <ng-container panelBanner [ngTemplateOutlet]="connectionBanner" />
       @if (justReported()) {
         <app-notice tone="success" [heading]="'situation.incidentReported' | transloco" />
+      }
+      @if (dispatch.confirmationKey(); as key) {
+        <app-notice tone="success" [heading]="key | transloco" />
+      }
+      <ng-container [ngTemplateOutlet]="refusalNotice" />
+      @if (dispatch.incidentId() !== null) {
+        <app-notice [heading]="'dispatch.handledElsewhere' | transloco" />
       }
       @if (openIncidents.error()) {
         <app-notice [heading]="'situation.incidentsUnavailable' | transloco">
@@ -39,6 +66,9 @@
           [incidents]="knownIncidents()"
           [proposals]="proposals()"
           [stations]="knownStations()"
+          [sending]="dispatch.sending()"
+          (validated)="validate($event)"
+          (choiceRequested)="dispatch.open($event)"
         />
       }
       <table appTable>
@@ -72,7 +102,7 @@
     [pickedIcon]="pinIcon()"
     (positionPicked)="position.set($event)"
   >
-    @if (!reporting()) {
+    @if (!reporting() && !dispatchedIncident()) {
       <button appButton variant="alert" type="button" (click)="startReport()">
         <app-icon name="plus" [size]="20" />
         {{ 'incidentForm.title' | transloco }}
@@ -109,5 +139,11 @@
           : ('connectionLost.neverConnected' | transloco)
       "
     />
+  }
+</ng-template>
+
+<ng-template #refusalNotice>
+  @if (dispatch.refusal(); as refusal) {
+    <app-notice [heading]="refusal.title" [description]="refusal.detail" />
   }
 </ng-template>

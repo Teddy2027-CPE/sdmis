@@ -17,6 +17,7 @@ import fr.cpe.sdmis.common.frame.MissionOrderData;
 import fr.cpe.sdmis.common.frame.PositionData;
 import fr.cpe.sdmis.common.frame.StatusData;
 import fr.cpe.sdmis.common.frame.TelemetryData;
+import fr.cpe.sdmis.common.frame.VehicleStatusCode;
 import fr.cpe.sdmis.common.vehicle.VehicleStatus;
 import java.time.Instant;
 import org.slf4j.Logger;
@@ -92,6 +93,11 @@ public class ReceiveFrameUseCase {
         Instant recordedAt = receivedFrame.recordedAt(status.timestamp());
         if (!radioVehicleRepository.saveLastStatusTimeUnlessOlder(vehicle.id(), recordedAt)) {
             LOGGER.info("Late status {} ignored for vehicle {}", status.statusCode(), vehicle.radioId());
+            return;
+        }
+        if (status.statusCode() == VehicleStatusCode.AVAILABLE_AT_STATION
+                && vehicle.status() == VehicleStatus.DISPATCHED) {
+            LOGGER.info("Vehicle {} is still at its station, waiting for its departure", vehicle.radioId());
             return;
         }
         switch (status.statusCode()) {
