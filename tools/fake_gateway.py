@@ -7,7 +7,10 @@ import logging
 import math
 import os
 import random
+import socket
+import ssl
 import struct
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -18,6 +21,8 @@ from datetime import datetime, timezone
 POSITION_TYPE = 0x01
 TELEMETRY_TYPE = 0x02
 STATUS_TYPE = 0x03
+MISSION_ORDER_TYPE = 0x10
+ACK_TYPE = 0x7F
 
 AVAILABLE_AT_STATION = 4
 
@@ -31,6 +36,16 @@ SEQUENCE_COUNT = 65_536
 METERS_PER_DEGREE = 111_320
 REQUEST_TIMEOUT_SECONDS = 5
 TOKEN_MARGIN_SECONDS = 10
+
+EMISSION_COUNT = 4
+EMISSION_INTERVAL_SECONDS = 2
+MAXIMUM_RECONNECTION_DELAY_SECONDS = 30
+SILENCE_LIMIT_SECONDS = 75
+
+TEXT_OPCODE = 0x1
+CLOSE_OPCODE = 0x8
+PING_OPCODE = 0x9
+PONG_OPCODE = 0xA
 
 PATROL_ROUTE = [
     (45.7600, 4.8560),
@@ -71,6 +86,14 @@ def encode_status(timestamp, intervention_radio_number, status_code):
     return struct.pack(">IHB", timestamp, intervention_radio_number, status_code)
 
 
+def encode_acknowledgement(acknowledged_sequence):
+    return struct.pack(">H", acknowledged_sequence)
+
+
+def read_header(frame):
+    return struct.unpack(">BHH", frame[:5])
+
+
 def distance_m(start, end):
     north_m = (end[0] - start[0]) * METERS_PER_DEGREE
     east_m = (end[1] - start[1]) * METERS_PER_DEGREE * math.cos(math.radians(start[0]))
@@ -107,6 +130,7 @@ class FakeVehicle:
     speed_kmh: int = 50
     fuel_level: float = 90
     sequence: int = field(default_factory=lambda: random.randrange(SEQUENCE_COUNT))
+    sequence_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def move(self, elapsed_seconds):
         self.speed_kmh = random.randint(35, 60)
@@ -129,9 +153,13 @@ class FakeVehicle:
     def available_frame(self, timestamp):
         return self._next_frame(STATUS_TYPE, encode_status(timestamp, 0, AVAILABLE_AT_STATION))
 
+    def acknowledgement_frame(self, acknowledged_sequence):
+        return self._next_frame(ACK_TYPE, encode_acknowledgement(acknowledged_sequence))
+
     def _next_frame(self, frame_type, data):
-        self.sequence = (self.sequence + 1) % SEQUENCE_COUNT
-        return encode_frame(frame_type, self.radio_id, self.sequence, data)
+        with self.sequence_lock:
+            self.sequence = (self.sequence + 1) % SEQUENCE_COUNT
+            return encode_frame(frame_type, self.radio_id, self.sequence, data)
 
 
 class GatewayClient:
@@ -142,6 +170,7 @@ class GatewayClient:
         self.client_secret = client_secret
         self.token = None
         self.token_expires_at = 0
+        self.token_lock = threading.Lock()
 
     def send(self, frame):
         body = {
@@ -151,15 +180,16 @@ class GatewayClient:
         request = urllib.request.Request(
             self.frames_url,
             data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._valid_token()}"},
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.valid_token()}"},
         )
         with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS):
             pass
 
-    def _valid_token(self):
-        if time.monotonic() >= self.token_expires_at:
-            self._renew_token()
-        return self.token
+    def valid_token(self):
+        with self.token_lock:
+            if time.monotonic() >= self.token_expires_at:
+                self._renew_token()
+            return self.token
 
     def _renew_token(self):
         credentials = urllib.parse.urlencode(
@@ -173,6 +203,161 @@ class GatewayClient:
             answer = json.load(response)
         self.token = answer["access_token"]
         self.token_expires_at = time.monotonic() + answer["expires_in"] - TOKEN_MARGIN_SECONDS
+
+
+class DownlinkSocket:
+    def __init__(self, url, token):
+        address = urllib.parse.urlsplit(url)
+        is_secure = address.scheme == "wss"
+        connection = socket.create_connection(
+            (address.hostname, address.port or (443 if is_secure else 80)), timeout=REQUEST_TIMEOUT_SECONDS
+        )
+        if is_secure:
+            connection = ssl.create_default_context().wrap_socket(connection, server_hostname=address.hostname)
+        self.connection = connection
+        self.reader = connection.makefile("rb")
+        self.send_lock = threading.Lock()
+        self._open(address, token)
+        connection.settimeout(SILENCE_LIMIT_SECONDS)
+
+    def _open(self, address, token):
+        key = base64.b64encode(os.urandom(16)).decode()
+        self.connection.sendall(
+            (
+                f"GET {address.path} HTTP/1.1\r\nHost: {address.netloc}\r\nUpgrade: websocket\r\n"
+                f"Connection: Upgrade\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n"
+                f"Authorization: Bearer {token}\r\n\r\n"
+            ).encode()
+        )
+        status_line = self.reader.readline().decode().strip()
+        while self.reader.readline().strip():
+            pass
+        if " 101" not in status_line:
+            self.close()
+            raise ConnectionError(f"WebSocket refused: {status_line}")
+
+    def send_json(self, message):
+        self._send(TEXT_OPCODE, json.dumps(message).encode())
+
+    def messages(self):
+        while True:
+            first_byte, second_byte = self._read(2)
+            length = second_byte & 0x7F
+            if length == 126:
+                (length,) = struct.unpack(">H", self._read(2))
+            elif length == 127:
+                (length,) = struct.unpack(">Q", self._read(8))
+            payload = self._read(length)
+            opcode = first_byte & 0x0F
+            if opcode == TEXT_OPCODE:
+                yield json.loads(payload)
+            elif opcode == PING_OPCODE:
+                self._send(PONG_OPCODE, payload)
+            elif opcode == CLOSE_OPCODE:
+                return
+
+    def close(self):
+        self.reader.close()
+        self.connection.close()
+
+    def _send(self, opcode, payload):
+        length = len(payload)
+        header = struct.pack(">BB", 0x80 | opcode, 0x80 | length) if length < 126 else struct.pack(
+            ">BBH", 0x80 | opcode, 0x80 | 126, length
+        )
+        mask = os.urandom(4)
+        masked_payload = bytes(byte ^ mask[index % 4] for index, byte in enumerate(payload))
+        with self.send_lock:
+            self.connection.sendall(header + mask + masked_payload)
+
+    def _read(self, length):
+        content = self.reader.read(length)
+        if len(content) < length:
+            raise ConnectionError("WebSocket closed")
+        return content
+
+
+class OrderDesk:
+    def __init__(self, vehicles, out_of_range, submit_frame, send_report, emission_interval=EMISSION_INTERVAL_SECONDS):
+        self.vehicles = {vehicle.radio_id: vehicle for vehicle in vehicles}
+        self.out_of_range = out_of_range
+        self.submit_frame = submit_frame
+        self.send_report = send_report
+        self.emission_interval = emission_interval
+        self.emission_counts = {}
+        self.lock = threading.Lock()
+
+    def handle(self, message):
+        if message.get("type") == "STOP":
+            self._finish(message["id"], "STOPPED")
+        elif message.get("type") == "SEND" and message.get("retry"):
+            with self.lock:
+                if message["id"] in self.emission_counts:
+                    return
+                self.emission_counts[message["id"]] = 0
+            self._emit(message["id"], base64.b64decode(message["frame"]))
+
+    def _emit(self, order_id, frame):
+        with self.lock:
+            if order_id not in self.emission_counts:
+                return
+            is_last_wait = self.emission_counts[order_id] == EMISSION_COUNT
+            if not is_last_wait:
+                self.emission_counts[order_id] += 1
+        if is_last_wait:
+            self._finish(order_id, "ABANDONED")
+            return
+        timer = threading.Timer(self.emission_interval, self._emit, (order_id, frame))
+        timer.daemon = True
+        timer.start()
+        self._receive_in_vehicle(frame)
+
+    def _receive_in_vehicle(self, frame):
+        frame_type, radio_id, sequence = read_header(frame)
+        vehicle = self.vehicles.get(radio_id)
+        if vehicle is None or radio_id in self.out_of_range:
+            logging.info("Vehicle %d does not answer frame %s", radio_id, frame.hex().upper())
+            return
+        order_name = "mission order" if frame_type == MISSION_ORDER_TYPE else "cancellation"
+        logging.info("Vehicle %d acknowledges its %s", radio_id, order_name)
+        try:
+            self.submit_frame(vehicle.acknowledgement_frame(sequence))
+        except OSError as error:
+            logging.error("Acknowledgement not sent: %s", error)
+
+    def _finish(self, order_id, status):
+        with self.lock:
+            emission_count = self.emission_counts.pop(order_id, None)
+        if emission_count is None:
+            return
+        try:
+            self.send_report({"type": "RESULT", "id": order_id, "status": status, "emissionCount": emission_count})
+        except OSError as error:
+            logging.error("Result not sent: %s", error)
+
+
+def listen_to_orders(gateway_client, socket_url, vehicles, out_of_range):
+    reconnection_delay = 1
+    while True:
+        try:
+            downlink = DownlinkSocket(socket_url, gateway_client.valid_token())
+            logging.info("Listening to orders on %s", socket_url)
+            reconnection_delay = 1
+            order_desk = OrderDesk(vehicles, out_of_range, gateway_client.send, downlink.send_json)
+            try:
+                for message in downlink.messages():
+                    order_desk.handle(message)
+            finally:
+                downlink.close()
+        except (OSError, ValueError) as error:
+            logging.error("Orders not received: %s", error)
+        time.sleep(reconnection_delay)
+        reconnection_delay = min(reconnection_delay * 2, MAXIMUM_RECONNECTION_DELAY_SECONDS)
+
+
+def to_socket_url(api_url):
+    address = urllib.parse.urlsplit(api_url)
+    return f"{'wss' if address.scheme == 'https' else 'ws'}://{address.netloc}/ws/gateway"
 
 
 def send_all(gateway_client, frames):
@@ -209,6 +394,9 @@ def parse_arguments():
     parser.add_argument("--vehicles", type=int, default=14, help="number of vehicles, with radio IDs 1 to N")
     parser.add_argument("--interval", type=float, default=10, help="seconds between two positions")
     parser.add_argument("--duration", type=float, help="stop after this number of seconds")
+    parser.add_argument(
+        "--out-of-range", type=int, nargs="+", default=[], metavar="RADIO_ID", help="vehicles that never answer an order"
+    )
     parser.add_argument("--api-url", default="http://127.0.0.1:8080/api/v1")
     parser.add_argument(
         "--token-url", default="http://127.0.0.1:8081/realms/sdmis/protocol/openid-connect/token"
@@ -227,6 +415,11 @@ def main():
         FakeVehicle(radio_id, travelled_m=index * ROUTE_LENGTH_M / arguments.vehicles)
         for index, radio_id in enumerate(range(1, arguments.vehicles + 1))
     ]
+    threading.Thread(
+        target=listen_to_orders,
+        args=(gateway_client, to_socket_url(arguments.api_url), vehicles, set(arguments.out_of_range)),
+        daemon=True,
+    ).start()
     try:
         run(gateway_client, vehicles, arguments.interval, arguments.duration)
     except KeyboardInterrupt:

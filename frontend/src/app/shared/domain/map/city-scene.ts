@@ -67,14 +67,12 @@ class SceneMarker {
     placement: MarkerPlacement,
     public coordinates: Coordinates,
   ) {
-    const { content, anchor = [0, 0], size = [0, 0], priority = 0, title } = placement;
+    const { content, anchor = [0, 0], size = [0, 0], priority = 0, hoverable = false } = placement;
     const [left, top] = anchor;
     const [width, height] = size;
     this.element.className = 'scene-marker';
     this.element.style.cssText = `width:${width}px;height:${height}px;margin:${-top}px 0 0 ${-left}px;z-index:${priority}`;
-    if (title) {
-      this.element.title = title;
-    }
+    this.element.classList.toggle('hoverable', hoverable);
     this.element.append(content);
   }
 

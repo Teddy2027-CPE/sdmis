@@ -1,10 +1,4 @@
-import {
-  CdkMenu,
-  CdkMenuGroup,
-  CdkMenuItem,
-  CdkMenuItemRadio,
-  CdkMenuTrigger,
-} from '@angular/cdk/menu';
+import { CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
@@ -13,18 +7,11 @@ import { LanguageService } from '../../core/language/language.service';
 import { supportedLanguages } from '../../core/language/supported-languages';
 import { legalNoticePath } from '../../core/navigation/navigation';
 import { Icon } from '../../shared/ui/icon/icon';
+import { Menu, MenuChoice, MenuGroup, MenuItem } from '../../shared/ui/menu/menu';
 
 @Component({
   selector: 'app-account-menu',
-  imports: [
-    CdkMenu,
-    CdkMenuGroup,
-    CdkMenuItem,
-    CdkMenuItemRadio,
-    CdkMenuTrigger,
-    Icon,
-    TranslocoPipe,
-  ],
+  imports: [CdkMenuTrigger, Icon, Menu, MenuChoice, MenuGroup, MenuItem, TranslocoPipe],
   templateUrl: './account-menu.html',
   styleUrl: './account-menu.css',
 })

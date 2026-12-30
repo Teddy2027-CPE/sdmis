@@ -8,6 +8,9 @@
   "resetPasswordAllowed": false,
   "rememberMe": false,
   "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 300,
   "passwordPolicy": "length(12) and notUsername",
   "internationalizationEnabled": true,
   "supportedLocales": [
@@ -90,6 +93,23 @@
     }
   ],
   "users": [
+    {
+      "id": "b7c4f0de-2a63-4d18-8e95-31d6a7f0c118",
+      "username": "pompier",
+      "firstName": "Compte",
+      "lastName": "Démo",
+      "email": "pompier@example.org",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [
+        {
+          "type": "password",
+          "credentialData": "{\"hashIterations\": 210000, \"algorithm\": \"pbkdf2-sha512\"}",
+          "secretData": "{\"value\": \"9L6Dg3cMBJnjO8LZ00rXxlaak9JGmzzF40GbJ3jkAdIvkuR22hsd7tK1HysWreRG7fqBcfL9gd9bASP7hXgaVw==\", \"salt\": \"agiJL2ZA8T5F66pRI7x2sg==\"}"
+        }
+      ],
+      "realmRoles": ["administrator"]
+    },
     {
       "username": "service-account-gateway",
       "enabled": true,

@@ -1,5 +1,7 @@
 @if (vehicles().length) {
-  <h4>{{ 'proposal.title' | transloco }}</h4>
+  <h4>
+    {{ 'proposal.title' | transloco: { firefighterCount: proposal().firefighterCount } }}
+  </h4>
   <ul>
     @for (vehicle of vehicles(); track vehicle.id) {
       <li>

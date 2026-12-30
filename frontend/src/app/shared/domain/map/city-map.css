@@ -47,12 +47,17 @@
   left: 0;
 }
 
+.scene ::ng-deep .scene-marker.hoverable {
+  pointer-events: auto;
+}
+
 :host(.picking) .canvas {
   cursor: crosshair;
 }
 
 /* Un incident déjà affiché ne doit pas bloquer le clic qui place le nouveau. */
-:host(.picking) .canvas ::ng-deep .leaflet-marker-icon {
+:host(.picking) .canvas ::ng-deep .leaflet-marker-icon,
+:host(.picking) .canvas ::ng-deep .scene-marker {
   pointer-events: none;
 }
 

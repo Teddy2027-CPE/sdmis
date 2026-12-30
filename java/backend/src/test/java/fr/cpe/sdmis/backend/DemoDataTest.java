@@ -33,14 +33,23 @@ class DemoDataTest {
 
     @Test
     void demoOperatorMatchesTheLocalKeycloakAccount() throws IOException {
-        String localKeycloakUsers = Files.readString(Path.of("../../infra/keycloak/local/sdmis-users-0.json"));
+        assertAccountMatchesKeycloak("demo-operator", "../../infra/keycloak/local/sdmis-users-0.json");
+    }
 
+    @Test
+    void testAdministratorMatchesTheKeycloakAccount() throws IOException {
+        assertAccountMatchesKeycloak("pompier", "../../infra/keycloak/realm-sdmis.json");
+    }
+
+    private void assertAccountMatchesKeycloak(String username, String keycloakFile) throws IOException {
         String keycloakSubject = jdbcClient
-                .sql("SELECT keycloak_sub FROM user_account WHERE username = 'demo-operator' AND active")
+                .sql("SELECT keycloak_sub FROM user_account WHERE username = :username AND active")
+                .param("username", username)
                 .query(String.class)
                 .single();
 
-        assertThat(localKeycloakUsers).contains("\"id\": \"" + keycloakSubject + "\"");
+        assertThat(Files.readString(Path.of(keycloakFile)))
+                .containsPattern("\"id\": \"" + keycloakSubject + "\",\\s+\"username\": \"" + username + "\"");
     }
 
     @Test

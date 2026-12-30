@@ -31,27 +31,18 @@
   <button
     type="button"
     class="view"
-    [attr.aria-label]="viewActionKey() | transloco"
-    [title]="viewActionKey() | transloco"
+    [appTooltip]="viewActionKey() | transloco"
     (click)="toggleScene()"
   >
     {{ (isThreeDimensional() ? 'map.flatShort' : 'map.sceneShort') | transloco }}
   </button>
-  <button
-    type="button"
-    [attr.aria-label]="'map.recenter' | transloco"
-    (click)="surface()?.recenter()"
-  >
+  <button type="button" [appTooltip]="'map.recenter' | transloco" (click)="surface()?.recenter()">
     <app-icon name="recenter" [size]="20" />
   </button>
-  <button type="button" [attr.aria-label]="'map.zoomIn' | transloco" (click)="surface()?.zoomIn()">
+  <button type="button" [appTooltip]="'map.zoomIn' | transloco" (click)="surface()?.zoomIn()">
     <app-icon name="plus" [size]="20" />
   </button>
-  <button
-    type="button"
-    [attr.aria-label]="'map.zoomOut' | transloco"
-    (click)="surface()?.zoomOut()"
-  >
+  <button type="button" [appTooltip]="'map.zoomOut' | transloco" (click)="surface()?.zoomOut()">
     <app-icon name="minus" [size]="20" />
   </button>
 </div>

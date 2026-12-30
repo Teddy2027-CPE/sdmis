@@ -155,12 +155,19 @@
     }
   },
   "incident": {
-    "summary": "Gravité {{ severity }}, déclaré à {{ time }}"
+    "summary": "Gravité {{ severity }}, déclaré à {{ time }}",
+    "inProgress": "Véhicules engagés"
   },
   "proposal": {
-    "title": "Véhicules proposés",
+    "title": "Véhicules proposés, pour {{ firefighterCount }} pompiers",
     "missing": "Il manque {{ vehicles }}",
-    "computing": "Proposition en calcul"
+    "computing": "Proposition en calcul",
+    "none": "Aucune proposition. Choisissez les véhicules à envoyer."
+  },
+  "unansweredOrder": {
+    "missionOrder": "Ordre de mission sans réponse : {{ vehicles }}",
+    "cancellation": "Annulation sans réponse : {{ vehicles }}",
+    "warnCrew": "Prévenez l'équipage par un autre moyen."
   },
   "legalNotice": {
     "title": "Mentions légales",
@@ -184,5 +191,30 @@
     "source": "Source",
     "usage": "Utilisation",
     "license": "Licence"
+  },
+  "dispatch": {
+    "title": "Véhicules à envoyer",
+    "expectedVehicles": "Prévus pour ce type d'incident",
+    "otherVehicles": "Autres véhicules disponibles",
+    "send": {
+      "none": "Choisissez un véhicule",
+      "one": "Envoyer 1 véhicule",
+      "other": "Envoyer {{ count }} véhicules"
+    },
+    "adjust": "Modifier",
+    "choose": "Choisir les véhicules",
+    "reject": "Refuser la proposition",
+    "cancel": "Annuler",
+    "done": "Véhicules engagés",
+    "rejected": "Proposition refusée",
+    "handledElsewhere": "Un autre opérateur vient de traiter cet incident.",
+    "noVehicle": "Aucun véhicule n'est disponible.",
+    "vehiclesUnavailable": "Les véhicules disponibles n'ont pas pu être chargés.",
+    "unexpectedVehicle": "Véhicule non prévu pour ce type d'incident",
+    "unexpectedVehicleHint": "Vous pouvez l'envoyer quand même.",
+    "failure": {
+      "title": "L'envoi n'a pas été confirmé",
+      "description": "Le serveur n'a pas répondu correctement. Vérifiez l'incident avant de recommencer."
+    }
   }
 }

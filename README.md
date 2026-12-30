@@ -4,6 +4,16 @@ Projet 4IRC Projet Scientifique (CPE Lyon). Système de gestion et de suivi des 
 
 Ce dépôt contient tout le projet, avec un dossier par service. Chaque service reste un projet séparé, compilé et livré dans son propre conteneur (CDC §4.4).
 
+## Tester l'application
+
+App QG : <https://qg.sdmis.christopher-bondier.com>
+
+| Identifiant | Mot de passe | Droits |
+| --- | --- | --- |
+| `pompier` | `pinpon` | Administrateur |
+
+Le même compte marche aussi en local. Il est public exprès : projet scolaire, données inventées. N'y mettre aucune vraie donnée.
+
 ## Organisation
 
 | Dossier | Contenu | Équipe |
