@@ -24,6 +24,11 @@
           <p>{{ 'proposal.none' | transloco }}</p>
         } @else if (incident.status === 'IN_PROGRESS') {
           <p>{{ 'incident.inProgress' | transloco }}</p>
+        } @else if (incident.status === 'RESOLVED') {
+          <p>{{ 'incident.resolved' | transloco }}</p>
+        }
+        @if (!isAwaitingDispatch(incident)) {
+          <app-vehicle-progress [vehicles]="findEngagedVehicles(incident)" />
         }
         <app-vehicle-crews
           [crews]="findCrews(incident)"
@@ -40,6 +45,22 @@
             (choiceRequested)="choiceRequested.emit(incident)"
           />
         }
+        <button
+          appButton
+          class="open"
+          [variant]="incident.status === 'RESOLVED' ? 'primary' : 'secondary'"
+          type="button"
+          [disabled]="sending()"
+          (click)="opened.emit(incident)"
+        >
+          @if (isAwaitingDispatch(incident)) {
+            {{ 'cancellation.title' | transloco }}
+          } @else if (incident.status === 'RESOLVED') {
+            {{ 'closure.submit' | transloco }}
+          } @else {
+            {{ 'followUp.open' | transloco }}
+          }
+        </button>
       </div>
     </li>
   }

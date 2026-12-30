@@ -31,20 +31,29 @@ public record IncidentEvent(
                         "severity", incident.severity()));
     }
 
+    public static IncidentEvent ofIncident(
+            long incidentId, IncidentEventType type, Instant recordedAt, Map<String, Object> details) {
+        return new IncidentEvent(incidentId, null, null, null, type, null, recordedAt, withVersion(details));
+    }
+
     public static IncidentEvent ofIntervention(
             long incidentId,
             long interventionId,
             IncidentEventType type,
             Instant recordedAt,
             Map<String, Object> details) {
-        Map<String, Object> versionedDetails = new HashMap<>(details);
-        versionedDetails.put("v", DETAILS_VERSION);
-        return new IncidentEvent(incidentId, interventionId, null, null, type, null, recordedAt, versionedDetails);
+        return new IncidentEvent(incidentId, interventionId, null, null, type, null, recordedAt, withVersion(details));
     }
 
     public IncidentEvent decidedBy(long operatorId) {
         return new IncidentEvent(
                 incidentId, interventionId, vehicleId, firefighterId, type, operatorId, recordedAt, details);
+    }
+
+    private static Map<String, Object> withVersion(Map<String, Object> details) {
+        Map<String, Object> versionedDetails = new HashMap<>(details);
+        versionedDetails.put("v", DETAILS_VERSION);
+        return versionedDetails;
     }
 
     public IncidentEvent about(long concernedVehicleId) {

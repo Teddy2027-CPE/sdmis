@@ -156,7 +156,8 @@
   },
   "incident": {
     "summary": "Severity {{ severity }}, reported at {{ time }}",
-    "inProgress": "Vehicles dispatched"
+    "inProgress": "Vehicles dispatched",
+    "resolved": "Response completed"
   },
   "proposal": {
     "title": "Proposed vehicles, for {{ firefighterCount }} firefighters",
@@ -231,5 +232,41 @@
       "title": "The dispatch was not confirmed",
       "description": "The server did not answer correctly. Check the incident before trying again."
     }
+  },
+  "assignmentStatus": {
+    "completed": "back at station",
+    "cancelled": "cancelled",
+    "interrupted": "broken down"
+  },
+  "vehicleStep": {
+    "departed": "Departed",
+    "arrived": "On site",
+    "workCompleted": "Finished",
+    "returned": "Back"
+  },
+  "followUp": {
+    "title": "Incident follow-up",
+    "open": "View follow-up",
+    "sentAt": "Vehicles sent at {{ time }}",
+    "notFinished": "You can close the incident once every vehicle has finished.",
+    "back": "Back",
+    "endedElsewhere": "Another operator has just ended this incident."
+  },
+  "closure": {
+    "text": "Closing note",
+    "optional": "optional",
+    "submit": "Close the incident",
+    "done": "Incident closed"
+  },
+  "cancellation": {
+    "title": "Cancel the incident",
+    "text": "Why cancel this incident?",
+    "required": "false alarm, duplicate...",
+    "submit": "Confirm the cancellation",
+    "done": "Incident cancelled"
+  },
+  "endingFailure": {
+    "title": "The action was not confirmed",
+    "description": "The server did not answer correctly. Check the incident before trying again."
   }
 }

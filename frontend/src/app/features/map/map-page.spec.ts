@@ -47,6 +47,7 @@ describe('MapPage', () => {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
     server.expectOne(`${testApiUrl}/vehicle-orders?status=FAILED`).flush([]);
     server.expectOne(`${testApiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${testApiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server.expectOne(`${testApiUrl}/incidents?status=OPEN`).flush(incidents);
@@ -137,6 +138,7 @@ describe('MapPage', () => {
     server.expectOne(`${testApiUrl}/stations`).flush([]);
     server.expectOne(`${testApiUrl}/vehicle-orders?status=FAILED`).flush([]);
     server.expectOne(`${testApiUrl}/vehicle-crews?status=ACTIVE`).flush([]);
+    server.expectOne(`${testApiUrl}/dispatched-interventions`).flush([]);
     server.expectOne(`${testApiUrl}/interventions?status=PROPOSED`).flush([]);
     server.expectOne(`${testApiUrl}/incident-types`).flush([houseFire]);
     server

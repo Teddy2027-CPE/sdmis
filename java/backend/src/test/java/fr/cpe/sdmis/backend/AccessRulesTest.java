@@ -43,7 +43,10 @@ class AccessRulesTest {
             Map.entry("GET /api/v1/incidents", CONTROL_ROOM),
             Map.entry("GET /api/v1/incidents/{incidentId}", CONTROL_ROOM),
             Map.entry("POST /api/v1/incidents", Set.of("operator", "simulated_operator")),
+            Map.entry("POST /api/v1/incidents/{incidentId}/closure", Set.of("operator")),
+            Map.entry("POST /api/v1/incidents/{incidentId}/cancellation", Set.of("operator")),
             Map.entry("GET /api/v1/interventions", CONTROL_ROOM),
+            Map.entry("GET /api/v1/dispatched-interventions", CONTROL_ROOM),
             Map.entry("GET /api/v1/incidents/{incidentId}/available-vehicles", Set.of("operator")),
             Map.entry("POST /api/v1/interventions", Set.of("operator")),
             Map.entry("POST /api/v1/interventions/{interventionId}/validation", Set.of("operator")),
@@ -83,6 +86,12 @@ class AccessRulesTest {
               "position": {"lat": 45.7578, "lon": 4.8320},
               "address": "Place Bellecour, 69002 Lyon"
             }
+            """),
+            Map.entry("POST /api/v1/incidents/{incidentId}/closure", """
+            {"version": 0}
+            """),
+            Map.entry("POST /api/v1/incidents/{incidentId}/cancellation", """
+            {"version": 0, "reason": "Doublon"}
             """),
             Map.entry("POST /api/v1/gateway/frames", """
             {"frame": "AwAqA/kHaxll6ATSAvG6", "receivedAt": "2026-12-30T10:00:00Z"}
