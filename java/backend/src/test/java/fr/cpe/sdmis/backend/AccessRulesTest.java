@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,7 +53,11 @@ class AccessRulesTest {
             Map.entry("GET /api/v1/stations", CONTROL_ROOM),
             Map.entry("GET /api/v1/vehicles", CONTROL_ROOM),
             Map.entry("GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter")),
-            Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")));
+            Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")),
+            Map.entry("GET /api/v1/me", Set.of("firefighter")),
+            Map.entry("PUT /api/v1/me/availability", Set.of("firefighter")),
+            Map.entry("POST /api/v1/me/fcm-tokens", Set.of("firefighter")),
+            Map.entry("DELETE /api/v1/me/fcm-tokens/{tokenId}", Set.of("firefighter")));
 
     private static final Map<String, String> REQUIRED_STATUS_FILTERS = Map.of(
             "GET /api/v1/incidents",
@@ -62,36 +67,36 @@ class AccessRulesTest {
             "GET /api/v1/vehicle-orders",
             "FAILED");
 
-    private static final Map<String, String> VALID_REQUEST_BODIES = Map.of(
-            "POST /api/v1/incidents",
-            """
+    private static final Map<String, String> VALID_REQUEST_BODIES = Map.ofEntries(
+            Map.entry("POST /api/v1/incidents", """
             {
               "typeCode": "HOUSE_FIRE",
               "severity": 2,
               "position": {"lat": 45.7578, "lon": 4.8320},
               "address": "Place Bellecour, 69002 Lyon"
             }
-            """,
-            "POST /api/v1/gateway/frames",
-            """
+            """),
+            Map.entry("POST /api/v1/gateway/frames", """
             {"frame": "AwAqA/kHaxll6ATSAvG6", "receivedAt": "2026-12-30T10:00:00Z"}
-            """,
-            "POST /api/v1/interventions",
-            """
+            """),
+            Map.entry("POST /api/v1/interventions", """
             {"incidentId": 1, "incidentVersion": 0, "vehicleIds": [1]}
-            """,
-            "POST /api/v1/interventions/{interventionId}/validation",
-            """
+            """),
+            Map.entry("POST /api/v1/interventions/{interventionId}/validation", """
             {"version": 0, "vehicleIds": [1]}
-            """,
-            "POST /api/v1/interventions/{interventionId}/rejection",
-            """
+            """),
+            Map.entry("POST /api/v1/interventions/{interventionId}/rejection", """
             {"version": 0}
-            """,
-            "POST /api/v1/interventions/{interventionId}/cancellation",
-            """
+            """),
+            Map.entry("POST /api/v1/interventions/{interventionId}/cancellation", """
             {"version": 0}
-            """);
+            """),
+            Map.entry("PUT /api/v1/me/availability", """
+            {"available": true, "version": 0}
+            """),
+            Map.entry("POST /api/v1/me/fcm-tokens", """
+            {"token": "phone", "platform": "ANDROID"}
+            """));
 
     @Autowired
     private MockMvc mockMvc;
@@ -130,6 +135,7 @@ class AccessRulesTest {
 
         mockMvc.perform(request(HttpMethod.valueOf(methodAndPath[0]), methodAndPath[1], 1)
                         .param("status", REQUIRED_STATUS_FILTERS.getOrDefault(route, ""))
+                        .header("Idempotency-Key", UUID.randomUUID())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_REQUEST_BODIES.getOrDefault(route, ""))
                         .with(tokenWithRole(keycloakRole)))
