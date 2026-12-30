@@ -1,4 +1,17 @@
 <#macro content>
+  <#if pageId == "login" || pageId == "login-update-password">
+    <div id="form-messages" hidden
+      data-username="${msg("missingUsername")}"
+      data-password="${msg("missingPassword")}"
+      data-password-new="${msg("missingNewPassword")}"
+      data-password-confirm="${msg("missingPasswordConfirm")}"
+      data-different="${msg("notMatchPasswordMessage")}"
+      <#if (passwordPolicies.length)??>
+        data-minimum-length="${passwordPolicies.length?c}"
+        data-too-short="${msg("invalidPasswordMinLengthMessage", passwordPolicies.length?c)}"
+      </#if>
+    ></div>
+  </#if>
   <#if pageId == "login">
     <p class="forgotten-password"><strong>${msg("forgottenPasswordQuestion")}</strong> ${msg("forgottenPasswordAnswer")}</p>
   </#if>

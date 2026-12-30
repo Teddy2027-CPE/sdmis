@@ -324,6 +324,18 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
   background: var(--alert-background);
 }
 
+[id^='input-error-container-']:has(.field-error) {
+  order: 0;
+}
+
+.field-error {
+  margin: 7px 0 0;
+  color: var(--alert-hover);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
 .pf-v5-c-helper-text__item-text.pf-m-error {
   color: var(--alert-hover);
   font-size: 15px;
