@@ -36,7 +36,7 @@ La STG décrit **comment** le système est construit. Le **quoi** est dans le SF
 | Service de décision | Spring Boot sans couche web (W25) | `java/decision` |
 | Simulation (incidents, opérateurs, pompiers) | Java (CDC §4.4) | `java/simulation` |
 | Simulateur de camions | Programme relié en série à un micro:bit dédié (langage à choisir) | `iot/` |
-| App QG | Angular, Leaflet, tuiles OpenStreetMap (W2 à W4) | `frontend/` |
+| App QG | Angular ; carte Leaflet et OpenFreeMap, vue 3D CesiumJS (W2 à W4) | `frontend/` |
 | App Pompier, App Terrain | Kotlin Multiplatform (M1, M2) | `mobile/` |
 | Firmware des micro:bit | MicroPython + module C pour AES-CCM (M4) | `iot/` |
 | Passerelle | Python, pyserial (M3) | `passerelle/` |
