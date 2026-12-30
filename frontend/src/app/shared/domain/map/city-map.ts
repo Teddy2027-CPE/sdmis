@@ -58,6 +58,7 @@ export class CityMap {
 
   private readonly flatCanvas = viewChild.required<ElementRef<HTMLElement>>('flatCanvas');
   private readonly sceneCanvas = viewChild.required<ElementRef<HTMLElement>>('sceneCanvas');
+  private readonly credits = viewChild(MapCredits);
   private readonly applicationRef = inject(ApplicationRef);
   private readonly environmentInjector = inject(EnvironmentInjector);
   private readonly loadScene = inject(CITY_SCENE_LOADER);
@@ -104,6 +105,10 @@ export class CityMap {
       this.scene()?.destroy();
       this.flatMap()?.destroy();
     });
+  }
+
+  protected hideCredits(): void {
+    this.credits()?.dismiss();
   }
 
   protected async toggleScene(): Promise<void> {

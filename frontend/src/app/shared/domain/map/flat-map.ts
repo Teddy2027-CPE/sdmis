@@ -1,23 +1,14 @@
 import { LatLngTuple, Map as LeafletMap, divIcon, map as createMap, marker } from 'leaflet';
 import type { Coordinates } from '../geography/coordinates.dto';
 import { addFlatBackground } from './flat-background';
-import type {
-  ClickListener,
-  MapCredit,
-  MapSurface,
-  MarkerPlacement,
-  PlacedMarker,
-} from './map-surface';
+import { flatMapSources } from './map-sources';
+import type { ClickListener, MapSurface, MarkerPlacement, PlacedMarker } from './map-surface';
 
 const cityCenter: LatLngTuple = [45.7605, 4.8605];
 const initialZoom = 13;
 
 export class FlatMap implements MapSurface {
-  readonly credits: readonly MapCredit[] = [
-    { labelKey: 'map.credits.openStreetMap', address: 'https://www.openstreetmap.org/copyright' },
-    { labelKey: 'map.credits.openMapTiles', address: 'https://openmaptiles.org' },
-    { labelKey: 'map.credits.openFreeMap', address: 'https://openfreemap.org' },
-  ];
+  readonly sources = flatMapSources;
 
   private readonly map: LeafletMap;
 

@@ -5,10 +5,11 @@ import { provideTestTranslations } from '../../../../testing/translations';
 import type { Position } from '../incident/incident.dto';
 import { CityMap } from './city-map';
 import { CITY_SCENE_LOADER, SceneLoader, SceneOptions } from './city-scene-loader';
+import { citySceneSources } from './map-sources';
 import type { MapSurface } from './map-surface';
 
 class FakeScene implements MapSurface {
-  readonly credits = [{ labelKey: 'map.credits.cityModel', address: 'https://example.org' }];
+  readonly sources = citySceneSources;
   readonly recenter = vi.fn<() => void>();
   readonly zoomIn = vi.fn<() => void>();
   readonly zoomOut = vi.fn<() => void>();

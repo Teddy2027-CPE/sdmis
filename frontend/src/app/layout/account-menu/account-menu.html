@@ -29,6 +29,9 @@
         </button>
       }
     </div>
+    <button type="button" class="item" cdkMenuItem (cdkMenuItemTriggered)="openLegalNotice()">
+      {{ 'legalNotice.title' | transloco }}
+    </button>
     <button
       type="button"
       class="item"

@@ -31,13 +31,32 @@
     "sceneLoading": "Chargement de la ville en 3D",
     "sceneUnavailable": "La vue 3D n'a pas pu s'ouvrir.",
     "sceneUnavailableHint": "La carte à plat reste utilisable. Vous pouvez réessayer plus tard.",
-    "credits": {
-      "show": "Sources de la carte",
-      "openStreetMap": "© OpenStreetMap",
-      "openMapTiles": "© OpenMapTiles",
-      "openFreeMap": "OpenFreeMap",
-      "cityModel": "Métropole de Lyon, vues aériennes 2023",
-      "cesium": "CesiumJS"
+    "sources": {
+      "openStreetMap": {
+        "label": "© OpenStreetMap",
+        "usage": "Données de la carte à plat",
+        "license": "ODbL"
+      },
+      "openMapTiles": {
+        "label": "© OpenMapTiles",
+        "usage": "Découpage des données de la carte à plat",
+        "license": "CC BY 4.0 et BSD"
+      },
+      "openFreeMap": {
+        "label": "OpenFreeMap",
+        "usage": "Hébergement de la carte à plat",
+        "license": "Site d'OpenFreeMap"
+      },
+      "cityModel": {
+        "label": "Métropole de Lyon, vues aériennes 2023",
+        "usage": "Modèle de la vue 3D",
+        "license": "Licence Ouverte 2.0"
+      },
+      "cesium": {
+        "label": "CesiumJS",
+        "usage": "Affichage de la vue 3D",
+        "license": "Apache 2.0"
+      }
     }
   },
   "situation": {
@@ -142,5 +161,13 @@
     "title": "Véhicules proposés",
     "missing": "Il manque {{ vehicles }}",
     "computing": "Proposition en calcul"
+  },
+  "legalNotice": {
+    "title": "Mentions légales",
+    "project": "Projet scolaire de CPE Lyon (4IRC). Ce site n'est pas un service officiel du SDMIS.",
+    "mapSources": "Sources de la carte",
+    "source": "Source",
+    "usage": "Utilisation",
+    "license": "Licence"
   }
 }

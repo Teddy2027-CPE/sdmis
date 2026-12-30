@@ -1,4 +1,5 @@
 import type { Coordinates } from '../geography/coordinates.dto';
+import type { MapSource } from './map-sources';
 
 export interface MarkerPlacement {
   readonly content: HTMLElement;
@@ -15,14 +16,9 @@ export interface PlacedMarker {
   remove(): void;
 }
 
-export interface MapCredit {
-  readonly labelKey: string;
-  readonly address: string;
-}
-
 /** Ce que la carte à plat et la vue 3D savent faire toutes les deux. */
 export interface MapSurface {
-  readonly credits: readonly MapCredit[];
+  readonly sources: readonly MapSource[];
   addMarker(placement: MarkerPlacement): PlacedMarker;
   recenter(): void;
   zoomIn(): void;

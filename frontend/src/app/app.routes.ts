@@ -2,7 +2,12 @@ import { inject } from '@angular/core';
 import { Route, Routes } from '@angular/router';
 import { AuthenticationService } from './core/auth/authentication.service';
 import { requireAnyRole } from './core/auth/role.guard';
-import { NavigationEntry, navigation, navigationEntries } from './core/navigation/navigation';
+import {
+  NavigationEntry,
+  legalNoticePath,
+  navigation,
+  navigationEntries,
+} from './core/navigation/navigation';
 import { Shell } from './layout/shell/shell';
 
 export const routes: Routes = [
@@ -21,6 +26,11 @@ export const routes: Routes = [
       upcomingPage(navigation.history),
       upcomingPage(navigation.referenceData),
       upcomingPage(navigation.accounts),
+      {
+        path: legalNoticePath,
+        loadComponent: async () =>
+          (await import('./features/legal-notice/legal-notice-page')).LegalNoticePage,
+      },
     ],
   },
   { path: '**', redirectTo: findFirstAllowedPage },

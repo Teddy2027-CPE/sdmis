@@ -19,7 +19,8 @@ import {
 } from '@cesium/engine';
 import type { Coordinates } from '../geography/coordinates.dto';
 import type { SceneOptions } from './city-scene-loader';
-import type { MapCredit, MapSurface, MarkerPlacement, PlacedMarker } from './map-surface';
+import { citySceneSources } from './map-sources';
+import type { MapSurface, MarkerPlacement, PlacedMarker } from './map-surface';
 
 // Photomaillage 3D de la Métropole de Lyon, été 2023, Licence Ouverte 2.0.
 const cityModelAddress = 'https://data.grandlyon.com/files/grandlyon/2023/mesh/tileset.json';
@@ -87,14 +88,7 @@ function toCartesian({ lat, lon }: Coordinates, height: number): Cartesian3 {
 }
 
 export class CityScene implements MapSurface {
-  readonly credits: readonly MapCredit[] = [
-    {
-      labelKey: 'map.credits.cityModel',
-      address:
-        'https://data.grandlyon.com/portail/fr/jeux-de-donnees/photomaillage-3d-de-la-metropole-de-lyon',
-    },
-    { labelKey: 'map.credits.cesium', address: 'https://cesium.com/platform/cesiumjs/' },
-  ];
+  readonly sources = citySceneSources;
 
   private readonly widget: CesiumWidget;
   private readonly clicks: ScreenSpaceEventHandler;

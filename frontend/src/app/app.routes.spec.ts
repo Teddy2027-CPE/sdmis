@@ -73,4 +73,12 @@ describe('routes', () => {
 
     expect(page.querySelector('h1')?.textContent).toBe('Comptes');
   });
+
+  it('cites the sources of the map in the legal notice', async () => {
+    const page = await openAs(['administrator'], '/legal-notice');
+
+    expect(page.querySelector('h1')?.textContent).toBe('Mentions légales');
+    expect(page.querySelector('a[href="https://www.openstreetmap.org/copyright"]')).not.toBeNull();
+    expect(page.querySelector('tbody')?.textContent).toContain('Métropole de Lyon');
+  });
 });

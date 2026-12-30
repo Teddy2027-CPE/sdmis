@@ -4,6 +4,8 @@
   role="region"
   [attr.aria-label]="'map.label' | transloco"
   [inert]="isThreeDimensional()"
+  (pointerdown)="hideCredits()"
+  (wheel)="hideCredits()"
 ></div>
 <div
   #sceneCanvas
@@ -11,6 +13,8 @@
   role="region"
   [attr.aria-label]="'map.sceneLabel' | transloco"
   [inert]="!isThreeDimensional()"
+  (pointerdown)="hideCredits()"
+  (wheel)="hideCredits()"
 ></div>
 <div class="main-action"><ng-content /></div>
 @if (isSceneLoading()) {
@@ -52,6 +56,6 @@
   </button>
 </div>
 @if (surface(); as surface) {
-  <app-map-credits class="credits" [credits]="surface.credits" />
+  <app-map-credits class="credits" [sources]="surface.sources" />
 }
 <div hidden><ng-content select="app-map-marker" /></div>

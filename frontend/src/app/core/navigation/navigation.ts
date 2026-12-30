@@ -37,3 +37,6 @@ export const navigation = {
 } as const satisfies Record<string, NavigationEntry>;
 
 export const navigationEntries: readonly NavigationEntry[] = Object.values(navigation);
+
+/** Hors du menu principal : ouverte depuis le menu du compte, pour tous les rôles. */
+export const legalNoticePath = 'legal-notice';
