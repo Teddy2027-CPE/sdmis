@@ -30,7 +30,7 @@ async function openAs(roles: string[], address: string): Promise<HTMLElement> {
     ],
   });
   await TestBed.inject(LanguageService).choose('fr');
-  await TestBed.inject(AuthenticationService).start();
+  await TestBed.inject(AuthenticationService).start({ signInRequired: true });
   const harness = await RouterTestingHarness.create(address);
   return harness.fixture.nativeElement as HTMLElement;
 }

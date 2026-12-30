@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
@@ -17,6 +18,7 @@ import { RUNTIME_CONFIG, RuntimeConfig } from './core/config/runtime-config';
 import { LanguageService } from './core/language/language.service';
 import { defaultLanguage, supportedLanguages } from './core/language/supported-languages';
 import { TranslationLoader } from './core/language/translation-loader';
+import { isPublicPage } from './core/navigation/navigation';
 
 export function createApplicationConfig(runtimeConfig: RuntimeConfig): ApplicationConfig {
   return {
@@ -39,8 +41,9 @@ export function createApplicationConfig(runtimeConfig: RuntimeConfig): Applicati
       provideAppInitializer(async () => {
         const language = inject(LanguageService);
         const authentication = inject(AuthenticationService);
+        const address = inject(Location).path();
         await language.start();
-        await authentication.start();
+        await authentication.start({ signInRequired: !isPublicPage(address) });
       }),
     ],
   };
