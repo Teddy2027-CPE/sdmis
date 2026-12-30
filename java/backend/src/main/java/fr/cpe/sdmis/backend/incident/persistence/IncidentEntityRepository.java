@@ -1,6 +1,7 @@
 package fr.cpe.sdmis.backend.incident.persistence;
 
 import fr.cpe.sdmis.common.incident.IncidentStatus;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -44,5 +45,26 @@ interface IncidentEntityRepository extends JpaRepository<IncidentEntity, Long> {
                                 WHERE incident_id = :incidentId
                                   AND intervention.status IN ('PROPOSED', 'DISPATCHED', 'IN_PROGRESS', 'ON_SITE'))
             """)
-    void endTreatmentIfNothingIsPending(long incidentId);
+    int endTreatmentIfNothingIsPending(long incidentId);
+
+    // Sans ce verrou, deux interventions terminées au même instant laisseraient l'incident ouvert.
+    @Query(nativeQuery = true, value = "SELECT id FROM incident WHERE id = :incidentId FOR NO KEY UPDATE")
+    Long lock(long incidentId);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE incident
+               SET status = 'CLOSED', closing_note = :closingNote, closed_by = :operatorId, closed_at = :closedAt,
+                   version = version + 1
+             WHERE id = :incidentId AND version = :expectedVersion AND status = 'RESOLVED'
+            """)
+    int close(long incidentId, int expectedVersion, String closingNote, long operatorId, Instant closedAt);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE incident
+               SET status = 'CANCELLED', cancellation_reason = :reason, version = version + 1
+             WHERE id = :incidentId AND version = :expectedVersion AND status IN ('REPORTED', 'AWAITING_VALIDATION')
+            """)
+    int cancel(long incidentId, int expectedVersion, String reason);
 }

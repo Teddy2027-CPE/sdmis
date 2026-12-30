@@ -156,7 +156,8 @@
   },
   "incident": {
     "summary": "Gravité {{ severity }}, déclaré à {{ time }}",
-    "inProgress": "Véhicules engagés"
+    "inProgress": "Véhicules engagés",
+    "resolved": "Intervention terminée"
   },
   "proposal": {
     "title": "Véhicules proposés, pour {{ firefighterCount }} pompiers",
@@ -216,5 +217,41 @@
       "title": "L'envoi n'a pas été confirmé",
       "description": "Le serveur n'a pas répondu correctement. Vérifiez l'incident avant de recommencer."
     }
+  },
+  "assignmentStatus": {
+    "completed": "rentré",
+    "cancelled": "annulé",
+    "interrupted": "en panne"
+  },
+  "vehicleStep": {
+    "departed": "Départ",
+    "arrived": "Sur place",
+    "workCompleted": "Fin",
+    "returned": "Rentré"
+  },
+  "followUp": {
+    "title": "Suivi de l'incident",
+    "open": "Voir le suivi",
+    "sentAt": "Véhicules envoyés à {{ time }}",
+    "notFinished": "Vous pourrez clôturer l'incident quand tous les véhicules auront terminé.",
+    "back": "Retour",
+    "endedElsewhere": "Un autre opérateur vient de terminer cet incident."
+  },
+  "closure": {
+    "text": "Note de clôture",
+    "optional": "facultatif",
+    "submit": "Clôturer l'incident",
+    "done": "Incident clos"
+  },
+  "cancellation": {
+    "title": "Annuler l'incident",
+    "text": "Pourquoi annuler cet incident ?",
+    "required": "fausse alerte, doublon...",
+    "submit": "Confirmer l'annulation",
+    "done": "Incident annulé"
+  },
+  "endingFailure": {
+    "title": "L'action n'a pas été confirmée",
+    "description": "Le serveur n'a pas répondu correctement. Vérifiez l'incident avant de recommencer."
   }
 }

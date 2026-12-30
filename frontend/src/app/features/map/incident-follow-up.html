@@ -1,0 +1,15 @@
+<app-incident-recap [incident]="incident()" [interventions]="interventions()" />
+@if (incident().status === 'RESOLVED') {
+  <app-incident-ending-form
+    action="closure"
+    [sending]="sending()"
+    (confirmed)="closed.emit($event)"
+    (left)="left.emit()"
+  >
+    <ng-content />
+  </app-incident-ending-form>
+} @else {
+  <button appButton variant="secondary" type="button" (click)="left.emit()">
+    {{ 'followUp.back' | transloco }}
+  </button>
+}

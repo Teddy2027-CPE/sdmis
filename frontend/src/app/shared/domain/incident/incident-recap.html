@@ -1,0 +1,18 @@
+<div>
+  <p>{{ 'incident.summary' | transloco: summary() }}</p>
+  @if (incident().address; as address) {
+    <p>{{ address }}</p>
+  }
+  @if (incident().description; as description) {
+    <p>{{ description }}</p>
+  }
+</div>
+@for (dispatch of dispatches(); track dispatch.id) {
+  <section>
+    <h2>{{ 'followUp.sentAt' | transloco: { time: dispatch.time } }}</h2>
+    <app-vehicle-progress [vehicles]="dispatch.vehicles" [detailed]="true" />
+  </section>
+}
+@if (incident().status !== 'RESOLVED') {
+  <p>{{ 'followUp.notFinished' | transloco }}</p>
+}

@@ -22,8 +22,12 @@ POSITION_TYPE = 0x01
 TELEMETRY_TYPE = 0x02
 STATUS_TYPE = 0x03
 MISSION_ORDER_TYPE = 0x10
+CANCELLATION_TYPE = 0x11
 ACK_TYPE = 0x7F
 
+EN_ROUTE = 1
+ON_SITE = 2
+WORK_COMPLETED = 3
 AVAILABLE_AT_STATION = 4
 
 WATER_LEVEL_SENSOR = 1
@@ -34,6 +38,7 @@ BATTERY_VOLTAGE_SENSOR = 4
 COORDINATE_SCALE = 10_000_000
 SEQUENCE_COUNT = 65_536
 METERS_PER_DEGREE = 111_320
+HEADER_LENGTH = 6
 REQUEST_TIMEOUT_SECONDS = 5
 TOKEN_MARGIN_SECONDS = 10
 
@@ -151,7 +156,10 @@ class FakeVehicle:
         return self._next_frame(TELEMETRY_TYPE, encode_telemetry(timestamp, measurements))
 
     def available_frame(self, timestamp):
-        return self._next_frame(STATUS_TYPE, encode_status(timestamp, 0, AVAILABLE_AT_STATION))
+        return self.status_frame(timestamp, 0, AVAILABLE_AT_STATION)
+
+    def status_frame(self, timestamp, intervention_radio_number, status_code):
+        return self._next_frame(STATUS_TYPE, encode_status(timestamp, intervention_radio_number, status_code))
 
     def acknowledgement_frame(self, acknowledged_sequence):
         return self._next_frame(ACK_TYPE, encode_acknowledgement(acknowledged_sequence))
@@ -277,13 +285,70 @@ class DownlinkSocket:
         return content
 
 
+class MissionPlayer:
+    def __init__(self, submit_frame, step_seconds):
+        self.submit_frame = submit_frame
+        self.step_seconds = step_seconds
+        self.missions = {}
+        self.lock = threading.Lock()
+
+    def start(self, vehicle, intervention_radio_number):
+        self._replace(vehicle, intervention_radio_number, [EN_ROUTE, ON_SITE, WORK_COMPLETED, AVAILABLE_AT_STATION])
+
+    def cancel(self, vehicle, intervention_radio_number):
+        with self.lock:
+            mission = self.missions.get(vehicle.radio_id)
+        if mission is None or mission["intervention"] != intervention_radio_number:
+            return
+        has_left = EN_ROUTE not in mission["steps"]
+        self._replace(vehicle, intervention_radio_number, [AVAILABLE_AT_STATION] if has_left else [])
+
+    def _replace(self, vehicle, intervention_radio_number, steps):
+        with self.lock:
+            current = self.missions.get(vehicle.radio_id)
+            is_repeated = current is not None and current["intervention"] == intervention_radio_number
+            if is_repeated and len(steps) >= len(current["steps"]):
+                return
+            mission = {"intervention": intervention_radio_number, "steps": steps}
+            self.missions[vehicle.radio_id] = mission
+        self._schedule(vehicle, mission)
+
+    def _schedule(self, vehicle, mission):
+        if not mission["steps"]:
+            return
+        timer = threading.Timer(self.step_seconds, self._play, (vehicle, mission))
+        timer.daemon = True
+        timer.start()
+
+    def _play(self, vehicle, mission):
+        with self.lock:
+            if self.missions.get(vehicle.radio_id) is not mission:
+                return
+            status_code = mission["steps"].pop(0)
+        logging.info("Vehicle %d sends status %d", vehicle.radio_id, status_code)
+        try:
+            self.submit_frame(vehicle.status_frame(int(time.time()), mission["intervention"], status_code))
+        except OSError as error:
+            logging.error("Status not sent: %s", error)
+        self._schedule(vehicle, mission)
+
+
 class OrderDesk:
-    def __init__(self, vehicles, out_of_range, submit_frame, send_report, emission_interval=EMISSION_INTERVAL_SECONDS):
+    def __init__(
+        self,
+        vehicles,
+        out_of_range,
+        submit_frame,
+        send_report,
+        emission_interval=EMISSION_INTERVAL_SECONDS,
+        mission_player=None,
+    ):
         self.vehicles = {vehicle.radio_id: vehicle for vehicle in vehicles}
         self.out_of_range = out_of_range
         self.submit_frame = submit_frame
         self.send_report = send_report
         self.emission_interval = emission_interval
+        self.mission_player = mission_player
         self.emission_counts = {}
         self.lock = threading.Lock()
 
@@ -324,6 +389,14 @@ class OrderDesk:
             self.submit_frame(vehicle.acknowledgement_frame(sequence))
         except OSError as error:
             logging.error("Acknowledgement not sent: %s", error)
+            return
+        if self.mission_player is None:
+            return
+        intervention_radio_number = int.from_bytes(frame[HEADER_LENGTH : HEADER_LENGTH + 2], "big")
+        if frame_type == MISSION_ORDER_TYPE:
+            self.mission_player.start(vehicle, intervention_radio_number)
+        elif frame_type == CANCELLATION_TYPE:
+            self.mission_player.cancel(vehicle, intervention_radio_number)
 
     def _finish(self, order_id, status):
         with self.lock:
@@ -336,14 +409,16 @@ class OrderDesk:
             logging.error("Result not sent: %s", error)
 
 
-def listen_to_orders(gateway_client, socket_url, vehicles, out_of_range):
+def listen_to_orders(gateway_client, socket_url, vehicles, out_of_range, mission_player):
     reconnection_delay = 1
     while True:
         try:
             downlink = DownlinkSocket(socket_url, gateway_client.valid_token())
             logging.info("Listening to orders on %s", socket_url)
             reconnection_delay = 1
-            order_desk = OrderDesk(vehicles, out_of_range, gateway_client.send, downlink.send_json)
+            order_desk = OrderDesk(
+                vehicles, out_of_range, gateway_client.send, downlink.send_json, mission_player=mission_player
+            )
             try:
                 for message in downlink.messages():
                     order_desk.handle(message)
@@ -397,6 +472,12 @@ def parse_arguments():
     parser.add_argument(
         "--out-of-range", type=int, nargs="+", default=[], metavar="RADIO_ID", help="vehicles that never answer an order"
     )
+    parser.add_argument(
+        "--mission-step",
+        type=float,
+        metavar="SECONDS",
+        help="play the missions: seconds between two statuses (departure, on site, work completed, available)",
+    )
     parser.add_argument("--api-url", default="http://127.0.0.1:8080/api/v1")
     parser.add_argument(
         "--token-url", default="http://127.0.0.1:8081/realms/sdmis/protocol/openid-connect/token"
@@ -415,9 +496,12 @@ def main():
         FakeVehicle(radio_id, travelled_m=index * ROUTE_LENGTH_M / arguments.vehicles)
         for index, radio_id in enumerate(range(1, arguments.vehicles + 1))
     ]
+    mission_player = (
+        None if arguments.mission_step is None else MissionPlayer(gateway_client.send, arguments.mission_step)
+    )
     threading.Thread(
         target=listen_to_orders,
-        args=(gateway_client, to_socket_url(arguments.api_url), vehicles, set(arguments.out_of_range)),
+        args=(gateway_client, to_socket_url(arguments.api_url), vehicles, set(arguments.out_of_range), mission_player),
         daemon=True,
     ).start()
     try:

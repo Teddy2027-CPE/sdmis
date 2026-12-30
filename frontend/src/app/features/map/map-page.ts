@@ -12,6 +12,7 @@ import { IncidentFeed } from '../../shared/domain/incident/incident-feed';
 import { IncidentList } from '../../shared/domain/incident/incident-list';
 import type { Incident, Position } from '../../shared/domain/incident/incident.dto';
 import { isAwaitingDispatch } from '../../shared/domain/incident/incident-status';
+import { DispatchedInterventionFeed } from '../../shared/domain/intervention/dispatched-intervention-feed';
 import type { Proposal } from '../../shared/domain/intervention/proposal.dto';
 import { ProposalFeed } from '../../shared/domain/intervention/proposal-feed';
 import { VehicleOrderFeed } from '../../shared/domain/intervention/vehicle-order-feed';
@@ -29,6 +30,9 @@ import { Panel } from '../../shared/ui/panel/panel';
 import { SplitLayout } from '../../shared/ui/split-layout/split-layout';
 import { Table } from '../../shared/ui/table/table';
 import { DispatchForm } from './dispatch-form';
+import { IncidentEnding } from './incident-ending';
+import { IncidentEndingForm } from './incident-ending-form';
+import { IncidentFollowUp } from './incident-follow-up';
 import { IncidentForm } from './incident-form';
 import { VehicleDispatch } from './vehicle-dispatch';
 import { describeStations, describeVehiclesOutsideStations } from './map-situation';
@@ -43,6 +47,8 @@ const refreshIntervalInMilliseconds = 5000;
     CityMap,
     DispatchForm,
     Icon,
+    IncidentEndingForm,
+    IncidentFollowUp,
     IncidentForm,
     IncidentList,
     MapMarker,
@@ -55,7 +61,7 @@ const refreshIntervalInMilliseconds = 5000;
     TranslocoPipe,
     VehicleMarker,
   ],
-  providers: [StationStore, VehicleDispatch, VehicleStore],
+  providers: [IncidentEnding, StationStore, VehicleDispatch, VehicleStore],
   templateUrl: './map-page.html',
 })
 export class MapPage {
@@ -95,6 +101,11 @@ export class MapPage {
         (isAwaitingDispatch(incident) || this.dispatch.sending()),
     ),
   );
+  protected readonly ending = inject(IncidentEnding);
+  protected readonly openedIncident = computed(() =>
+    this.knownIncidents().find(({ id }) => id === this.ending.incidentId()),
+  );
+  protected readonly isAwaitingDispatch = isAwaitingDispatch;
   protected readonly position = signal<Position | null>(null);
   protected readonly typeCode = signal<string | null>(null);
   protected readonly pinIcon = computed(() =>
@@ -108,6 +119,10 @@ export class MapPage {
   protected readonly proposals = toSignal(inject(ProposalFeed).watchProposals(), {
     initialValue: [],
   });
+  protected readonly interventions = toSignal(
+    inject(DispatchedInterventionFeed).watchDispatchedInterventions(),
+    { initialValue: [] },
+  );
   protected readonly unansweredOrders = toSignal(inject(VehicleOrderFeed).watchUnansweredOrders(), {
     initialValue: [],
   });
@@ -143,7 +158,20 @@ export class MapPage {
     this.typeCode.set(null);
     this.justReported.set(false);
     this.dispatch.clear();
+    this.ending.clear();
     this.reporting.set(true);
+  }
+
+  protected openIncident(incident: Incident): void {
+    this.justReported.set(false);
+    this.dispatch.clear();
+    this.ending.open(incident);
+  }
+
+  protected chooseVehicles(incident: Incident): void {
+    this.justReported.set(false);
+    this.ending.clear();
+    this.dispatch.open(incident);
   }
 
   protected stopReport(): void {
@@ -165,6 +193,7 @@ export class MapPage {
     const incident = this.knownIncidents().find(({ id }) => id === proposal.incidentId);
     if (incident) {
       this.justReported.set(false);
+      this.ending.clear();
       this.dispatch.send(
         incident,
         proposal,

@@ -1,6 +1,7 @@
 package fr.cpe.sdmis.backend.intervention.persistence;
 
 import fr.cpe.sdmis.backend.intervention.model.ActiveIntervention;
+import fr.cpe.sdmis.backend.intervention.model.InterventionStatus;
 import fr.cpe.sdmis.backend.intervention.model.MissingVehicles;
 import fr.cpe.sdmis.backend.intervention.model.ProposedIntervention;
 import fr.cpe.sdmis.backend.intervention.model.ProposedVehicle;
@@ -97,6 +98,10 @@ class JdbcInterventionRepository implements InterventionRepository {
                         UPDATE intervention SET status = 'REJECTED', version = version + 1
                          WHERE id = :interventionId AND status = 'PROPOSED'
                         """).param("interventionId", interventionId).update();
+        removeProposedVehicles(interventionId);
+    }
+
+    private void removeProposedVehicles(long interventionId) {
         jdbcClient.sql("""
                         UPDATE vehicle_assignment SET status = 'REMOVED'
                          WHERE intervention_id = :interventionId AND status = 'PROPOSED'
@@ -189,6 +194,36 @@ class JdbcInterventionRepository implements InterventionRepository {
                            SET status = CASE status WHEN 'EN_ROUTE' THEN 'RETURNING' ELSE 'CANCELLED' END
                          WHERE intervention_id = :interventionId AND status IN ('DISPATCHED', 'EN_ROUTE')
                         """).param("interventionId", interventionId).update();
+    }
+
+    @Override
+    public void advance(long interventionId, InterventionStatus status) {
+        jdbcClient
+                .sql("""
+                        UPDATE intervention SET status = :status, version = version + 1
+                         WHERE id = :interventionId
+                           AND (status = 'DISPATCHED' OR status = 'IN_PROGRESS' AND :status = 'ON_SITE')
+                        """)
+                .param("status", status.name())
+                .param("interventionId", interventionId)
+                .update();
+    }
+
+    @Override
+    public Optional<Long> cancelProposalOf(long incidentId, Instant cancelledAt) {
+        Optional<Long> proposalId = jdbcClient
+                .sql("""
+                        UPDATE intervention
+                           SET status = 'CANCELLED', cancelled_at = :cancelledAt, version = version + 1
+                         WHERE incident_id = :incidentId AND status = 'PROPOSED'
+                        RETURNING id
+                        """)
+                .param("cancelledAt", Timestamp.from(cancelledAt))
+                .param("incidentId", incidentId)
+                .query(Long.class)
+                .optional();
+        proposalId.ifPresent(this::removeProposedVehicles);
+        return proposalId;
     }
 
     @Override

@@ -4,6 +4,7 @@ import fr.cpe.sdmis.backend.incident.model.Incident;
 import fr.cpe.sdmis.backend.incident.model.NewIncident;
 import fr.cpe.sdmis.backend.incident.repository.IncidentRepository;
 import fr.cpe.sdmis.common.incident.IncidentStatus;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -58,7 +59,21 @@ class JpaIncidentRepository implements IncidentRepository {
     }
 
     @Override
-    public void endTreatmentIfNothingIsPending(long incidentId) {
-        incidentEntityRepository.endTreatmentIfNothingIsPending(incidentId);
+    public Optional<IncidentStatus> endTreatmentIfNothingIsPending(long incidentId) {
+        incidentEntityRepository.lock(incidentId);
+        if (incidentEntityRepository.endTreatmentIfNothingIsPending(incidentId) == 0) {
+            return Optional.empty();
+        }
+        return findById(incidentId).map(Incident::status);
+    }
+
+    @Override
+    public boolean close(long incidentId, int expectedVersion, String closingNote, long operatorId, Instant closedAt) {
+        return incidentEntityRepository.close(incidentId, expectedVersion, closingNote, operatorId, closedAt) == 1;
+    }
+
+    @Override
+    public boolean cancel(long incidentId, int expectedVersion, String reason) {
+        return incidentEntityRepository.cancel(incidentId, expectedVersion, reason) == 1;
     }
 }

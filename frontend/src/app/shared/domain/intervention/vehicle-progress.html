@@ -1,0 +1,18 @@
+<ul>
+  @for (vehicle of progress(); track vehicle.id) {
+    <li>
+      <app-vehicle-tag [appearance]="vehicle.status.appearance" [name]="vehicle.name" />
+      <span>{{ vehicle.status.labelKey | transloco }}</span>
+      @if (vehicle.steps.length) {
+        <dl>
+          @for (step of vehicle.steps; track step.labelKey) {
+            <div>
+              <dt>{{ step.labelKey | transloco }}</dt>
+              <dd>{{ step.time }}</dd>
+            </div>
+          }
+        </dl>
+      }
+    </li>
+  }
+</ul>
