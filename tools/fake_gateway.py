@@ -134,6 +134,7 @@ class FakeVehicle:
     travelled_m: float
     speed_kmh: int = 50
     fuel_level: float = 90
+    is_patrolling: bool = True
     sequence: int = field(default_factory=lambda: random.randrange(SEQUENCE_COUNT))
     sequence_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
@@ -448,25 +449,41 @@ def send_all(gateway_client, frames):
     logging.info("%d of %d frames accepted", accepted_count, len(frames))
 
 
+def create_vehicles(vehicle_count, patrolling_count):
+    patrolling_count = min(patrolling_count, vehicle_count)
+    return [
+        FakeVehicle(
+            radio_id,
+            travelled_m=index * ROUTE_LENGTH_M / max(patrolling_count, 1),
+            is_patrolling=index < patrolling_count,
+        )
+        for index, radio_id in enumerate(range(1, vehicle_count + 1))
+    ]
+
+
 def run(gateway_client, vehicles, interval_seconds, duration_seconds):
     started_at = time.monotonic()
     send_all(gateway_client, [vehicle.available_frame(int(time.time())) for vehicle in vehicles])
+    patrolling_vehicles = [vehicle for vehicle in vehicles if vehicle.is_patrolling]
     while True:
         timestamp = int(time.time())
         frames = []
-        for vehicle in vehicles:
+        for vehicle in patrolling_vehicles:
             frames += [vehicle.position_frame(timestamp), vehicle.telemetry_frame(timestamp)]
         send_all(gateway_client, frames)
         if duration_seconds is not None and time.monotonic() - started_at + interval_seconds > duration_seconds:
             return
         time.sleep(interval_seconds)
-        for vehicle in vehicles:
+        for vehicle in patrolling_vehicles:
             vehicle.move(interval_seconds)
 
 
 def parse_arguments():
     parser = argparse.ArgumentParser(description="Send the frames of several vehicles to the backend, without radio.")
-    parser.add_argument("--vehicles", type=int, default=14, help="number of vehicles, with radio IDs 1 to N")
+    parser.add_argument("--vehicles", type=int, default=70, help="number of vehicles, with radio IDs 1 to N")
+    parser.add_argument(
+        "--patrolling", type=int, default=14, help="number of vehicles on the move, the others wait in their station"
+    )
     parser.add_argument("--interval", type=float, default=10, help="seconds between two positions")
     parser.add_argument("--duration", type=float, help="stop after this number of seconds")
     parser.add_argument(
@@ -492,10 +509,7 @@ def main():
     if not client_secret:
         raise SystemExit("KEYCLOAK_GATEWAY_SECRET is missing: see tools/README.md")
     gateway_client = GatewayClient(arguments.api_url, arguments.token_url, "gateway", client_secret)
-    vehicles = [
-        FakeVehicle(radio_id, travelled_m=index * ROUTE_LENGTH_M / arguments.vehicles)
-        for index, radio_id in enumerate(range(1, arguments.vehicles + 1))
-    ]
+    vehicles = create_vehicles(arguments.vehicles, arguments.patrolling)
     mission_player = (
         None if arguments.mission_step is None else MissionPlayer(gateway_client.send, arguments.mission_step)
     )

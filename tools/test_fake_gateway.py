@@ -54,6 +54,12 @@ class FakeGatewayTest(unittest.TestCase):
         self.assertAlmostEqual(fake_gateway.PATROL_ROUTE[0][0], lat, places=5)
         self.assertAlmostEqual(fake_gateway.PATROL_ROUTE[0][1], lon, places=5)
 
+    def test_only_the_first_vehicles_patrol(self):
+        vehicles = fake_gateway.create_vehicles(vehicle_count=4, patrolling_count=2)
+        self.assertEqual([vehicle.radio_id for vehicle in vehicles], [1, 2, 3, 4])
+        self.assertEqual([vehicle.is_patrolling for vehicle in vehicles], [True, True, False, False])
+        self.assertEqual(vehicles[1].travelled_m, fake_gateway.ROUTE_LENGTH_M / 2)
+
     def test_the_sequence_wraps_around(self):
         vehicle = fake_gateway.FakeVehicle(radio_id=1, travelled_m=0, sequence=65_535)
         frame = vehicle.available_frame(timestamp=0)
