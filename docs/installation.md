@@ -91,12 +91,12 @@ Les trois premières adresses se changent une par une avec `CONTROL_ROOM_HOST`, 
    ```
    Tant que les images ne sont pas publiées sur ghcr.io, remplacer la première commande par `docker compose build`.
 
-   Au premier démarrage, le backend crée le schéma de la base (migrations Flyway) et Keycloak importe le realm `sdmis` (une seule fois : modifier `realm-sdmis.json` ne change pas un realm déjà créé). Le service de décision attend que le backend soit prêt.
+   Au premier démarrage, le backend crée le schéma de la base (migrations Flyway) et Keycloak importe le realm `sdmis` (une seule fois : modifier `realm-sdmis.json` ne change pas un realm déjà créé, voir §9 pour la page de connexion). Le service de décision attend que le backend soit prêt.
 6. **Vérifier** :
    ```bash
    docker compose ps
    ```
-   Tous les services doivent être `healthy`. Ouvrir ensuite `https://qg.<domaine>` : la page de connexion de Keycloak s'affiche, avec un certificat valide.
+   Tous les services doivent être `healthy`. Ouvrir ensuite `https://qg.<domaine>` : la page de connexion du SDMIS s'affiche, avec un certificat valide.
 7. **Créer le premier administrateur.** La console de Keycloak n'est pas exposée sur Internet ; on y accède par un tunnel SSH. Une seule fois, sur le serveur, faire passer la connexion des administrateurs par ce tunnel :
    ```bash
    docker compose exec keycloak /opt/keycloak/bin/prepare-console.sh
@@ -179,6 +179,7 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | --- | --- |
 | Certificat invalide | DNS pas encore propagé, ou port 80 fermé (Let's Encrypt en a besoin) : `docker compose logs traefik` |
 | Keycloak ou PostgreSQL ne devient jamais `healthy` | `docker compose logs postgres` : un mot de passe changé dans le `.env` après la création de la base n'est pas repris |
+| La page de connexion n'est pas aux couleurs du SDMIS | Realm créé avant le thème : dans la console (§4), realm `sdmis`, *Realm settings*, *Themes*, choisir `sdmis` pour *Login theme* |
 | La console de Keycloak tourne en boucle ou affiche une 404 | `prepare-console.sh` n'a pas été lancé (§4), ou le tunnel utilise un autre port |
 | Le service de décision ne propose rien | `docker compose logs decision` ; vérifier qu'il joint PostgreSQL et OSRM |
 | Pas de temps de trajet réalistes | OSRM arrêté ou données absentes : le service passe au calcul à vol d'oiseau |

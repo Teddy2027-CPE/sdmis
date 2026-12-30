@@ -1,7 +1,8 @@
 # Spécifications Fonctionnelles Détaillées (SFD) — premier jet
 
 **Projet :** Système de gestion et de suivi des incidents pour le SDMIS de Lyon (4IRC – Projet scientifique)
-**Version :** 0.10, 28/12/2026 (diagramme de cas d'usage complet, avec tous les acteurs ; acteur du renfort et droits de l'opérateur simulé alignés sur les fiches)
+**Version :** 0.11, 30/12/2026 (UC13 : mot de passe oublié)
+**Version 0.10 :** 28/12/2026 (diagramme de cas d'usage complet, avec tous les acteurs ; acteur du renfort et droits de l'opérateur simulé alignés sur les fiches)
 **Version 0.9 :** 22/12/2026 (cycles de vie sans impasse : annulation en route, panne, renfort et aggravation en attente, mission non lancée ; « Réservé » n'est plus un état ; ordre de mission et alertes en parallèle ; glossaire unique, un seul nom par élément ; trames alignées sur le paquet de 40 octets)
 **Version 0.8 :** 11/12/2026 (simulation des véhicules sortie du module de simulation : simulateur de camions relié en série à un micro:bit dédié, décision du 11/12 avec les enseignants)
 **Version 0.7 :** 10/12/2026 (un diagramme de cas d'usage par acteur, simulation des pompiers, opérateurs simulés, chiffrement radio sur les micro:bit)
@@ -479,7 +480,7 @@ flowchart LR
 | **Acteur** | Administrateur |
 | **Préconditions** | L'utilisateur est authentifié avec le rôle *administrateur*. |
 | **Scénario nominal** | 1. L'administrateur clique sur « Nouveau compte ».<br/>2. Il saisit le nom, le prénom, l'identifiant, le rôle (*opérateur*, *pompier*, *administrateur*) et, pour un pompier, sa caserne.<br/>3. Le système crée le compte dans Keycloak avec un mot de passe initial à changer à la première connexion.<br/>4. L'administrateur peut ensuite modifier le rôle ou la caserne, ou désactiver le compte. |
-| **Scénarios alternatifs** | 4a. Départ d'un pompier : le compte est désactivé, pas supprimé, pour garder l'historique.<br/>2a. Compte technique (PC passerelle, opérateur simulé, pompier simulé) : rôle dédié aux droits limités au strict nécessaire (CDC §3.1). Un opérateur simulé ne peut que déclarer des incidents et modifier la gravité des siens ; un pompier simulé n'a que les droits d'un pompier. |
+| **Scénarios alternatifs** | 4a. Départ d'un pompier : le compte est désactivé, pas supprimé, pour garder l'historique.<br/>4b. Mot de passe oublié : l'utilisateur s'adresse à un administrateur, qui lui donne un mot de passe provisoire, affiché une seule fois. L'utilisateur choisit le sien à la connexion suivante. Aucun e-mail n'est envoyé.<br/>2a. Compte technique (PC passerelle, opérateur simulé, pompier simulé) : rôle dédié aux droits limités au strict nécessaire (CDC §3.1). Un opérateur simulé ne peut que déclarer des incidents et modifier la gravité des siens ; un pompier simulé n'a que les droits d'un pompier. |
 | **Postconditions** | L'utilisateur accède aux seules fonctions de son rôle. |
 | **Règles** | RG12 |
 

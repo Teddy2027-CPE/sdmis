@@ -5,7 +5,9 @@ USER root
 RUN --mount=type=bind,target=/source \
     install -d -o 1000 -g 0 -m 775 /opt/keycloak/data /opt/keycloak/data/import \
     && install -o 1000 -g 0 -m 644 /source/realm-sdmis.json /opt/keycloak/data/import/realm-sdmis.json \
-    && install -m 755 /source/prepare-console.sh /opt/keycloak/bin/prepare-console.sh
+    && install -m 755 /source/prepare-console.sh /opt/keycloak/bin/prepare-console.sh \
+    && cp -r --no-preserve=all /source/theme/sdmis /opt/keycloak/themes/sdmis \
+    && chmod -R u=rwX,go=rX /opt/keycloak/themes/sdmis
 USER 1000
 RUN /opt/keycloak/bin/kc.sh build
 

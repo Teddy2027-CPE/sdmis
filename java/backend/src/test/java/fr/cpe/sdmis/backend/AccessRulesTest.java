@@ -1,18 +1,27 @@
 package fr.cpe.sdmis.backend;
 
+import static fr.cpe.sdmis.backend.shared.security.KeycloakTokens.tokenWithRole;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +32,36 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class AccessRulesTest {
 
     private static final String APPLICATION_PACKAGE = "fr.cpe.sdmis";
+
+    private static final Set<String> KEYCLOAK_ROLES =
+            Set.of("operator", "administrator", "firefighter", "simulated_operator", "gateway", "simulation");
+    private static final Set<String> CONTROL_ROOM = Set.of("operator", "administrator");
+
+    private static final Map<String, Set<String>> ROLES_BY_ROUTE = Map.of(
+            "GET /api/v1/incident-types", CONTROL_ROOM,
+            "GET /api/v1/incidents", CONTROL_ROOM,
+            "GET /api/v1/incidents/{incidentId}", CONTROL_ROOM,
+            "POST /api/v1/incidents", Set.of("operator", "simulated_operator"),
+            "GET /api/v1/interventions", CONTROL_ROOM,
+            "GET /api/v1/stations", CONTROL_ROOM,
+            "GET /api/v1/vehicles", CONTROL_ROOM,
+            "GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter"),
+            "POST /api/v1/gateway/frames", Set.of("gateway"));
+
+    private static final Map<String, String> REQUIRED_STATUS_FILTERS =
+            Map.of("GET /api/v1/incidents", "OPEN", "GET /api/v1/interventions", "PROPOSED");
+
+    private static final Map<String, String> VALID_REQUEST_BODIES =
+            Map.of("POST /api/v1/incidents", """
+            {
+              "typeCode": "HOUSE_FIRE",
+              "severity": 2,
+              "position": {"lat": 45.7578, "lon": 4.8320},
+              "address": "Place Bellecour, 69002 Lyon"
+            }
+            """, "POST /api/v1/gateway/frames", """
+            {"frame": "AwAqA/kHaxll6ATSAvG6", "receivedAt": "2026-12-30T10:00:00Z"}
+            """);
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,6 +79,39 @@ class AccessRulesTest {
         assertThat(applicationRoutes)
                 .isNotEmpty()
                 .allMatch(route -> route.hasMethodAnnotation(PreAuthorize.class), "declares @PreAuthorize");
+    }
+
+    @Test
+    void theRolesOfEveryRouteAreListedHere() {
+        List<String> applicationRoutes = requestMappingHandlerMapping.getHandlerMethods().entrySet().stream()
+                .filter(route -> route.getValue().getBeanType().getPackageName().startsWith(APPLICATION_PACKAGE))
+                .map(Map.Entry::getKey)
+                .flatMap(route -> route.getMethodsCondition().getMethods().stream()
+                        .flatMap(method -> route.getPatternValues().stream().map(path -> method + " " + path)))
+                .toList();
+
+        assertThat(applicationRoutes).containsExactlyInAnyOrderElementsOf(ROLES_BY_ROUTE.keySet());
+    }
+
+    @ParameterizedTest(name = "{1} on {0}")
+    @MethodSource("refusedRolesByRoute")
+    void otherRolesAreRefused(String route, String keycloakRole) throws Exception {
+        String[] methodAndPath = route.split(" ");
+
+        mockMvc.perform(request(HttpMethod.valueOf(methodAndPath[0]), methodAndPath[1], 1)
+                        .param("status", REQUIRED_STATUS_FILTERS.getOrDefault(route, ""))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(VALID_REQUEST_BODIES.getOrDefault(route, ""))
+                        .with(tokenWithRole(keycloakRole)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+    }
+
+    static Stream<Arguments> refusedRolesByRoute() {
+        return ROLES_BY_ROUTE.entrySet().stream()
+                .flatMap(route -> KEYCLOAK_ROLES.stream()
+                        .filter(keycloakRole -> !route.getValue().contains(keycloakRole))
+                        .map(keycloakRole -> Arguments.of(route.getKey(), keycloakRole)));
     }
 
     @Test
