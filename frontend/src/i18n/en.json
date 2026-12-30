@@ -162,7 +162,12 @@
     "title": "Proposed vehicles, for {{ firefighterCount }} firefighters",
     "missing": "Missing: {{ vehicles }}",
     "computing": "Computing a proposal",
-    "rejected": "Proposal rejected. Choose the vehicles to send."
+    "none": "No proposal. Choose the vehicles to send."
+  },
+  "unansweredOrder": {
+    "missionOrder": "Mission order not answered: {{ vehicles }}",
+    "cancellation": "Cancellation not answered: {{ vehicles }}",
+    "warnCrew": "Warn the crew by another means."
   },
   "legalNotice": {
     "title": "Legal notice",

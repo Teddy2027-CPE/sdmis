@@ -38,6 +38,7 @@ const availableVehicles = [
 ];
 const incidentsUrl = `${testApiUrl}/incidents?status=OPEN`;
 const proposalsUrl = `${testApiUrl}/interventions?status=PROPOSED`;
+const unansweredOrdersUrl = `${testApiUrl}/vehicle-orders?status=FAILED`;
 const validationUrl = `${testApiUrl}/interventions/5/validation`;
 const availableVehiclesUrl = `${testApiUrl}/incidents/1/available-vehicles`;
 
@@ -57,9 +58,11 @@ describe('MapPage vehicle dispatch', () => {
   let fixture: ComponentFixture<MapPage>;
   let page: HTMLElement;
   let server: HttpTestingController;
+  let unansweredOrders: object[];
 
   async function openPage(proposals: object[]): Promise<void> {
     stomp = new FakeStomp();
+    unansweredOrders = [];
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -85,6 +88,9 @@ describe('MapPage vehicle dispatch', () => {
   async function answerSituation(incidents: object[], proposals: object[]): Promise<void> {
     for (const request of server.match(incidentsUrl).filter(({ cancelled }) => !cancelled)) {
       request.flush(incidents);
+    }
+    for (const request of server.match(unansweredOrdersUrl).filter(({ cancelled }) => !cancelled)) {
+      request.flush(unansweredOrders);
     }
     for (const request of server.match(proposalsUrl).filter(({ cancelled }) => !cancelled)) {
       request.flush(proposals);
@@ -221,7 +227,7 @@ describe('MapPage vehicle dispatch', () => {
     rejection.flush(null, { status: 204, statusText: 'No Content' });
     await announceAnotherSituation([awaitingIncident], []);
 
-    expect(page.textContent).toContain('Proposition refusée. Choisissez les véhicules à envoyer.');
+    expect(page.textContent).toContain('Aucune proposition. Choisissez les véhicules à envoyer.');
   });
 
   it('closes the choice when another operator handles the incident', async () => {
@@ -232,6 +238,27 @@ describe('MapPage vehicle dispatch', () => {
 
     expect(page.querySelector('app-dispatch-form')).toBeNull();
     expect(page.textContent).toContain('Un autre opérateur vient de traiter cet incident.');
+  });
+
+  it('warns when a vehicle does not answer, until it does', async () => {
+    const engagedIncident = { ...awaitingIncident, status: 'IN_PROGRESS' };
+    await openPage([proposal]);
+    unansweredOrders = [
+      { ...fireEngine, incidentId: 1, orderType: 'MISSION_ORDER' },
+      { ...ladder, incidentId: 1, orderType: 'CANCELLATION' },
+      { ...ladder, incidentId: 99, orderType: 'MISSION_ORDER' },
+    ];
+    await announceAnotherSituation([engagedIncident], []);
+
+    expect([...page.querySelectorAll('[role="alert"] strong')].map(readText)).toEqual([
+      'Ordre de mission sans réponse : FPT 1',
+      'Annulation sans réponse : EPA 3',
+    ]);
+
+    unansweredOrders = [];
+    await announceAnotherSituation([engagedIncident], []);
+
+    expect(page.querySelector('[role="alert"]')).toBeNull();
   });
 
   it('confirms the dispatch even when the live update arrives before the answer', async () => {

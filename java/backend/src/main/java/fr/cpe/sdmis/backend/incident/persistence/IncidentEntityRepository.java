@@ -31,4 +31,18 @@ interface IncidentEntityRepository extends JpaRepository<IncidentEntity, Long> {
             int expectedVersion,
             Collection<IncidentStatus> expectedStatuses,
             IncidentStatus newStatus);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            UPDATE incident
+               SET status = CASE WHEN EXISTS (SELECT 1 FROM intervention
+                                               WHERE incident_id = :incidentId AND status = 'COMPLETED')
+                                 THEN 'RESOLVED' ELSE 'AWAITING_VALIDATION' END,
+                   version = version + 1
+             WHERE id = :incidentId AND status = 'IN_PROGRESS' AND severity <= processed_severity
+               AND NOT EXISTS (SELECT 1 FROM intervention
+                                WHERE incident_id = :incidentId
+                                  AND intervention.status IN ('PROPOSED', 'DISPATCHED', 'IN_PROGRESS', 'ON_SITE'))
+            """)
+    void endTreatmentIfNothingIsPending(long incidentId);
 }

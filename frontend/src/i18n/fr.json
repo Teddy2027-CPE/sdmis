@@ -162,7 +162,12 @@
     "title": "Véhicules proposés, pour {{ firefighterCount }} pompiers",
     "missing": "Il manque {{ vehicles }}",
     "computing": "Proposition en calcul",
-    "rejected": "Proposition refusée. Choisissez les véhicules à envoyer."
+    "none": "Aucune proposition. Choisissez les véhicules à envoyer."
+  },
+  "unansweredOrder": {
+    "missionOrder": "Ordre de mission sans réponse : {{ vehicles }}",
+    "cancellation": "Annulation sans réponse : {{ vehicles }}",
+    "warnCrew": "Prévenez l'équipage par un autre moyen."
   },
   "legalNotice": {
     "title": "Mentions légales",

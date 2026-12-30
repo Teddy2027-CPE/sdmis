@@ -1,4 +1,6 @@
+import base64
 import json
+import queue
 import unittest
 from pathlib import Path
 
@@ -55,6 +57,56 @@ class FakeGatewayTest(unittest.TestCase):
         vehicle = fake_gateway.FakeVehicle(radio_id=1, travelled_m=0, sequence=65_535)
         frame = vehicle.available_frame(timestamp=0)
         self.assertEqual("0000", frame[3:5].hex())
+
+
+class OrderDeskTest(unittest.TestCase):
+    ORDER = bytes.fromhex("10002A00070C04D201021B46169902E14E72C664")
+
+    def setUp(self):
+        self.submitted_frames = []
+        self.reports = queue.Queue()
+
+    def open_desk(self, out_of_range=()):
+        vehicle = fake_gateway.FakeVehicle(42, travelled_m=0, sequence=1020)
+        return fake_gateway.OrderDesk(
+            [vehicle], out_of_range, self.submitted_frames.append, self.reports.put, emission_interval=0.02
+        )
+
+    def order(self):
+        return {"type": "SEND", "id": 512, "frame": base64.b64encode(self.ORDER).decode(), "retry": True}
+
+    def test_a_vehicle_acknowledges_its_order(self):
+        desk = self.open_desk()
+
+        desk.handle(self.order())
+        desk.handle(self.order())
+        desk.handle({"type": "STOP", "id": 512})
+
+        self.assertEqual([bytes.fromhex("7F002A03FD020007BD64")], self.submitted_frames)
+        self.assertEqual(
+            {"type": "RESULT", "id": 512, "status": "STOPPED", "emissionCount": 1}, self.reports.get(timeout=2)
+        )
+
+    def test_an_order_without_answer_is_abandoned_after_four_emissions(self):
+        self.open_desk(out_of_range={42}).handle(self.order())
+
+        self.assertEqual(
+            {"type": "RESULT", "id": 512, "status": "ABANDONED", "emissionCount": 4}, self.reports.get(timeout=2)
+        )
+        self.assertEqual([], self.submitted_frames)
+
+    def test_ignores_acknowledgements_and_unknown_messages(self):
+        desk = self.open_desk()
+
+        desk.handle({"type": "SEND", "id": None, "frame": "fwAqAAkCA/ldiA==", "retry": False})
+        desk.handle({"type": "UNKNOWN"})
+
+        self.assertTrue(self.reports.empty())
+        self.assertEqual([], self.submitted_frames)
+
+    def test_finds_the_socket_next_to_the_api(self):
+        self.assertEqual("wss://api.example.org/ws/gateway", fake_gateway.to_socket_url("https://api.example.org/api/v1"))
+        self.assertEqual("ws://127.0.0.1:8080/ws/gateway", fake_gateway.to_socket_url("http://127.0.0.1:8080/api/v1"))
 
 
 if __name__ == "__main__":

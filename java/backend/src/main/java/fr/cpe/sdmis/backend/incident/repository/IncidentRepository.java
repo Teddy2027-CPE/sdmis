@@ -14,4 +14,6 @@ public interface IncidentRepository {
     List<Incident> findAllOpen();
 
     boolean startTreatment(long incidentId, int expectedVersion);
+
+    void endTreatmentIfNothingIsPending(long incidentId);
 }

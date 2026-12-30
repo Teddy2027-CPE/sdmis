@@ -2,6 +2,7 @@ package fr.cpe.sdmis.backend.intervention.persistence;
 
 import fr.cpe.sdmis.backend.intervention.model.AvailableVehicle;
 import fr.cpe.sdmis.backend.intervention.model.DispatchableVehicle;
+import fr.cpe.sdmis.backend.intervention.model.RecalledVehicle;
 import fr.cpe.sdmis.backend.intervention.repository.DispatchableVehicleRepository;
 import java.util.List;
 import java.util.Set;
@@ -87,5 +88,20 @@ class JdbcDispatchableVehicleRepository implements DispatchableVehicleRepository
                 .param("vehicleId", vehicleId)
                 .query(Integer.class)
                 .single();
+    }
+
+    @Override
+    public List<RecalledVehicle> recall(Set<Long> vehicleIds) {
+        return jdbcClient
+                .sql("""
+                        UPDATE vehicle
+                           SET status = CASE status WHEN 'EN_ROUTE' THEN 'RETURNING' ELSE 'AVAILABLE' END,
+                               version = version + 1
+                         WHERE id IN (:vehicleIds) AND status IN ('DISPATCHED', 'EN_ROUTE')
+                        RETURNING id, status, version
+                        """)
+                .param("vehicleIds", vehicleIds)
+                .query(RecalledVehicle.class)
+                .list();
     }
 }

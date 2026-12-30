@@ -8,6 +8,7 @@ import fr.cpe.sdmis.backend.incident.repository.IncidentJournal;
 import fr.cpe.sdmis.backend.incident.repository.IncidentRepository;
 import fr.cpe.sdmis.backend.intervention.model.DispatchableVehicle;
 import fr.cpe.sdmis.backend.intervention.model.InterventionChanged;
+import fr.cpe.sdmis.backend.intervention.model.VehiclesDispatched;
 import fr.cpe.sdmis.backend.intervention.model.VehiclesUnavailableException;
 import fr.cpe.sdmis.backend.intervention.repository.DispatchableVehicleRepository;
 import fr.cpe.sdmis.backend.intervention.repository.InterventionRepository;
@@ -82,6 +83,7 @@ public class VehicleDispatchService {
                                 "vehicles",
                                 vehicles.stream().map(DispatchableVehicle::name).toList()))
                 .decidedBy(operatorId));
+        eventPublisher.publishEvent(new VehiclesDispatched(interventionId, vehicleIds));
         eventPublisher.publishEvent(new InterventionChanged(interventionId, incidentId));
         eventPublisher.publishEvent(new IncidentChanged(incidentId));
     }

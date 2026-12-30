@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.intervention.repository;
 
+import fr.cpe.sdmis.backend.intervention.model.ActiveIntervention;
 import fr.cpe.sdmis.backend.intervention.model.ProposedIntervention;
 import java.time.Instant;
 import java.util.List;
@@ -23,6 +24,14 @@ public interface InterventionRepository {
     void reject(long interventionId);
 
     long createManual(long incidentId, long operatorId, Instant validatedAt);
+
+    Set<Long> findActiveVehicleIds(long interventionId);
+
+    Optional<ActiveIntervention> findActive(long interventionId);
+
+    void cancelAssignments(long interventionId);
+
+    void completeOrCancelIfNobodyWorks(long interventionId, Instant endedAt);
 
     void assignOnly(long interventionId, Set<Long> vehicleIds);
 }

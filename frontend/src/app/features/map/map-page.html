@@ -66,6 +66,7 @@
           [incidents]="knownIncidents()"
           [proposals]="proposals()"
           [stations]="knownStations()"
+          [unansweredOrders]="unansweredOrders()"
           [sending]="dispatch.sending()"
           (validated)="validate($event)"
           (choiceRequested)="dispatch.open($event)"

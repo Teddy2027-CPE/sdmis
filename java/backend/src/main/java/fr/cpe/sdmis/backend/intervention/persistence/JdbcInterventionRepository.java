@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.intervention.persistence;
 
+import fr.cpe.sdmis.backend.intervention.model.ActiveIntervention;
 import fr.cpe.sdmis.backend.intervention.model.MissingVehicles;
 import fr.cpe.sdmis.backend.intervention.model.ProposedIntervention;
 import fr.cpe.sdmis.backend.intervention.model.ProposedVehicle;
@@ -153,6 +154,63 @@ class JdbcInterventionRepository implements InterventionRepository {
                         """)
                 .param("interventionId", interventionId)
                 .param("vehicleIds", vehicleIds)
+                .update();
+    }
+
+    @Override
+    public Set<Long> findActiveVehicleIds(long interventionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT vehicle_id FROM vehicle_assignment
+                         WHERE intervention_id = :interventionId AND status IN ('DISPATCHED', 'EN_ROUTE')
+                        """)
+                .param("interventionId", interventionId)
+                .query(Long.class)
+                .set();
+    }
+
+    @Override
+    public Optional<ActiveIntervention> findActive(long interventionId) {
+        return jdbcClient
+                .sql("""
+                        SELECT id, incident_id, status IN ('DISPATCHED', 'IN_PROGRESS') AS cancellable, version
+                          FROM intervention
+                         WHERE id = :interventionId AND status IN ('DISPATCHED', 'IN_PROGRESS', 'ON_SITE')
+                        """)
+                .param("interventionId", interventionId)
+                .query(ActiveIntervention.class)
+                .optional();
+    }
+
+    @Override
+    public void cancelAssignments(long interventionId) {
+        jdbcClient.sql("""
+                        UPDATE vehicle_assignment
+                           SET status = CASE status WHEN 'EN_ROUTE' THEN 'RETURNING' ELSE 'CANCELLED' END
+                         WHERE intervention_id = :interventionId AND status IN ('DISPATCHED', 'EN_ROUTE')
+                        """).param("interventionId", interventionId).update();
+    }
+
+    @Override
+    public void completeOrCancelIfNobodyWorks(long interventionId, Instant endedAt) {
+        jdbcClient
+                .sql("""
+                        UPDATE intervention
+                           SET status = CASE WHEN outcome.completed THEN 'COMPLETED' ELSE 'CANCELLED' END,
+                               completed_at = CASE WHEN outcome.completed THEN :endedAt::timestamptz END,
+                               cancelled_at = CASE WHEN outcome.completed THEN NULL ELSE :endedAt::timestamptz END,
+                               version = version + 1
+                          FROM (SELECT EXISTS (SELECT 1 FROM vehicle_assignment
+                                                WHERE intervention_id = :interventionId
+                                                  AND work_completed_at IS NOT NULL) AS completed) outcome
+                         WHERE id = :interventionId
+                           AND status IN ('DISPATCHED', 'IN_PROGRESS', 'ON_SITE')
+                           AND NOT EXISTS (SELECT 1 FROM vehicle_assignment
+                                            WHERE intervention_id = :interventionId
+                                              AND vehicle_assignment.status IN ('DISPATCHED', 'EN_ROUTE', 'ON_SITE'))
+                        """)
+                .param("endedAt", Timestamp.from(endedAt))
+                .param("interventionId", interventionId)
                 .update();
     }
 

@@ -6,6 +6,8 @@ import fr.cpe.sdmis.backend.radio.model.UnknownVehicleException;
 import fr.cpe.sdmis.backend.radio.repository.RadioVehicleRepository;
 import fr.cpe.sdmis.backend.radio.repository.ReceivedFrameRepository;
 import fr.cpe.sdmis.backend.radio.repository.SensorMeasurementRepository;
+import fr.cpe.sdmis.backend.radio.repository.SentFrameRepository;
+import fr.cpe.sdmis.backend.radio.service.VehicleOrderService;
 import fr.cpe.sdmis.backend.vehicle.model.VehicleMoved;
 import fr.cpe.sdmis.backend.vehicle.model.VehiclePosition;
 import fr.cpe.sdmis.backend.vehicle.model.VehicleStatusChanged;
@@ -34,6 +36,8 @@ public class ReceiveFrameUseCase {
     private final RadioVehicleRepository radioVehicleRepository;
     private final ReceivedFrameRepository receivedFrameRepository;
     private final SensorMeasurementRepository sensorMeasurementRepository;
+    private final SentFrameRepository sentFrameRepository;
+    private final VehicleOrderService vehicleOrderService;
     private final ApplicationEventPublisher eventPublisher;
     private final FrameDecoder frameDecoder = new FrameDecoder();
 
@@ -41,10 +45,14 @@ public class ReceiveFrameUseCase {
             RadioVehicleRepository radioVehicleRepository,
             ReceivedFrameRepository receivedFrameRepository,
             SensorMeasurementRepository sensorMeasurementRepository,
+            SentFrameRepository sentFrameRepository,
+            VehicleOrderService vehicleOrderService,
             ApplicationEventPublisher eventPublisher) {
         this.radioVehicleRepository = radioVehicleRepository;
         this.receivedFrameRepository = receivedFrameRepository;
         this.sensorMeasurementRepository = sensorMeasurementRepository;
+        this.sentFrameRepository = sentFrameRepository;
+        this.vehicleOrderService = vehicleOrderService;
         this.eventPublisher = eventPublisher;
     }
 
@@ -59,8 +67,15 @@ public class ReceiveFrameUseCase {
         switch (frame.data()) {
             case PositionData position -> savePosition(vehicle, position, receivedFrame);
             case TelemetryData telemetry -> saveMeasurements(vehicle, telemetry, receivedFrame);
-            case StatusData status -> applyStatusOnce(vehicle, status, receivedFrame);
-            case AckData _, MissionOrderData _, CancellationData _ ->
+            case StatusData status -> {
+                applyStatusOnce(vehicle, status, receivedFrame);
+                vehicleOrderService.acknowledgeFrameOf(vehicle, frame.sequence());
+            }
+            case AckData acknowledgement ->
+                sentFrameRepository
+                        .findBySequence(vehicle.id(), acknowledgement.acknowledgedSequence())
+                        .ifPresent(vehicleOrderService::receiveAcknowledgement);
+            case MissionOrderData _, CancellationData _ ->
                 LOGGER.info("{} frame ignored for vehicle {}", frame.data().type(), vehicle.radioId());
         }
     }

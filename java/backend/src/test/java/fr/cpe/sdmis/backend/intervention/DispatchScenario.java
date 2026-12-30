@@ -3,17 +3,17 @@ package fr.cpe.sdmis.backend.intervention;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-final class DispatchScenario {
+public final class DispatchScenario {
 
-    static final String OPERATOR_SUBJECT = "user";
+    public static final String OPERATOR_SUBJECT = "user";
 
     private final JdbcClient jdbcClient;
 
-    DispatchScenario(JdbcClient jdbcClient) {
+    public DispatchScenario(JdbcClient jdbcClient) {
         this.jdbcClient = jdbcClient;
     }
 
-    void createStationAndOperator() {
+    public void createStationAndOperator() {
         jdbcClient.sql("""
                 INSERT INTO station (name, address, position)
                 VALUES ('Gerland', 'Lyon 7e', ST_SetSRID(ST_MakePoint(4.833, 45.73), 4326))
@@ -24,7 +24,7 @@ final class DispatchScenario {
                         """).param("subject", OPERATOR_SUBJECT).update();
     }
 
-    long createVehicle(int radioId, String typeCode) {
+    public long createVehicle(int radioId, String typeCode) {
         long vehicleId = jdbcClient
                 .sql("""
                         INSERT INTO vehicle (radio_id, license_plate, vehicle_type_id, station_id)
@@ -43,7 +43,7 @@ final class DispatchScenario {
         return vehicleId;
     }
 
-    long createHouseFire(String status) {
+    public long createHouseFire(String status) {
         return jdbcClient.sql("""
                         INSERT INTO incident
                           (incident_type_id, severity, processed_severity, status, position, occurred_at, reported_by)
@@ -55,7 +55,7 @@ final class DispatchScenario {
                         """).param("status", status).query(Long.class).single();
     }
 
-    long createProposal(long incidentId, Long... vehicleIds) {
+    public long createProposal(long incidentId, Long... vehicleIds) {
         long interventionId = jdbcClient
                 .sql("""
                         INSERT INTO intervention (incident_id, status, mode, reason, proposed_firefighter_count)
@@ -76,7 +76,7 @@ final class DispatchScenario {
         return interventionId;
     }
 
-    String statusOf(String table, long id) {
+    public String statusOf(String table, long id) {
         return jdbcClient
                 .sql("SELECT status FROM " + table + " WHERE id = :id")
                 .param("id", id)
@@ -84,7 +84,7 @@ final class DispatchScenario {
                 .single();
     }
 
-    List<String> assignments(long interventionId) {
+    public List<String> assignments(long interventionId) {
         return jdbcClient
                 .sql("""
                         SELECT vehicle.radio_id || ' ' || vehicle_assignment.status
@@ -97,7 +97,7 @@ final class DispatchScenario {
                 .list();
     }
 
-    List<String> journal(long incidentId) {
+    public List<String> journal(long incidentId) {
         return jdbcClient
                 .sql("SELECT type FROM incident_event WHERE incident_id = :incidentId ORDER BY id")
                 .param("incidentId", incidentId)
@@ -105,9 +105,11 @@ final class DispatchScenario {
                 .list();
     }
 
-    void deleteEverything() {
+    public void deleteEverything() {
         List.of(
                         "incident_event",
+                        "sent_frame",
+                        "received_frame",
                         "vehicle_assignment",
                         "intervention",
                         "incident",

@@ -21,10 +21,11 @@
         } @else if (incident.status === 'REPORTED') {
           <p>{{ 'proposal.computing' | transloco }}</p>
         } @else if (incident.status === 'AWAITING_VALIDATION') {
-          <p>{{ 'proposal.rejected' | transloco }}</p>
+          <p>{{ 'proposal.none' | transloco }}</p>
         } @else if (incident.status === 'IN_PROGRESS') {
           <p>{{ 'incident.inProgress' | transloco }}</p>
         }
+        <app-unanswered-orders [orders]="findUnansweredOrders(incident)" />
         @if (isAwaitingDispatch(incident)) {
           <app-proposal-decision
             [proposal]="findProposal(incident)"

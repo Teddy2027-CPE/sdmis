@@ -56,4 +56,9 @@ class JpaIncidentRepository implements IncidentRepository {
                         incidentId, expectedVersion, STATUSES_BEFORE_TREATMENT, IncidentStatus.IN_PROGRESS)
                 == 1;
     }
+
+    @Override
+    public void endTreatmentIfNothingIsPending(long incidentId) {
+        incidentEntityRepository.endTreatmentIfNothingIsPending(incidentId);
+    }
 }

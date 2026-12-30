@@ -1,5 +1,6 @@
 package fr.cpe.sdmis.backend.intervention.controller;
 
+import fr.cpe.sdmis.backend.intervention.usecase.CancelInterventionUseCase;
 import fr.cpe.sdmis.backend.intervention.usecase.DispatchManuallyUseCase;
 import fr.cpe.sdmis.backend.intervention.usecase.ListProposedInterventionsUseCase;
 import fr.cpe.sdmis.backend.intervention.usecase.RejectProposalUseCase;
@@ -30,16 +31,19 @@ class InterventionController {
     private final ValidateProposalUseCase validateProposalUseCase;
     private final RejectProposalUseCase rejectProposalUseCase;
     private final DispatchManuallyUseCase dispatchManuallyUseCase;
+    private final CancelInterventionUseCase cancelInterventionUseCase;
 
     InterventionController(
             ListProposedInterventionsUseCase listProposedInterventionsUseCase,
             ValidateProposalUseCase validateProposalUseCase,
             RejectProposalUseCase rejectProposalUseCase,
-            DispatchManuallyUseCase dispatchManuallyUseCase) {
+            DispatchManuallyUseCase dispatchManuallyUseCase,
+            CancelInterventionUseCase cancelInterventionUseCase) {
         this.listProposedInterventionsUseCase = listProposedInterventionsUseCase;
         this.validateProposalUseCase = validateProposalUseCase;
         this.rejectProposalUseCase = rejectProposalUseCase;
         this.dispatchManuallyUseCase = dispatchManuallyUseCase;
+        this.cancelInterventionUseCase = cancelInterventionUseCase;
     }
 
     @GetMapping
@@ -84,5 +88,16 @@ class InterventionController {
             @Valid @RequestBody RejectProposalRequest request,
             @AuthenticationPrincipal Jwt token) {
         rejectProposalUseCase.execute(interventionId, request.version(), token.getSubject());
+    }
+
+    @PostMapping("/{interventionId}/cancellation")
+    @PreAuthorize("hasRole('OPERATOR')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Annuler une intervention avant l'arrivée des véhicules (RG23)")
+    void cancelIntervention(
+            @PathVariable long interventionId,
+            @Valid @RequestBody CancelInterventionRequest request,
+            @AuthenticationPrincipal Jwt token) {
+        cancelInterventionUseCase.execute(interventionId, request.version(), token.getSubject());
     }
 }

@@ -47,13 +47,20 @@ class AccessRulesTest {
             Map.entry("POST /api/v1/interventions", Set.of("operator")),
             Map.entry("POST /api/v1/interventions/{interventionId}/validation", Set.of("operator")),
             Map.entry("POST /api/v1/interventions/{interventionId}/rejection", Set.of("operator")),
+            Map.entry("POST /api/v1/interventions/{interventionId}/cancellation", Set.of("operator")),
+            Map.entry("GET /api/v1/vehicle-orders", CONTROL_ROOM),
             Map.entry("GET /api/v1/stations", CONTROL_ROOM),
             Map.entry("GET /api/v1/vehicles", CONTROL_ROOM),
             Map.entry("GET /api/v1/vehicle-types", Set.of("operator", "administrator", "firefighter")),
             Map.entry("POST /api/v1/gateway/frames", Set.of("gateway")));
 
-    private static final Map<String, String> REQUIRED_STATUS_FILTERS =
-            Map.of("GET /api/v1/incidents", "OPEN", "GET /api/v1/interventions", "PROPOSED");
+    private static final Map<String, String> REQUIRED_STATUS_FILTERS = Map.of(
+            "GET /api/v1/incidents",
+            "OPEN",
+            "GET /api/v1/interventions",
+            "PROPOSED",
+            "GET /api/v1/vehicle-orders",
+            "FAILED");
 
     private static final Map<String, String> VALID_REQUEST_BODIES = Map.of(
             "POST /api/v1/incidents",
@@ -78,6 +85,10 @@ class AccessRulesTest {
             {"version": 0, "vehicleIds": [1]}
             """,
             "POST /api/v1/interventions/{interventionId}/rejection",
+            """
+            {"version": 0}
+            """,
+            "POST /api/v1/interventions/{interventionId}/cancellation",
             """
             {"version": 0}
             """);

@@ -14,6 +14,7 @@ import type { Incident, Position } from '../../shared/domain/incident/incident.d
 import { isAwaitingDispatch } from '../../shared/domain/incident/incident-status';
 import type { Proposal } from '../../shared/domain/intervention/proposal.dto';
 import { ProposalFeed } from '../../shared/domain/intervention/proposal-feed';
+import { VehicleOrderFeed } from '../../shared/domain/intervention/vehicle-order-feed';
 import { CityMap } from '../../shared/domain/map/city-map';
 import { MapMarker } from '../../shared/domain/map/map-marker';
 import { StationMarker } from '../../shared/domain/station/station-marker';
@@ -105,6 +106,9 @@ export class MapPage {
   protected readonly knownVehicles = this.vehicleStore.vehicles;
   protected readonly knownStations = this.stationStore.stations;
   protected readonly proposals = toSignal(inject(ProposalFeed).watchProposals(), {
+    initialValue: [],
+  });
+  protected readonly unansweredOrders = toSignal(inject(VehicleOrderFeed).watchUnansweredOrders(), {
     initialValue: [],
   });
   protected readonly proposedVehicleIds = computed(

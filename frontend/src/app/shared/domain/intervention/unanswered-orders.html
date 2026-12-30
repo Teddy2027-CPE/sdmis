@@ -1,0 +1,12 @@
+@if (missionOrderVehicles(); as vehicles) {
+  <app-notice
+    [heading]="'unansweredOrder.missionOrder' | transloco: { vehicles }"
+    [description]="'unansweredOrder.warnCrew' | transloco"
+  />
+}
+@if (cancellationVehicles(); as vehicles) {
+  <app-notice
+    [heading]="'unansweredOrder.cancellation' | transloco: { vehicles }"
+    [description]="'unansweredOrder.warnCrew' | transloco"
+  />
+}
