@@ -26,7 +26,14 @@ export class FlatMap implements MapSurface {
   }
 
   addMarker(placement: MarkerPlacement): PlacedMarker {
-    const { content, coordinates, anchor, size = [0, 0], priority = 0, title } = placement;
+    const {
+      content,
+      coordinates,
+      anchor,
+      size = [0, 0],
+      priority = 0,
+      hoverable = false,
+    } = placement;
     const leafletMarker = marker([coordinates.lat, coordinates.lon], {
       icon: divIcon({
         html: content,
@@ -34,9 +41,8 @@ export class FlatMap implements MapSurface {
         iconSize: [...size],
         iconAnchor: anchor && [...anchor],
       }),
-      interactive: title !== undefined,
+      interactive: hoverable,
       keyboard: false,
-      title,
       zIndexOffset: priority,
     }).addTo(this.map);
     return {

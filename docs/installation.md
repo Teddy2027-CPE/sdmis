@@ -105,7 +105,7 @@ Les trois premières adresses se changent une par une avec `CONTROL_ROOM_HOST`, 
    ```bash
    ssh -L 20081:127.0.0.1:20081 utilisateur@serveur
    ```
-   et ouvrir `http://localhost:20081/admin/`. Le compte du `.env` est temporaire : créer un administrateur permanent dans le realm `master`, puis supprimer le premier. Ensuite, dans le realm `sdmis`, créer un utilisateur avec le rôle `administrator` ; les autres comptes se créent ensuite depuis l'App QG (UC13).
+   et ouvrir `http://localhost:20081/admin/`. Le compte du `.env` est temporaire : créer un administrateur permanent dans le realm `master`, puis supprimer le premier. Ensuite, dans le realm `sdmis`, créer un utilisateur avec le rôle `administrator` ; les autres comptes se créent ensuite depuis l'App QG (UC13). **Avec de vraies données, supprimer d'abord le compte `pompier`** : c'est un administrateur de test, dont le mot de passe est public.
 8. **Configurer la passerelle** : lui donner l'URL `https://api.<domaine>` et le secret du client `gateway`.
 
 ## 5. Serveur sans accès root
@@ -119,7 +119,7 @@ Avec Docker en mode *rootless*, un compte ordinaire ne peut pas ouvrir les ports
 
 Limites connues :
 
-- Traefik ne voit pas l'adresse IP réelle des visiteurs.
+- Traefik ne voit pas l'adresse IP réelle des visiteurs : la limite d'envois du formulaire de connexion est donc commune à tout le monde.
 - La redirection ne vaut que pour le trafic venu d'Internet : depuis le serveur lui-même, `https://qg.<domaine>` est refusé. Les services se joignent par le réseau Docker (`http://keycloak:8080`), pas par l'adresse publique.
 - Les limites de mémoire par conteneur (`mem_limit`) peuvent être ignorées. Pour le vérifier : `docker info` affiche alors `Cgroup Driver: none`. La mémoire de Keycloak est donc aussi bornée par sa JVM.
 
@@ -180,6 +180,9 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | Certificat invalide | DNS pas encore propagé, ou port 80 fermé (Let's Encrypt en a besoin) : `docker compose logs traefik` |
 | Keycloak ou PostgreSQL ne devient jamais `healthy` | `docker compose logs postgres` : un mot de passe changé dans le `.env` après la création de la base n'est pas repris |
 | La page de connexion n'est pas aux couleurs du SDMIS | Realm créé avant le thème : dans la console (§4), realm `sdmis`, *Realm settings*, *Themes*, choisir `sdmis` pour *Login theme* |
+| Un compte n'est bloqué qu'après 30 échecs de mot de passe | Realm créé avant ce réglage : dans la console (§4), realm `sdmis`, *Realm settings*, *Security defenses*, *Brute force detection* : *Max login failures* 5, *Wait increment* 1 minute, *Max wait* 5 minutes |
+| Le compte de test `pompier` n'existe pas | Realm créé avant ce compte : l'ajouter avec la commande sous ce tableau |
+| « Too Many Requests » à la connexion | Trop d'envois du formulaire en même temps (limite dans `infra/docker-compose.yml`) : attendre quelques secondes |
 | « Cette page de connexion a expiré » | Page restée ouverte pendant un redémarrage de Keycloak, ou adresse de connexion mise en favori : ouvrir `https://qg.<domaine>`, et garder cette adresse en favori |
 | Pas de bouton « Retour à l'application » sur une page d'erreur | Realm créé avant ce bouton : dans la console (§4), realm `sdmis`, *Clients*, `control-room-app`, mettre `https://qg.<domaine>/` dans *Home URL* |
 | La console de Keycloak tourne en boucle ou affiche une 404 | `prepare-console.sh` n'a pas été lancé (§4), ou le tunnel utilise un autre port |
@@ -187,3 +190,11 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | Pas de temps de trajet réalistes | OSRM arrêté ou données absentes : le service passe au calcul à vol d'oiseau |
 | La passerelle n'envoie rien | Secret du client `gateway`, ou URL de l'API |
 | Les pompiers ne reçoivent pas d'alerte | Compte de service Firebase absent ou invalide : `docker compose logs backend` |
+
+Ajouter le compte `pompier` à un realm qui existe déjà, depuis `infra/` (mot de passe de l'administrateur de Keycloak demandé) :
+
+```bash
+docker compose exec keycloak /opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin
+python3 -c "import json; print(json.dumps({'ifResourceExists': 'SKIP', 'users': [user for user in json.load(open('keycloak/realm-sdmis.json'))['users'] if user['username'] == 'pompier']}))" \
+  | docker compose exec -T keycloak /opt/keycloak/bin/kcadm.sh create partialImport -r sdmis -o -f -
+```

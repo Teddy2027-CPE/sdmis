@@ -27,7 +27,7 @@ describe('AccountMenu', () => {
   async function clickItem(label: string): Promise<void> {
     fixture.nativeElement.querySelector('button').click();
     await fixture.whenStable();
-    const items = [...document.querySelectorAll<HTMLElement>('[cdkMenu] button')];
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menu"] button')];
     items.find((item) => item.textContent.trim() === label)?.click();
     await fixture.whenStable();
   }

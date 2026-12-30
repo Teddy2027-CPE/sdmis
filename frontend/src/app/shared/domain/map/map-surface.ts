@@ -8,7 +8,8 @@ export interface MarkerPlacement {
   readonly anchor?: readonly [number, number];
   readonly size?: readonly [number, number];
   readonly priority?: number;
-  readonly title?: string;
+  /** Le contenu réagit à la souris au lieu de la laisser passer à la carte. */
+  readonly hoverable?: boolean;
 }
 
 export interface PlacedMarker {
