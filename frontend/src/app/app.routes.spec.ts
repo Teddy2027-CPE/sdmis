@@ -101,6 +101,8 @@ describe('routes', () => {
 
     expect(page.textContent).toContain('netcup GmbH');
     expect(page.textContent).toContain('15 janvier 2028');
+    expect(page.querySelector('a[href^="mailto:"]')).not.toBeNull();
+    expect(page.querySelector('a[href^="https://www.cnil.fr/"]')).not.toBeNull();
     expect(page.querySelector('a[href="./"]')).toBeNull();
   });
 

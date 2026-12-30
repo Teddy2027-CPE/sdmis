@@ -13,5 +13,7 @@ import { Table } from '../../shared/ui/table/table';
 })
 export class LegalNoticePage {
   protected readonly authentication = inject(AuthenticationService);
+  protected readonly contactAddress = 'christopherbondier@gmail.com';
+  protected readonly complaintAddress = 'https://www.cnil.fr/fr/plaintes';
   protected readonly mapSources = mapSources;
 }
