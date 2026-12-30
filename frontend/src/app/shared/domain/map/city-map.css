@@ -83,30 +83,33 @@
   right: 20px;
   bottom: 48px;
   z-index: 1000;
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.zoom {
   display: grid;
   border-radius: 8px;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
-.zoom button {
+.tools button {
   display: grid;
   place-items: center;
   width: var(--control-height);
   height: var(--control-height);
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: none;
 }
 
-.zoom button:hover {
+.tools button:hover {
   background: var(--background);
+}
+
+.tools .view {
+  font-weight: var(--weight-strong);
+}
+
+:host(.scene-loading) .view {
+  color: var(--ink-muted);
 }
 
 .credits {

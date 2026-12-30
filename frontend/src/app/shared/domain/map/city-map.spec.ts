@@ -50,7 +50,7 @@ describe('CityMap', () => {
   }
 
   async function toggleScene(): Promise<void> {
-    element.querySelector<HTMLButtonElement>('.tools > button')?.click();
+    element.querySelector<HTMLButtonElement>('.tools .view')?.click();
     await fixture.whenStable();
   }
 

@@ -19,7 +19,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
 import { IconName } from '../../ui/icon/icons';
 import { Notice } from '../../ui/notice/notice';
@@ -41,10 +40,14 @@ type MarkerAppearance = Omit<MarkerPlacement, 'content' | 'coordinates'> & {
 
 @Component({
   selector: 'app-city-map',
-  imports: [Button, Icon, MapCredits, Notice, TranslocoPipe],
+  imports: [Icon, MapCredits, Notice, TranslocoPipe],
   templateUrl: './city-map.html',
   styleUrl: './city-map.css',
-  host: { '[class.picking]': 'picking()', '[class.three-dimensional]': 'isThreeDimensional()' },
+  host: {
+    '[class.picking]': 'picking()',
+    '[class.scene-loading]': 'isSceneLoading()',
+    '[class.three-dimensional]': 'isThreeDimensional()',
+  },
 })
 export class CityMap {
   readonly incidents = input<readonly Incident[]>([]);
@@ -67,6 +70,12 @@ export class CityMap {
   protected readonly isThreeDimensional = computed(() => this.scene() !== null);
   protected readonly isSceneLoading = computed(() => this.sceneLoading() !== null);
   protected readonly hasSceneFailed = signal(false);
+  protected readonly viewActionKey = computed(() => {
+    if (this.isSceneLoading()) {
+      return 'map.cancelScene';
+    }
+    return this.isThreeDimensional() ? 'map.showFlat' : 'map.showScene';
+  });
 
   constructor() {
     afterNextRender(() =>

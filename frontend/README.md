@@ -21,7 +21,7 @@ Elles sont dans `public/config.json`, lu au démarrage : la même version de l'a
 
 `shared/domain/map/` : `CityMap` affiche une `MapSurface`, soit `FlatMap` (Leaflet, fond OpenFreeMap), soit `CityScene` (CesiumJS, photomaillage de la Métropole de Lyon). Un repère ajouté avec `app-map-marker` marche dans les deux.
 
-- Le moteur 3D (1 Mo compressé) n'est téléchargé qu'au clic sur « Vue 3D ». Une vue charge ensuite 50 à 200 Mo de photos.
+- Le moteur 3D (1 Mo compressé) n'est téléchargé qu'au clic sur « 3D ». Une vue charge ensuite 50 à 200 Mo de photos.
 - Le navigateur doit joindre `tiles.openfreemap.org` et `data.grandlyon.com`. Si la 3D ne s'ouvre pas, la carte à plat reste en place.
 - Sans WebGL, le fond à plat revient aux images d'OpenStreetMap.
 
