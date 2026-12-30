@@ -1,0 +1,49 @@
+:host {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 7px;
+}
+
+.label {
+  font-weight: var(--weight-strong);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: var(--control-height);
+  padding: 0 12px 0 16px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--option-button);
+}
+
+.empty {
+  color: var(--ink-secondary);
+}
+
+button:hover,
+button[aria-expanded='true'] {
+  background: var(--option-button-hover);
+}
+
+button[aria-expanded='true'] app-icon {
+  transform: rotate(180deg);
+}
+
+.options {
+  margin: 8px 0;
+}
+
+.options button {
+  background: none;
+}
+
+.error {
+  color: var(--severity-high);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
