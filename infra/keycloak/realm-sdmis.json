@@ -50,6 +50,7 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
+      "baseUrl": "${CONTROL_ROOM_URL}/",
       "redirectUris": [
         "${CONTROL_ROOM_URL}/*"
       ],
