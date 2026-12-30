@@ -32,6 +32,7 @@
   --alert-background: #fdecec;
   --on-alert-background: #a80f16;
   --sky: #f1f5fa;
+  --drawing: url('../img/lyon-day.svg');
   --radius-small: 7px;
   --shadow: 0 1px 2px rgb(16 30 45 / 14%), 0 4px 14px rgb(16 30 45 / 13%);
 
@@ -63,6 +64,7 @@
   --alert-background: #561722;
   --on-alert-background: #ffd5d8;
   --sky: #14233c;
+  --drawing: url('../img/lyon-night.svg');
   --shadow: 0 4px 14px rgb(0 0 0 / 40%);
 }
 
@@ -78,8 +80,8 @@
   align-items: start;
   justify-items: center;
   min-height: 100vh;
-  padding: 44px 20px 19vw;
-  background: var(--sky) url('../img/lyon-day.svg') center bottom / cover no-repeat;
+  padding: 44px 20px min(19vw, 18vh);
+  background: var(--sky) var(--drawing) center bottom / cover no-repeat;
 }
 
 .pf-v5-c-login__container {
@@ -115,7 +117,7 @@
 
 [data-page-id='login-login-update-password'] .pf-v5-c-login {
   padding-top: 20px;
-  padding-bottom: 16vw;
+  padding-bottom: min(16vw, 18vh);
 }
 
 [data-page-id='login-login-update-password'] #kc-header-wrapper::before {
@@ -575,31 +577,6 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
   background: var(--option-hover);
 }
 
-@media (min-width: 601px) {
-  [data-theme='dark'] .pf-v5-c-login {
-    align-items: center;
-    padding: 40px 20px 64px;
-    background-image: url('../img/lyon-night.svg');
-  }
-
-  [data-theme='dark'] .pf-v5-c-login__container {
-    max-width: 440px;
-    padding: 34.5px 42.5px 30.5px;
-    border: 1.5px solid #41639a;
-    border-radius: 12px;
-    background: #1b2c4a;
-  }
-
-  [data-theme='dark'] .forgotten-password {
-    text-shadow: none;
-  }
-
-  [data-theme='dark'] #kc-header-wrapper::before {
-    width: 64px;
-    height: 64px;
-  }
-}
-
 /* Sur un écran bas, le dessin descend pour laisser le texte sur le ciel. */
 @media (min-width: 601px) and (max-height: 780px) {
   .pf-v5-c-login,
@@ -618,16 +595,6 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
 
   #kc-page-title {
     font-size: 24px;
-  }
-
-  [data-theme='dark'] .pf-v5-c-login {
-    padding: 16px 20px 60px;
-    background-position: center bottom;
-    background-size: cover;
-  }
-
-  [data-theme='dark'] .pf-v5-c-login__container {
-    padding-block: 20px 18px;
   }
 
   .pf-v5-c-login__header {
@@ -656,10 +623,6 @@ div.pf-v5-c-login__main-header:has(.pf-v5-c-login__main-header-utilities) {
   [data-page-id='login-login-update-password'] .pf-v5-c-login,
   .pf-v5-c-login:has([aria-invalid='true'], .pf-v5-c-alert) {
     background-size: 108% auto;
-  }
-
-  [data-theme='dark'] .pf-v5-c-login {
-    background-image: url('../img/lyon-night-phone.svg');
   }
 
   #kc-header-wrapper {
