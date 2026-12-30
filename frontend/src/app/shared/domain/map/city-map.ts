@@ -22,6 +22,7 @@ import { TranslocoPipe } from '@jsverse/transloco';
 import { Icon } from '../../ui/icon/icon';
 import { IconName } from '../../ui/icon/icons';
 import { Notice } from '../../ui/notice/notice';
+import { Tooltip } from '../../ui/tooltip/tooltip';
 import type { Coordinates } from '../geography/coordinates.dto';
 import type { Incident, Position } from '../incident/incident.dto';
 import { IncidentMarker } from '../incident/incident-marker';
@@ -33,14 +34,15 @@ import { PositionPin } from './position-pin';
 
 const coordinateDecimals = 6;
 
-type MarkerAppearance = Omit<MarkerPlacement, 'content' | 'coordinates'> & {
+type MarkerAppearance = Omit<MarkerPlacement, 'content' | 'coordinates' | 'hoverable'> & {
   readonly component: Type<unknown>;
   readonly bindings: Binding[];
+  readonly tooltip?: string;
 };
 
 @Component({
   selector: 'app-city-map',
-  imports: [Icon, MapCredits, Notice, TranslocoPipe],
+  imports: [Icon, MapCredits, Notice, Tooltip, TranslocoPipe],
   templateUrl: './city-map.html',
   styleUrl: './city-map.css',
   host: {
@@ -176,7 +178,7 @@ export class CityMap {
       ],
       size: [36, 36],
       anchor: [18, 18],
-      title: incident.type.label,
+      tooltip: incident.type.label,
     });
   }
 
@@ -193,15 +195,19 @@ export class CityMap {
   private addMarker(
     surface: MapSurface,
     coordinates: Position,
-    { component, bindings, ...placement }: MarkerAppearance,
+    { component, bindings, tooltip, ...placement }: MarkerAppearance,
   ): () => void {
     const content: ComponentRef<unknown> = createComponent(component, {
       environmentInjector: this.environmentInjector,
       bindings,
+      directives: tooltip
+        ? [{ type: Tooltip, bindings: [inputBinding('appTooltip', () => tooltip)] }]
+        : [],
     });
     this.applicationRef.attachView(content.hostView);
     const placedMarker = surface.addMarker({
       ...placement,
+      hoverable: tooltip !== undefined,
       coordinates,
       content: content.location.nativeElement as HTMLElement,
     });
