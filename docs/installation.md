@@ -180,6 +180,8 @@ Les migrations de la base s'appliquent au redémarrage du backend. Faire une sau
 | Certificat invalide | DNS pas encore propagé, ou port 80 fermé (Let's Encrypt en a besoin) : `docker compose logs traefik` |
 | Keycloak ou PostgreSQL ne devient jamais `healthy` | `docker compose logs postgres` : un mot de passe changé dans le `.env` après la création de la base n'est pas repris |
 | La page de connexion n'est pas aux couleurs du SDMIS | Realm créé avant le thème : dans la console (§4), realm `sdmis`, *Realm settings*, *Themes*, choisir `sdmis` pour *Login theme* |
+| « Cette page de connexion a expiré » | Page restée ouverte pendant un redémarrage de Keycloak, ou adresse de connexion mise en favori : ouvrir `https://qg.<domaine>`, et garder cette adresse en favori |
+| Pas de bouton « Retour à l'application » sur une page d'erreur | Realm créé avant ce bouton : dans la console (§4), realm `sdmis`, *Clients*, `control-room-app`, mettre `https://qg.<domaine>/` dans *Home URL* |
 | La console de Keycloak tourne en boucle ou affiche une 404 | `prepare-console.sh` n'a pas été lancé (§4), ou le tunnel utilise un autre port |
 | Le service de décision ne propose rien | `docker compose logs decision` ; vérifier qu'il joint PostgreSQL et OSRM |
 | Pas de temps de trajet réalistes | OSRM arrêté ou données absentes : le service passe au calcul à vol d'oiseau |
