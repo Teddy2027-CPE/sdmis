@@ -24,18 +24,18 @@ const lightPalette = {
 type Palette = Readonly<Record<keyof typeof lightPalette, string>>;
 
 const darkPalette: Palette = {
-  land: '#1a2942',
-  green: '#1d3340',
-  building: '#20314e',
-  water: '#0f3a63',
+  land: '#131e35',
+  green: '#152a35',
+  building: '#1a2844',
+  water: '#0d3b66',
   waterName: '#8fbde6',
   rail: '#33476a',
-  road: '#34496e',
-  roadEdge: '#152238',
+  road: '#2c3f62',
+  roadEdge: '#0f182b',
   motorway: '#4c658f',
-  motorwayEdge: '#152238',
+  motorwayEdge: '#0f182b',
   placeName: '#c6d4e6',
-  nameHalo: '#152238',
+  nameHalo: '#0f182b',
 };
 
 const palettes: Readonly<Record<Theme, Palette>> = { light: lightPalette, dark: darkPalette };

@@ -5,6 +5,7 @@ import { createFakeKeycloak, provideFakeKeycloak } from '../../../testing/fake-k
 import { FakeStomp, provideFakeStomp } from '../../../testing/fake-stomp';
 import { createIncident, testApiUrl } from '../../../testing/incidents';
 import { provideTestTranslations } from '../../../testing/translations';
+import { provideFakeTheme } from '../../../testing/fake-theme';
 import { createVehicleResponse, partDieuStation } from '../../../testing/vehicles';
 import { RUNTIME_CONFIG } from '../../core/config/runtime-config';
 import { LanguageService } from '../../core/language/language.service';
@@ -47,6 +48,7 @@ describe('MapPage incident follow-up', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTestTranslations(),
+        provideFakeTheme(),
         provideFakeKeycloak(createFakeKeycloak('operator')),
         provideFakeStomp(stomp),
         { provide: RUNTIME_CONFIG, useValue: { apiUrl: testApiUrl } },
